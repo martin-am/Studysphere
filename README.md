@@ -35,7 +35,7 @@ Each team member is responsible for testing their own components and features. T
 
 ### Back-End and Database
 
-**Responsible:** Halil Ibas (Team Manager)
+Halil Ibas (Team Manager)
 
 * **API Development:** Design and build the REST API using Node.js and Express.js to handle all business logic, data retrieval, and updates. This includes creating endpoints for spots, reviews, users and implementing the endpoints according to the specifications given by Martin.
 * **Database Management:** Design and implement the PostgreSQL database schema. Responsible for creating and managing tables for users, spots, reviews, and busyness reports.
@@ -44,7 +44,7 @@ Each team member is responsible for testing their own components and features. T
 
 ### Front-End
 
-**Responsible:** Ariana Lapaix
+Ariana Lapaix
 
 * **Front-End Architecture:** Lead the development of the front-end using React.js, designing a responsive, mobile-first user interface.
 * **UI/UX and Component Development:** Implement the visual design using a framework like Material-UI or Tailwind. Develop reusable React components for core features such as detailed spot profiles, review forms, and search filters.
@@ -53,7 +53,7 @@ Each team member is responsible for testing their own components and features. T
 
 ### User Review and Busyness Reporting
 
-**Responsible:** Anixon Soney
+Anixon Soney
 
 * **User Review and Data Management:** Oversee the management of user reviews and feedback within the system. Ensure that reviews remain anonymous and adhere to community guidelines. Implement backend logic to allow moderation of flagged or inappropriate reviews and posts, ensuring data accuracy and integrity.
 * **Busyness Reporting and Validation:** Implement a real-time busyness reporting feature that allows users to submit quick crowd level updates for study spots. Develop a validation system to detect potentially conflicting or malicious reports by tracking multiple submissions from the same location, flagging outlier data that deviates from recent reports, and using time-decay algorithms to prioritize newer information.
@@ -62,7 +62,7 @@ Each team member is responsible for testing their own components and features. T
 
 ### Location and Mapping Feature Implementation
 
-**Responsible:** Martin Amoamah
+Martin Amoamah
 
 * **Front-End Collaboration:** Work closely with Ariana to ensure that all mapping and location-based code logic, data and features are fully integrated into the UI and optimized for mobile-first responsiveness.
 * **Back-End Collaboration:** Works closely with Halil to specify requirements for location-related endpoints and design API endpoints that handle coordinates, map data, and spot submissions.
