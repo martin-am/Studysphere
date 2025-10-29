@@ -1,0 +1,217 @@
+/* src/index.css */
+:root {
+  --nav-bar-height: 56px; /* Define the height here */
+}
+
+/* --- Global Resets & Base Styles --- */
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  overflow-x: hidden; /* Prevent horizontal scroll */
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+
+*, *:before, *:after {
+  box-sizing: inherit;
+}
+
+#root {
+  height: 100%;
+}
+
+/* --- Map Container --- */
+/* Note: The main wrapper div in MapPage.jsx now handles relative positioning and overflow */
+.map-container {
+  position: absolute;
+  top: 0;
+  left: 0; /* Make sure it starts at the left edge */
+  bottom: 0;
+  width: 100%;
+  height: 100%; /* Ensure map fills the container */
+}
+
+.maplibregl-canvas {
+  display: block;
+}
+
+/* Remove extra grey bars */
+.maplibregl-control-container,
+.maplibregl-canvas-container {
+  background: none !important;
+  border: none !important;
+}
+
+/* --- MapLibre Popups --- */
+.maplibregl-popup-content {
+  color: #000 !important;
+  background-color: #fff !important;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  padding: 8px;
+  max-width: 250px; /* Prevent popups from getting too wide */
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+.maplibregl-popup-tip {
+  border-top-color: #fff !important;
+}
+.popup-html {
+  color: #000;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+/* --- Sidebar & Search --- */
+.sidebar {
+  position: absolute;
+  top: 20px; /* Increased top offset slightly */
+  left: 12px;
+  z-index: 1500;
+  background: rgba(255,255,255,0.95);
+  padding: 10px;
+  border-radius: 8px;
+  width: 90%;
+  max-width: 320px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  font-family: Arial, sans-serif;
+  box-sizing: border-box;
+}
+
+.search-form {
+  display: flex;
+  gap: 8px;
+}
+.search-input {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  font-size: 14px;
+  min-width: 0;
+}
+.search-button {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: none;
+  background: #007bff;
+  color: white;
+  cursor: pointer;
+}
+.search-button:hover {
+  background: #0056b3;
+}
+
+/* --- Search Results --- */
+.results-container {
+  margin-top: 10px;
+  max-height: 240px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.no-results {
+  color: #333;
+  font-size: 14px;
+}
+.results-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.search-result-item {
+  background: #f8f9fb;
+  color: #000;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 8px 6px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  word-break: break-word;
+}
+.search-result-item:hover {
+  background: #e9ecef;
+}
+.result-title {
+  font-weight: 700;
+  color: #000;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  word-break: break-word;
+}
+.result-sub {
+  font-size: 12px;
+  color: #222;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  word-break: break-word;
+}
+.results-note {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #666;
+}
+
+/* --- Error Message Toast --- */
+.error-message {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2500;
+  background: #c82333;
+  color: white;
+  padding: 12px 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  font-family: Arial, sans-serif;
+  font-size: 1rem;
+  text-align: center;
+}
+
+/* --- Recenter Button Styles --- */
+.recenter-button {
+  position: absolute;
+  bottom: calc(var(--nav-bar-height) + 20px); /* CALCULATED: Variable + 30px gap */
+  right: 30px; /* Moves button further left */
+  z-index: 1600; /* Above sidebar */
+  background: white;
+  color: #333;
+  border: 1px solid #ccc;
+  border-radius: 8px; /* Rounded rectangle */
+  width: auto;
+  height: auto;
+  padding: 8px 12px;
+  display: flex; /* Align icon and text */
+  justify-content: center;
+  align-items: center;
+  gap: 6px; /* Space icon and text */
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Styles for icon and text remain the same */
+.recenter-button svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.recenter-button span {
+  line-height: 1;
+}
+.recenter-button:hover {
+  background: #f0f0f0;
+}
+/* Keep this rule for when the DirectionsBar might be showing */
+body:has(div[style*="background-color: rgb(0, 0, 0)"]) .recenter-button {
+  bottom: 80px; /* Keep original spacing or adjust based on DirectionsBar */
+}
