@@ -215,3 +215,17 @@ html, body {
 body:has(div[style*="background-color: rgb(0, 0, 0)"]) .recenter-button {
   bottom: 80px; /* Keep original spacing or adjust based on DirectionsBar */
 }
+
+/* --- Bottom Nav Responsive Text --- */
+
+/* 1. Mobile First (Default): Hide the text */
+.nav-text {
+  display: none;
+}
+
+/* 2. Desktop (Web): Show the text on screens wider than 768px */
+@media (min-width: 768px) {
+  .nav-text {
+    display: inline; /* Or 'block' if you prefer */
+  }
+}

@@ -17,6 +17,10 @@ function BottomNav() {
     color: "black",
     fontWeight: 600,
     fontSize: "1rem",
+    display: "flex", // Added for image centering
+    justifyContent: "center", // Added for image centering
+    alignItems: "center", // Added for image centering
+    gap: "6px", // <-- ADDED: Creates space between image and text
   };
   const barStyle = {
     position: "fixed",
@@ -32,9 +36,32 @@ function BottomNav() {
 
   return (
     <div style={barStyle}>
-      <div style={buttonStyle} onClick={() => navigate("/")}>🗺️ Map</div>
-      <div style={buttonStyle} onClick={() => navigate("/feed")}>📰 Feed</div>
-      <div style={buttonStyle} onClick={() => navigate("/spots")}>📍 Spots</div>
+      <div style={buttonStyle} onClick={() => navigate("/")}>
+        <img
+          src="https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/HomeIconLight.png"
+          alt="Map" 
+          style={{ height: '24px', width: '24px' }} 
+        />
+        {/* ADDED THIS SPAN */}
+        <span className="nav-text">Map</span>
+      </div>
+
+      <div style={buttonStyle} onClick={() => navigate("/feed")}>
+        <img
+          src="https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png"
+          alt="Feed" 
+          style={{ height: '24px', width: '24px' }} 
+        />
+        <span className="nav-text"> Feed</span>
+      </div>
+      <div style={buttonStyle} onClick={() => navigate("/spots")}>
+        <img
+          src="https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/FeedIconLight.png"
+          alt="Spots" 
+          style={{ height: '24px', width: '24px' }} 
+        />
+        <span className="nav-text"> Spots</span>
+      </div>
     </div>
   );
 }
