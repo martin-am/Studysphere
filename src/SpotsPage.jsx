@@ -111,10 +111,13 @@ export default function SpotsPage() {
         spotToFind: {
           name: spot.name,
           coords: spot.coords
-        } 
+        },
+        // ADD THIS: This makes the state object unique every time
+        id: Date.now() 
       } 
     });
   };
+
 
   return (
     <div style={styles.container}>
