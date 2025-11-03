@@ -496,7 +496,7 @@ export default function MapPage() {
   };
 
   return (
-    <div style={{ position: "relative", height: "100vh", width: "100vw" }}>
+    <div style={{ position: "relative", height: "100%", width: "100%" }}>
       {/* Sidebar (Unchanged) */}
       <div className="sidebar">
           <form onSubmit={handleSearch} className="search-form"> <input className="search-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search campus (library, coffee...)" /> <button className="search-button" type="submit">Search</button> </form>

@@ -72,7 +72,7 @@ function AppLayout() {
   const { isRouting } = useRouting();
 
   return (
-    <div style={{ paddingBottom: "56px" }}>
+    <div style={{ height: "100%", paddingBottom: "var(--nav-bar-height)", boxSizing: "border-box" }}>
       <Routes>
         <Route path="/" element={<MapPage />} />
         <Route path="/feed" element={<FeedPage />} />

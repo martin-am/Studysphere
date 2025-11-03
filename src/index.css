@@ -178,20 +178,20 @@ html, body {
 /* --- Recenter Button Styles --- */
 .recenter-button {
   position: absolute;
-  bottom: calc(var(--nav-bar-height) + 20px); /* CALCULATED: Variable + 30px gap */
-  right: 30px; /* Moves button further left */
-  z-index: 1600; /* Above sidebar */
+  bottom: 20px; /* 20px from the bottom of the map container */
+  right: 40px;  /* I'm setting this back to a standard 12px, adjust if you like */
+  z-index: 1600;
   background: white;
   color: #333;
   border: 1px solid #ccc;
-  border-radius: 8px; /* Rounded rectangle */
+  border-radius: 8px;
   width: auto;
   height: auto;
   padding: 8px 12px;
-  display: flex; /* Align icon and text */
+  display: flex;
   justify-content: center;
   align-items: center;
-  gap: 6px; /* Space icon and text */
+  gap: 6px;
   box-shadow: 0 2px 6px rgba(0,0,0,0.15);
   cursor: pointer;
   font-size: 0.9rem;
