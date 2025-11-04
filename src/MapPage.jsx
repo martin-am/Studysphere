@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./index.css";
+import { studySpots } from './studySpotsData';
 
 const MAPTILER_KEY = "kFU6mZVWkRPSa2mW4N5l";
 const OPENROUTE_KEY = "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImViYTg2OTk2ZjUzZDQxNTY5NGEzNDBlNDVlYmExMTM2IiwiaCI6Im11cm11cjY0In0=";
@@ -16,13 +17,15 @@ export default function MapPage() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const resultMarkersRef = useRef([]);
+  const spotMarkersRef = useRef([]);
   const clickMarkerRef = useRef(null);
   const popupRef = useRef(null);
   const userLocationMarkerRef = useRef(null);
   const watchIdRef = useRef(null);
   const [errorMessage, setErrorMessage] = useState("");
   const isNavigatingRef = useRef(false);
-  const [isMapLoaded, setIsMapLoaded] = useState(false); // <-- ADD THIS
+  const [isMapLoaded, setIsMapLoaded] = useState(false);
+  const [geoPermissionStatus, setGeoPermissionStatus] = useState(null);
 
   const isUserInteractingRef = useRef(false);
   const [showRecenterButton, setShowRecenterButton] = useState(false);
@@ -76,7 +79,7 @@ export default function MapPage() {
       container: mapContainerRef.current,
       style: `https://api.maptiler.com/maps/openstreetmap/style.json?key=${MAPTILER_KEY}`,
       center: UCONN_CENTER,
-      zoom: 15.5,
+      zoom: 17,
       minZoom: 0,
       maxZoom: 18,
     });
@@ -124,43 +127,66 @@ export default function MapPage() {
     });
 
     // map.on("load") (This block is now ONLY for geolocation)
+    // map.on("load", async () => {
+    //   try { map.resize(); } catch (e) {}
+    //   setIsMapLoaded(true);
+      
+    //   // We removed 'else' so this *always* runs on load
+    //   if (navigator.geolocation) {
+    //     watchIdRef.current = navigator.geolocation.watchPosition(
+    //       (position) => {
+    //         const { longitude, latitude } = position.coords; 
+    //         const map = mapRef.current; if (!map) return; 
+    //         const userCoords = [longitude, latitude];
+
+  	//          if (!userLocationMarkerRef.current) { 
+    //           const el = document.createElement('div'); el.innerHTML = '👤'; el.style.fontSize = '24px'; el.style.padding='4px'; el.style.textShadow='0 0 4px white, 0 0 4px white'; el.style.backgroundColor='rgba(255,255,255,0.7)'; el.style.borderRadius='50%';
+    //           userLocationMarkerRef.current = new maplibregl.Marker(el).setLngLat(userCoords).setPopup(new maplibregl.Popup({offset: 25}).setHTML("<strong>Your Location</strong>")).addTo(map);
+              
+    //           // Initial Location Zoom
+    //           if (isAutoPanEnabledRef.current) {
+    //             map.flyTo({ center: userCoords, zoom: 17, essential: true });
+    //           }
+    //         }
+    //         else { 
+    //         	userLocationMarkerRef.current.setLngLat(userCoords); 
+    //         }
+            
+    //         // This check correctly stops the map from moving when you don't want it to
+    //         if (isAutoPanEnabledRef.current && !isUserInteractingRef.current) {
+    //           map.panTo(userCoords);
+    //         }
+            
+    //         updateRecenterButtonVisibility();
+    //       },
+    //       (error) => { console.warn(`Geolocation error: ${error.message}`); },
+    //       { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+    //     );
+    //   }
+    // map.on("load") (Now checks permission and adds route layer)
     map.on("load", async () => {
       try { map.resize(); } catch (e) {}
       setIsMapLoaded(true);
       
-      // We removed 'else' so this *always* runs on load
-      if (navigator.geolocation) {
-        watchIdRef.current = navigator.geolocation.watchPosition(
-          (position) => {
-            const { longitude, latitude } = position.coords; 
-            const map = mapRef.current; if (!map) return; 
-            const userCoords = [longitude, latitude];
-
-  	         if (!userLocationMarkerRef.current) { 
-              const el = document.createElement('div'); el.innerHTML = '👤'; el.style.fontSize = '24px'; el.style.padding='4px'; el.style.textShadow='0 0 4px white, 0 0 4px white'; el.style.backgroundColor='rgba(255,255,255,0.7)'; el.style.borderRadius='50%';
-              userLocationMarkerRef.current = new maplibregl.Marker(el).setLngLat(userCoords).setPopup(new maplibregl.Popup({offset: 25}).setHTML("<strong>Your Location</strong>")).addTo(map);
-              
-              if (isAutoPanEnabledRef.current) {
-                map.flyTo({ center: userCoords, zoom: 16, essential: true });
-              }
-            }
-            else { 
-            	userLocationMarkerRef.current.setLngLat(userCoords); 
-            }
-            
-            // This check correctly stops the map from moving when you don't want it to
-            if (isAutoPanEnabledRef.current && !isUserInteractingRef.current) {
-              map.panTo(userCoords);
-            }
-            
-            updateRecenterButtonVisibility();
-          },
-          (error) => { console.warn(`Geolocation error: ${error.message}`); },
-          { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
-        );
+      // --- NEW: Check Geolocation permission status ---
+      if (navigator.permissions) {
+        navigator.permissions.query({ name: 'geolocation' }).then((permissionStatus) => {
+          setGeoPermissionStatus(permissionStatus.state); // 'granted', 'denied', or 'prompt'
+          permissionStatus.onchange = () => {
+            setGeoPermissionStatus(permissionStatus.state); // Listen for future changes
+          };
+        });
+      } else if (navigator.geolocation) {
+         // Fallback for older browsers
+      	 setGeoPermissionStatus('prompt'); // Assume 'prompt'
+      } else {
+      	 setGeoPermissionStatus('unsupported'); // No geolocation available
       }
+      // --- END NEW ---
 
-      // --- ADD THIS ENTIRE BLOCK ---
+      // (The 'if (navigator.geolocation)' block that was here has been moved)
+
+      // --- This block is unchanged ---
       // Add an empty source and layer for drawing the route
       map.addSource('route', {
         'type': 'geojson',
@@ -182,12 +208,69 @@ export default function MapPage() {
           'line-cap': 'round'
         },
         'paint': {
-          'line-color': '#007bff', // A nice blue
+          'line-color': '#007bff', //Map/navigation/directions line: A nice blue
           'line-width': 7,
           'line-opacity': 0.8
         }
       });
-      // --- END OF ADDED BLOCK ---
+      // --- END OF UNCHANGED BLOCK ---
+
+      // --- ADD CUSTOM SPOT MARKERS (Simplified, No Animation) ---
+      studySpots.forEach(spot => {
+        const [lng, lat] = spot.coords;
+
+        // 1. Create the custom HTML element
+        const el = document.createElement('div');
+        el.className = 'spot-marker';
+        el.style.backgroundImage = `url(${spot.imageUrl})`;
+
+        // 2. Create the MapLibre marker
+        const marker = new maplibregl.Marker({ element: el })
+          .setLngLat([lng, lat])
+          .addTo(map);
+
+        // 3. Attach the click listener
+        el.addEventListener('click', async (e) => {
+          e.stopPropagation(); // Prevent the map's click event
+
+          // Clear any existing popup/marker
+          if (popupRef.current) popupRef.current.remove();
+          if (clickMarkerRef.current) clickMarkerRef.current.remove(); 
+
+          // Clear any route line
+          const routeSource = map.getSource('route');
+          if (routeSource) {
+            routeSource.setData({
+              'type': 'Feature', 'properties': {},
+              'geometry': { 'type': 'LineString', 'coordinates': [] }
+            });
+          }
+
+          // Fetch the address for the popup
+          let address = `Coords: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+          const addrUrl = `https://api.maptiler.com/geocoding/${lng},${lat}.json?key=${MAPTILER_KEY}`;
+          try {
+            const addrResponse = await fetch(addrUrl);
+            if (addrResponse.ok) {
+              const addrData = await addrResponse.json();
+              address = addrData?.features?.[0]?.place_name || address;
+            }
+          } catch (err) {
+            console.error("Reverse geocode failed for spot marker:", err);
+          }
+
+          // Create and show the popup
+          popupRef.current = createPopup(lng, lat, spot.name, address);
+         popupRef.current.addTo(map);
+
+          // Fly to the marker's location
+          map.flyTo({ center: [lng, lat], zoom: 17, essential: true });
+    	  });
+
+        // 4. Store the marker
+        spotMarkersRef.current.push(marker);
+     });
+      // --- END CUSTOM SPOT MARKERS ---
     }); // End map.on("load")
 
 
@@ -253,180 +336,287 @@ export default function MapPage() {
         mapRef.current = null; }
     };
 
-  // useEffect dependencies (Unchanged from last time, this is correct)
-  }, []);
+  }, []);  
 
-  // // --- NEW EFFECT TO HANDLE SPOT NAVIGATION ---
+  // --- NEW EFFECT TO START GEOLOCATION WATCHING (THE BLUE DOT) ---
+  useEffect(() => {
+    // Start watching position *only if* permission is already granted
+  	if (geoPermissionStatus === 'granted' && !watchIdRef.current) {
+      watchIdRef.current = navigator.geolocation.watchPosition(
+        (position) => {
+          const { longitude, latitude } = position.coords; 
+          const map = mapRef.current; if (!map) return; 
+          const userCoords = [longitude, latitude];
+
+          if (!userLocationMarkerRef.current) { 
+            const el = document.createElement('div'); el.innerHTML = '👤'; el.style.fontSize = '24px'; el.style.padding='4px'; el.style.textShadow='0 0 4px white, 0 0 4px white'; el.style.backgroundColor='rgba(255,255,255,0.7)'; el.style.borderRadius='50%';
+  	         userLocationMarkerRef.current = new maplibregl.Marker(el).setLngLat(userCoords).setPopup(new maplibregl.Popup({offset: 25}).setHTML("<strong>Your Location</strong>")).addTo(map);
+            
+            // Only flyTo on the *very first* time
+          	if (isAutoPanEnabledRef.current && !location.state?.id) {
+              map.flyTo({ center: userCoords, zoom: 17, essential: true });
+          	}
+          }
+      	  else { 
+          	userLocationMarkerRef.current.setLngLat(userCoords); 
+          }
+          
+          if (isAutoPanEnabledRef.current && !isUserInteractingRef.current) {
+          	map.panTo(userCoords);
+          }
+          
+          // We can call this, but it will only show if auto-pan is also off
+  	     	updateRecenterButtonVisibility();
+        },
+        (error) => { console.warn(`watchPosition error: ${error.message}`); },
+        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+      );
+    }
+  }, [geoPermissionStatus]); // Runs when permission status is known
+
+// --- NEW EFFECT TO HANDLE SPOT NAVIGATION (WITH OPENROUTESERVICE) ---
   // useEffect(() => {
   //   const map = mapRef.current;
     
   //   // Do nothing if map isn't ready or there's no spot to find
-  //   if (!map || !location.state?.spotToFind) {
+  //   if (!map || !isMapLoaded || !location.state?.spotToFind) {
   //     return;
   //   }
 
-  //   // This is the logic moved from map.on("load")
+  //   // 1. Clear any existing route from the map
+  //   const routeSource = map.getSource('route');
+  //   if (routeSource) {
+  //     routeSource.setData({
+  //       'type': 'Feature', 'properties': {},
+  //       'geometry': { 'type': 'LineString', 'coordinates': [] }
+  //     });
+  //   }
+
+  //   // 2. Get spot data
   //   const { name, coords } = location.state.spotToFind;
-  //   const [lng, lat] = coords;
+  //   const [spotLng, spotLat] = coords;
     
   //   setIsAutoPanEnabled(false); // Stop auto-pan
-    
-  //   // --- THIS IS THE REAL FIX ---
-  //   // Set a flag to prevent click event
-  //   isNavigatingRef.current = true;
-  //   map.flyTo({ center: coords, zoom: 17, essential: true });
+  //   isNavigatingRef.current = true; // Set flag to prevent click
 
-  //   // Listen for the *very next* time the map finishes moving
-  //   map.once('moveend', () => {
-  //     // Clear the flag *after* the flight is complete
-  //     isNavigatingRef.current = false;
-  //   });
-  //   // --- END FIX ---
+  //   // 3. Get user location
+  //   const userMarker = userLocationMarkerRef.current;
 
-  //   if (popupRef.current) popupRef.current.remove();
-  //   if (clickMarkerRef.current) clickMarkerRef.current.remove();
+  //   // 4. Define function to run *after* route/fly-to is handled
+  //   const showSpotDetails = () => {
+  //     // Fetch address (this part is still Maptiler, which is correct)
+  //     let address = `Coords: ${spotLat.toFixed(5)}, ${spotLng.toFixed(5)}`;
+  //     const addrUrl = `https://api.maptiler.com/geocoding/${spotLng},${spotLat}.json?key=${MAPTILER_KEY}`;
+      
+  //     fetch(addrUrl)
+  //       .then(response => response.json())
+  //       .then(data => {
+  //         address = data?.features?.[0]?.place_name || address;
+  //       })
+  //       .catch(err => {
+  //         console.error("Reverse geocode failed for spot nav:", err);
+  //       })
+  //       .finally(() => {
+  //         // Create popup *after* fetch (or on fail)
+  //         if (popupRef.current) popupRef.current.remove();
+  //         if (clickMarkerRef.current) clickMarkerRef.current.remove();
+  //         clickMarkerRef.current = new maplibregl.Marker({ color: "red" }).setLngLat(coords).addTo(map);
+  //         popupRef.current = createPopup(spotLng, spotLat, name, address);
+  //         popupRef.current.addTo(map);
+  //       });
 
-  // 	clickMarkerRef.current = new maplibregl.Marker({ color: "red" }).setLngLat(coords).addTo(map);
+  //     // Clear the location state
+  //     // navigate(location.pathname, { replace: true, state: {} });
+  //   };
 
-  // 	// Fetch address and *then* create popup
-  // 	let address = `Coords: ${lat.toFixed(5)}, ${lng.toFixed(5)}`; // Fallback
-  // 	const addrUrl = `https://api.maptiler.com/geocoding/${lng},${lat}.json?key=${MAPTILER_KEY}`;
-  	
-  // 	fetch(addrUrl)
-  //     .then(response => response.json())
-  //     .then(data => {
-  //       address = data?.features?.[0]?.place_name || address;
+  //   // 5. Try to fetch and draw the route using openrouteservice
+  //   if (userMarker) {
+  //     const userCoords = userMarker.getLngLat();
+  //     const { lng: userLng, lat: userLat } = userCoords;
+      
+  //     // --- THIS IS THE CORRECTED API CALL ---
+  //     const url = `https://api.openrouteservice.org/v2/directions/foot-walking/geojson`;
+  //     const body = JSON.stringify({
+  //       // openrouteservice expects [lng, lat] format
+  //       "coordinates": [ [userLng, userLat], [spotLng, spotLat] ]
+  //    });
+
+  //     fetch(url, {
+  //       method: 'POST',
+  //       headers: {
+  //         'Accept': 'application/json, application/geo+json, application/gpx+xml, img/png; charset=utf-8',
+  //         'Content-Type': 'application/json',
+  //         'Authorization': OPENROUTE_KEY // Use your new key here
+  //       },
+  //       body: body
   //     })
-  //     .catch(err => {
-  //       console.error("Reverse geocode failed for spot nav:", err);
-  //     })
-  //     .finally(() => {
-  //       // Create popup *after* fetch (or on fail)
-  //       popupRef.current = createPopup(lng, lat, name, address);
-  //     	popupRef.current.addTo(map);
-  //     });
+  //       .then(response => {
+  //         if (!response.ok) throw new Error("Route not found");
+  //        return response.json();
+  //       })
+  //       .then(data => {
+  //         if (data.features && data.features.length > 0) {
+  //           const geometry = data.features[0].geometry; // The line data
+  //         	map.getSource('route').setData(geometry); // Draw line
 
-  // 	// Clear the location state so this doesn't run again
-  // 	navigate(location.pathname, { replace: true, state: {} });
+  //         	// Fit map to route
+  //          const bounds = new maplibregl.LngLatBounds();
+  //         	geometry.coordinates.forEach(coord => bounds.extend(coord));
+  //         	map.fitBounds(bounds, {
+  //         	  padding: { top: 150, bottom: 100, left: 100, right: 100 }, // Add padding
+  // 	           essential: true
+  //         	});
+  //         } else {
+  //           throw new Error("No routes in response");
+  //         }
+  //       })
+  //       .catch(err => {
+  //         console.error("Routing error:", err);
+  //        showErrorMessage("Could not fetch route. Showing spot only.");
+  //         map.flyTo({ center: coords, zoom: 17, essential: true });
+  //       })
+  // 	   .finally(() => {
+  //         showSpotDetails(); // Show popup/marker
+  //      // Listen for map move to end, then clear flag
+  //         map.once('moveend', () => { isNavigatingRef.current = false; });
+  //       });
 
-  // }, [location.state, navigate]); // <-- This hook *does* depend on location.state
+  //   } else {
+  //     // No user location, just fly to spot
+  // 	showErrorMessage("Your location not found. Showing spot only.");
+  // 	map.flyTo({ center: coords, zoom: 17, essential: true });
+  //    showSpotDetails();
+  // 	map.once('moveend', () => { isNavigatingRef.current = false; });
+  // }
 
-// --- NEW EFFECT TO HANDLE SPOT NAVIGATION (WITH OPENROUTESERVICE) ---
+  // }, [location.state?.id, navigate, isMapLoaded]); // <-- This hook *does* depend on location.state
+
+  // --- NEW EFFECT TO HANDLE SPOT NAVIGATION (WITH OPENROUTESERVICE) ---
   useEffect(() => {
     const map = mapRef.current;
     
-    // Do nothing if map isn't ready or there's no spot to find
-    if (!map || !isMapLoaded || !location.state?.spotToFind) {
+    // Wait for map, loaded status, permission status, and a spot to be found
+  	if (!map || !isMapLoaded || !geoPermissionStatus || !location.state?.spotToFind) {
       return;
     }
 
     // 1. Clear any existing route from the map
-    const routeSource = map.getSource('route');
-    if (routeSource) {
+  	const routeSource = map.getSource('route');
+  	if (routeSource) {
       routeSource.setData({
         'type': 'Feature', 'properties': {},
         'geometry': { 'type': 'LineString', 'coordinates': [] }
       });
-    }
+  	}
 
-    // 2. Get spot data
-    const { name, coords } = location.state.spotToFind;
-    const [spotLng, spotLat] = coords;
-    
-    setIsAutoPanEnabled(false); // Stop auto-pan
-    isNavigatingRef.current = true; // Set flag to prevent click
+  	// 2. Get spot data
+  	const { name, coords } = location.state.spotToFind;
+  	const [spotLng, spotLat] = coords;
+  	
+  	setIsAutoPanEnabled(false); // Stop auto-pan
+  	isNavigatingRef.current = true; // Set flag to prevent click
 
-    // 3. Get user location
-    const userMarker = userLocationMarkerRef.current;
+  	// 3. Get user location
+  	const userMarker = userLocationMarkerRef.current;
 
-    // 4. Define function to run *after* route/fly-to is handled
-    const showSpotDetails = () => {
-      // Fetch address (this part is still Maptiler, which is correct)
+  	// 4. Define function to show popup (used by both paths)
+  	const showSpotPopup = () => {
       let address = `Coords: ${spotLat.toFixed(5)}, ${spotLng.toFixed(5)}`;
       const addrUrl = `https://api.maptiler.com/geocoding/${spotLng},${spotLat}.json?key=${MAPTILER_KEY}`;
       
       fetch(addrUrl)
         .then(response => response.json())
-        .then(data => {
-          address = data?.features?.[0]?.place_name || address;
-        })
-        .catch(err => {
-          console.error("Reverse geocode failed for spot nav:", err);
-        })
+        .then(data => { address = data?.features?.[0]?.place_name || address; })
+        .catch(err => { console.error("Reverse geocode failed for spot nav:", err); })
         .finally(() => {
-          // Create popup *after* fetch (or on fail)
           if (popupRef.current) popupRef.current.remove();
           if (clickMarkerRef.current) clickMarkerRef.current.remove();
-          clickMarkerRef.current = new maplibregl.Marker({ color: "red" }).setLngLat(coords).addTo(map);
-          popupRef.current = createPopup(spotLng, spotLat, name, address);
+  	       clickMarkerRef.current = new maplibregl.Marker({ color: "red" }).setLngLat(coords).addTo(map);
+  	       popupRef.current = createPopup(spotLng, spotLat, name, address);
           popupRef.current.addTo(map);
         });
+  	};
+  	
+  	// 5. Define the "Spot Only" fallback function
+  	const showSpotOnly = (message) => {
+  	  if (message) showErrorMessage(message);
+  	  map.flyTo({ center: coords, zoom: 17, essential: true });
+  	  showSpotPopup(); // Show the popup
+  	  map.once('moveend', () => { isNavigatingRef.current = false; });
+  	};
 
-      // Clear the location state
-      // navigate(location.pathname, { replace: true, state: {} });
-    };
-
-    // 5. Try to fetch and draw the route using openrouteservice
-    if (userMarker) {
-      const userCoords = userMarker.getLngLat();
-      const { lng: userLng, lat: userLat } = userCoords;
-      
-      // --- THIS IS THE CORRECTED API CALL ---
-      const url = `https://api.openrouteservice.org/v2/directions/foot-walking/geojson`;
+  	// 6. Define the "Draw Route" function
+  	const fetchAndDrawRoute = (userLng, userLat) => {
+      const url = `https://api.openrouteservice.org/v2/directions/driving-car/geojson`; //Drawing driving-car line
       const body = JSON.stringify({
-        // openrouteservice expects [lng, lat] format
         "coordinates": [ [userLng, userLat], [spotLng, spotLat] ]
-     });
+      });
 
       fetch(url, {
         method: 'POST',
         headers: {
-          'Accept': 'application/json, application/geo+json, application/gpx+xml, img/png; charset=utf-8',
-          'Content-Type': 'application/json',
-          'Authorization': OPENROUTE_KEY // Use your new key here
-        },
+  	       'Accept': 'application/json, application/geo+json, application/gpx+xml, img/png; charset=utf-8',
+  	       'Content-Type': 'application/json',
+  	       'Authorization': OPENROUTE_KEY
+  	     },
         body: body
       })
-        .then(response => {
-          if (!response.ok) throw new Error("Route not found");
-         return response.json();
-        })
-        .then(data => {
-          if (data.features && data.features.length > 0) {
-            const geometry = data.features[0].geometry; // The line data
-          	map.getSource('route').setData(geometry); // Draw line
+  	   .then(response => {
+  	 	  if (!response.ok) throw new Error("Route not found");
+  	 	  return response.json();
+  	 	})
+      .then(data => {
+        if (data.features && data.features.length > 0) {
+          const geometry = data.features[0].geometry; // The line data
+  	       map.getSource('route').setData(geometry); // Draw line
 
-          	// Fit map to route
-           const bounds = new maplibregl.LngLatBounds();
-          	geometry.coordinates.forEach(coord => bounds.extend(coord));
-          	map.fitBounds(bounds, {
-          	  padding: { top: 150, bottom: 100, left: 100, right: 100 }, // Add padding
-  	           essential: true
-          	});
-          } else {
-            throw new Error("No routes in response");
-          }
-        })
-        .catch(err => {
-          console.error("Routing error:", err);
-         showErrorMessage("Could not fetch route. Showing spot only.");
-          map.flyTo({ center: coords, zoom: 17, essential: true });
-        })
-  	   .finally(() => {
-          showSpotDetails(); // Show popup/marker
-       // Listen for map move to end, then clear flag
-          map.once('moveend', () => { isNavigatingRef.current = false; });
-        });
+  	       // Fit map to route
+  	       const bounds = new maplibregl.LngLatBounds();
+  	       geometry.coordinates.forEach(coord => bounds.extend(coord));
+  	       map.fitBounds(bounds, {
+  	     	  padding: { top: 150, bottom: 100, left: 100, right: 100 },
+  	     	  essential: true
+  	       });
+        } else {
+  	       throw new Error("No routes in response");
+       }
+      })
+  	  .catch(err => {
+  	 	  console.error("Routing error:", err);
+  	 	  // Fallback to spot-only view if routing fails
+  	 	  showSpotOnly("Could not fetch route. Showing spot only.");
+  	 	})
+  	  .finally(() => {
+  	 	  // Whether route succeeded or failed, show the spot popup
+  	 	  showSpotPopup(); 
+  	 	  map.once('moveend', () => { isNavigatingRef.current = false; });
+      });
+  	};
 
-    } else {
-      // No user location, just fly to spot
-  	showErrorMessage("Your location not found. Showing spot only.");
-  	map.flyTo({ center: coords, zoom: 17, essential: true });
-     showSpotDetails();
-  	map.once('moveend', () => { isNavigatingRef.current = false; });
-  }
+  	// 7. MAIN LOGIC
+  	if (geoPermissionStatus === 'denied' || geoPermissionStatus === 'unsupported') {
+  	  // User has blocked location, just show the spot
+  	  // showSpotOnly("Location disabled. Showing spot only."); //Comment for showing spot only
+  	} else if (geoPermissionStatus === 'granted' || geoPermissionStatus === 'prompt') {
+  	  // User has *either* already granted, or will be prompted now.
+  	  // We use getCurrentPosition() because it's a one-time request that
+  	  // will also trigger the permission prompt if needed.
+  	  navigator.geolocation.getCurrentPosition(
+  	 	  (position) => {
+    	 	  // SUCCESS: We have the user's location
+  	   	   const { longitude, latitude } = position.coords;
+  	   	   fetchAndDrawRoute(longitude, latitude);
+  	   	},
+  	 	  (error) => {
+  	 	 	  // ERROR: User clicked "Block" or GPS failed
+  	 	 	  console.warn(`Geolocation error (${error.code}): ${error.message}`);
+  	 	 	  showSpotOnly("Location denied or unavailable. Showing spot only.");
+  	 	 	},
+  	 	  { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 } // 10 sec timeout
+   	 );
+  	}
+  }, [location.state?.id, navigate, isMapLoaded, geoPermissionStatus]); // <-- Add geoPermissionStatus
 
-  }, [location.state?.id, navigate, isMapLoaded]); // <-- This hook *does* depend on location.state
 
 
 
@@ -488,7 +678,8 @@ export default function MapPage() {
       // --- END OF ADDED BLOCK ---
 
       const userCoords = userMarker.getLngLat();
-      map.flyTo({ center: [userCoords.lng, userCoords.lat], zoom: 16 });
+      // Recenter Button Zoom
+      map.flyTo({ center: [userCoords.lng, userCoords.lat], zoom: 17 });
       setShowRecenterButton(false);
       isUserInteractingRef.current = false;
       setIsAutoPanEnabled(true); // Re-enables auto-pan

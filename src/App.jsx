@@ -48,9 +48,9 @@ function BottomNav() {
 
       <div style={buttonStyle} onClick={() => navigate("/feed")}>
         <img
-          src="https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png"
+          src="https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/FeedIcon.png"
           alt="Feed" 
-          style={{ height: '24px', width: '24px' }} 
+          style={{ height: '30px', width: '30px' }} 
         />
         <span className="nav-text"> Feed</span>
       </div>
@@ -72,7 +72,12 @@ function AppLayout() {
   const { isRouting } = useRouting();
 
   return (
-    <div style={{ height: "100%", paddingBottom: "var(--nav-bar-height)", boxSizing: "border-box" }}>
+<div style={{
+      height: "100%", // <-- 1. Make it fill the screen
+      boxSizing: "border-box", // <-- 2. Include padding in the height
+      paddingBottom: "var(--nav-bar-height, 56px)", // <-- 3. Use your variable
+      overflowY: "auto" // <-- 4. Make this container scroll, not the whole page
+    }}>
       <Routes>
         <Route path="/" element={<MapPage />} />
         <Route path="/feed" element={<FeedPage />} />
