@@ -51,14 +51,33 @@ export default function MapPage() {
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;");
   }
+
   const createPopup = (lng, lat, title, subtitle) => {
+    // 1. Check if the title is valid (not null, not empty, not just a dash)
+    const hasValidTitle = title && title.trim() !== "" && title.trim() !== "-";
+
+    // 2. Check if the subtitle is valid
+    const hasValidSubtitle = subtitle && subtitle.trim() !== "";
+
+    // 3. Build the HTML parts
+    const titleHtml = hasValidTitle
+      ? `<strong>${escapeHtml(title)}</strong>`
+      : ""; // If title is invalid, this is just an empty string
+
+    const subtitleHtml = hasValidSubtitle
+      ? `<div style="font-size:12px;color:#333;${hasValidTitle ? 'margin-top:2px;' : ''}">${escapeHtml(subtitle)}</div>`
+      : ""; // If subtitle is invalid, this is an empty string
+    
+    // 4. Combine them. The layout will be clean even if one is missing.
     const html = `<div class="popup-html">
-                    <strong>${escapeHtml(title)}</strong>
-                    ${subtitle ? `<div style="font-size:12px;color:#333">${escapeHtml(subtitle)}</div>` : ""}
+                    ${titleHtml}
+                    ${subtitleHtml}
                   </div>`;
+                  
     const popup = new maplibregl.Popup({ offset: 12 })
       .setLngLat([lng, lat])
       .setHTML(html);
+
     popup.on("close", () => {
       if (popupRef.current === popup && clickMarkerRef.current) {
         clickMarkerRef.current.remove();
@@ -66,9 +85,9 @@ export default function MapPage() {
       }
       popupRef.current = null;
     });
+
     return popup;
   };
-  // --- END UNCHANGED FUNCTIONS ---
 
 
   // Main map initialization and event listeners
@@ -79,9 +98,9 @@ export default function MapPage() {
       container: mapContainerRef.current,
       style: `https://api.maptiler.com/maps/openstreetmap/style.json?key=${MAPTILER_KEY}`,
       center: UCONN_CENTER,
-      zoom: 17,
+      zoom: 16,
       minZoom: 0,
-      maxZoom: 18,
+      maxZoom: 20,
     });
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl(), "top-right");
@@ -264,7 +283,7 @@ export default function MapPage() {
          popupRef.current.addTo(map);
 
           // Fly to the marker's location
-          map.flyTo({ center: [lng, lat], zoom: 17, essential: true });
+          map.flyTo({ center: [lng, lat], zoom: 16, essential: true });
     	  });
 
         // 4. Store the marker
@@ -338,10 +357,12 @@ export default function MapPage() {
 
   }, []);  
 
-  // --- NEW EFFECT TO START GEOLOCATION WATCHING (THE BLUE DOT) ---
+  // --- NEW EFFECT TO START GEOLOCATION (THE BLUE DOT) ---
   useEffect(() => {
-    // Start watching position *only if* permission is already granted
-  	if (geoPermissionStatus === 'granted' && !watchIdRef.current) {
+    // This function contains the logic to start watching
+    const startWatching = () => {
+      if (watchIdRef.current) return; // Don't start twice
+      
       watchIdRef.current = navigator.geolocation.watchPosition(
         (position) => {
           const { longitude, latitude } = position.coords; 
@@ -350,29 +371,57 @@ export default function MapPage() {
 
           if (!userLocationMarkerRef.current) { 
             const el = document.createElement('div'); el.innerHTML = '👤'; el.style.fontSize = '24px'; el.style.padding='4px'; el.style.textShadow='0 0 4px white, 0 0 4px white'; el.style.backgroundColor='rgba(255,255,255,0.7)'; el.style.borderRadius='50%';
-  	         userLocationMarkerRef.current = new maplibregl.Marker(el).setLngLat(userCoords).setPopup(new maplibregl.Popup({offset: 25}).setHTML("<strong>Your Location</strong>")).addTo(map);
+            userLocationMarkerRef.current = new maplibregl.Marker(el).setLngLat(userCoords).setPopup(new maplibregl.Popup({offset: 25}).setHTML("<strong>Your Location</strong>")).addTo(map);
             
             // Only flyTo on the *very first* time
-          	if (isAutoPanEnabledRef.current && !location.state?.id) {
+            if (isAutoPanEnabledRef.current && !location.state?.id) {
               map.flyTo({ center: userCoords, zoom: 17, essential: true });
-          	}
+            }
           }
-      	  else { 
-          	userLocationMarkerRef.current.setLngLat(userCoords); 
+          else { 
+            userLocationMarkerRef.current.setLngLat(userCoords); 
           }
           
           if (isAutoPanEnabledRef.current && !isUserInteractingRef.current) {
-          	map.panTo(userCoords);
+            map.panTo(userCoords);
           }
           
-          // We can call this, but it will only show if auto-pan is also off
-  	     	updateRecenterButtonVisibility();
+          updateRecenterButtonVisibility();
         },
         (error) => { console.warn(`watchPosition error: ${error.message}`); },
         { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
       );
+    };
+
+    // --- THIS IS THE NEW LOGIC ---
+    if (geoPermissionStatus === 'granted') {
+      // 1. Permission is already granted: just start watching.
+      startWatching();
+    } else if (geoPermissionStatus === 'prompt') {
+      // 2. Permission is 'prompt': We must *ask* for it.
+      // We ask by requesting the location one time. This triggers the browser popup.
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          // User clicked "Allow".
+          // The 'onchange' listener (in map.on("load")) will
+          // set the status to 'granted', which re-runs this hook.
+          // We also call startWatching() here to make sure it starts.
+          startWatching();
+        },
+        (error) => {
+          // User clicked "Block".
+          console.warn(`Initial geolocation error: ${error.message}`);
+          // The 'onchange' listener will set status to 'denied' and
+          // this hook will re-run, but no action will be taken.
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
     }
-  }, [geoPermissionStatus]); // Runs when permission status is known
+    // 3. If status is 'denied' or 'unsupported', we do nothing.
+    // --- END NEW LOGIC ---
+
+  }, [geoPermissionStatus, location.state?.id]);
+
 
 // --- NEW EFFECT TO HANDLE SPOT NAVIGATION (WITH OPENROUTESERVICE) ---
   // useEffect(() => {
@@ -540,14 +589,14 @@ export default function MapPage() {
   	// 5. Define the "Spot Only" fallback function
   	const showSpotOnly = (message) => {
   	  if (message) showErrorMessage(message);
-  	  map.flyTo({ center: coords, zoom: 17, essential: true });
+  	  map.flyTo({ center: coords, zoom: 16, essential: true });
   	  showSpotPopup(); // Show the popup
   	  map.once('moveend', () => { isNavigatingRef.current = false; });
   	};
 
   	// 6. Define the "Draw Route" function
   	const fetchAndDrawRoute = (userLng, userLat) => {
-      const url = `https://api.openrouteservice.org/v2/directions/driving-car/geojson`; //Drawing driving-car line
+      const url = `https://api.openrouteservice.org/v2/directions/cycling-regular/geojson`; //Drawing cycling-regular line
       const body = JSON.stringify({
         "coordinates": [ [userLng, userLat], [spotLng, spotLat] ]
       });
@@ -620,32 +669,111 @@ export default function MapPage() {
 
 
 
-  // --- ALL SEARCH FUNCTIONS (UNCHANGED) ---
+  // --- ALL SEARCH FUNCTIONS (CORRECTED) ---
+
   const clearResultMarkers = () => {
     resultMarkersRef.current.forEach((marker) => marker.remove());
     resultMarkersRef.current = [];
   };
-  const handleSearch = async (e) => {
-    e?.preventDefault?.(); const q = query.trim(); if (!q) return;
-    if (clickMarkerRef.current) { clickMarkerRef.current.remove(); clickMarkerRef.current = null; } if (popupRef.current) { popupRef.current.remove(); popupRef.current = null; }
-    const bboxParam = UCONN_BBOX.join(","); const proximityParam = UCONN_CENTER.join(","); const typesParam = "poi,address"; const url = `https://api.maptiler.com/geocoding/${encodeURIComponent(q)}.json?key=${MAPTILER_KEY}&limit=8&bbox=${bboxParam}&proximity=${proximityParam}&types=${typesParam}`;
-    try {
-        const resp = await fetch(url); if (!resp.ok) throw new Error(`Geocoding error ${resp.status}`); const data = await resp.json(); const feats = (data.features || []).slice(0, 8);
-        setResults(feats); clearResultMarkers(); const map = mapRef.current; if (!map) return;
-        feats.forEach((f, idx) => {
-            const [lon, lat] = f.geometry.coordinates; const placeName = f.text || "Result"; const fullAddress = f.place_name || "";
-            const popup = createPopup(lon, lat, placeName, fullAddress);
-            const marker = new maplibregl.Marker({ color: "#007bff" }).setLngLat([lon, lat]).setPopup(popup).addTo(map); resultMarkersRef.current.push(marker);
-        });
-        if (feats.length > 0) { const [lon, lat] = feats[0].geometry.coordinates; map.flyTo({ center: [lon, lat], zoom: 17, essential: true }); if (resultMarkersRef.current[0]) { resultMarkersRef.current[0].togglePopup(); popupRef.current = resultMarkersRef.current[0].getPopup(); } }
-    } catch (err) { console.error("Search error:", err); setResults([]); }
+
+  const handleClearSearch = () => {
+    setQuery("");     // Clear the text input
+    setResults([]);   // Clear the results list
+    clearResultMarkers(); // Clear the blue search markers from the map
+
+    // Also clear any red "click" marker
+    if (popupRef.current) {
+      popupRef.current.remove();
+      popupRef.current = null;
+    }
+    if (clickMarkerRef.current) {
+      clickMarkerRef.current.remove();
+      clickMarkerRef.current = null;
+    }
   };
+
+  const handleSearch = async (e) => {
+    e?.preventDefault?.(); 
+    const q = query.trim();
+
+    // --- THIS IS THE FIX ---
+    // If the query is empty, call handleClearSearch
+    // instead of just returning (which was the old bug).
+    if (!q) {
+      handleClearSearch();
+      return;
+    }
+    // --- END OF FIX ---
+
+    if (clickMarkerRef.current) { clickMarkerRef.current.remove(); clickMarkerRef.current = null; } 
+    if (popupRef.current) { popupRef.current.remove(); popupRef.current = null; }
+    
+    const bboxParam = UCONN_BBOX.join(","); 
+    const proximityParam = UCONN_CENTER.join(","); 
+    const typesParam = "poi,address"; 
+    const url = `https://api.maptiler.com/geocoding/${encodeURIComponent(q)}.json?key=${MAPTILER_KEY}&limit=8&bbox=${bboxParam}&proximity=${proximityParam}&types=${typesParam}`;
+    
+    try {
+      const resp = await fetch(url); 
+      if (!resp.ok) throw new Error(`Geocoding error ${resp.status}`);
+      const data = await resp.json(); 
+      const feats = (data.features || []).slice(0, 8);
+      
+      setResults(feats); 
+      clearResultMarkers(); 
+      const map = mapRef.current; 
+      if (!map) return;
+      
+      feats.forEach((f, idx) => {
+        const [lon, lat] = f.geometry.coordinates; 
+        const placeName = f.text || "Result"; 
+        const fullAddress = f.place_name || "";
+        const popup = createPopup(lon, lat, placeName, fullAddress);
+        const marker = new maplibregl.Marker({ color: "#007bff" }).setLngLat([lon, lat]).setPopup(popup).addTo(map); 
+        resultMarkersRef.current.push(marker);
+      });
+      
+      if (feats.length > 0) { 
+        const [lon, lat] = feats[0].geometry.coordinates; 
+        // Using zoom: 17 here to match your other zooms
+        map.flyTo({ center: [lon, lat], zoom: 17, essential: true }); 
+        if (resultMarkersRef.current[0]) { 
+          resultMarkersRef.current[0].togglePopup(); 
+          popupRef.current = resultMarkersRef.current[0].getPopup(); 
+        } 
+      }
+    } catch (err) { 
+      console.error("Search error:", err); 
+      setResults([]); 
+    }
+  };
+
   const handleResultClick = (feature) => {
-    const map = mapRef.current; if (!map) return; const [lon, lat] = feature.geometry.coordinates;
-    if (clickMarkerRef.current) { clickMarkerRef.current.remove(); clickMarkerRef.current = null; } map.flyTo({ center: [lon, lat], zoom: 17, essential: true });
-    const markerIndex = results.findIndex(r => r.id === feature.id); const targetMarker = markerIndex !== -1 ? resultMarkersRef.current[markerIndex] : null;
-    if (targetMarker) { if (popupRef.current) popupRef.current.remove(); targetMarker.togglePopup(); popupRef.current = targetMarker.getPopup(); }
-    else { if (popupRef.current) popupRef.current.remove(); const placeName = feature.text || "Result"; const fullAddress = feature.place_name || ""; popupRef.current = createPopup(lon, lat, placeName, fullAddress); popupRef.current.addTo(map); }
+    const map = mapRef.current; 
+    if (!map) return; 
+    const [lon, lat] = feature.geometry.coordinates;
+
+    setIsAutoPanEnabled(false);
+    
+    if (clickMarkerRef.current) { clickMarkerRef.current.remove(); clickMarkerRef.current = null; } 
+    
+    // Using zoom: 17 here to match your other zooms
+    map.flyTo({ center: [lon, lat], zoom: 17, essential: true });
+    
+    const markerIndex = results.findIndex(r => r.id === feature.id); 
+    const targetMarker = markerIndex !== -1 ? resultMarkersRef.current[markerIndex] : null;
+    
+    if (targetMarker) { 
+      if (popupRef.current) popupRef.current.remove(); 
+      targetMarker.togglePopup(); 
+      popupRef.current = targetMarker.getPopup(); 
+    } else { 
+      if (popupRef.current) popupRef.current.remove(); 
+      const placeName = feature.text || "Result"; 
+      const fullAddress = feature.place_name || ""; 
+      popupRef.current = createPopup(lon, lat, placeName, fullAddress); 
+      popupRef.current.addTo(map); 
+    }
   };
   // --- END SEARCH FUNCTIONS ---
 
@@ -679,7 +807,7 @@ export default function MapPage() {
 
       const userCoords = userMarker.getLngLat();
       // Recenter Button Zoom
-      map.flyTo({ center: [userCoords.lng, userCoords.lat], zoom: 17 });
+      map.flyTo({ center: [userCoords.lng, userCoords.lat], zoom: 16 });
       setShowRecenterButton(false);
       isUserInteractingRef.current = false;
       setIsAutoPanEnabled(true); // Re-enables auto-pan
@@ -688,11 +816,51 @@ export default function MapPage() {
 
   return (
     <div style={{ position: "relative", height: "100%", width: "100%" }}>
-      {/* Sidebar (Unchanged) */}
+      {/* Sidebar (Corrected) */}
       <div className="sidebar">
-          <form onSubmit={handleSearch} className="search-form"> <input className="search-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search campus (library, coffee...)" /> <button className="search-button" type="submit">Search</button> </form>
-          <div className="results-container"> {results.length === 0 ? ( <div className="no-results">No results yet. Search the campus or click the map.</div> ) : ( <ul className="results-list"> {results.map((r, i) => ( <li key={r.id || i} className="search-result-item" onClick={() => handleResultClick(r)}> <div className="result-title">{r.text}</div> <div className="result-sub">{r.place_name}</div> </li> ))} </ul> )} </div>
-          <div className="results-note">Results limited to UConn Storrs area.</div>
+        
+        {/* Your new search form with the clear button */}
+        <form onSubmit={handleSearch} className="search-form">
+          <div className="input-wrapper">
+            <input 
+              className="search-input" 
+              value={query} 
+              onChange={(e) => setQuery(e.target.value)} 
+              placeholder="Search campus (library, coffee...)" 
+            />
+            {query && (
+              <button 
+                type="button" 
+                className="clear-search-button" 
+                onClick={handleClearSearch}
+              >
+                &times; 
+              </button>
+            )}
+          </div>
+          <button className="search-button" type="submit">Search</button> 
+        </form>
+        
+        {/* Your results container */}
+        <div className="results-container"> 
+          {results.length === 0 ? ( 
+            <div className="no-results">No results yet. Search the campus or click the map.</div> 
+          ) : ( 
+            <ul className="results-list"> 
+              {results.map((r, i) => ( 
+                <li key={r.id || i} className="search-result-item" onClick={() => handleResultClick(r)}> 
+                  <div className="result-title">{r.text}</div> 
+                  <div className="result-sub">{r.place_name}</div> 
+                </li> 
+              ))} 
+            </ul> 
+          )} 
+        </div>
+
+        {/* --- THIS IS THE MISSING LINE --- */}
+        <div className="results-note">Results limited to UConn Storrs area.</div>
+        {/* --- END OF MISSING LINE --- */}
+
       </div>
 
       <div ref={mapContainerRef} className="map-container" />
@@ -701,10 +869,10 @@ export default function MapPage() {
 
       {/* Recenter Button JSX (Unchanged) */}
       {showRecenterButton && (
-          <button className="recenter-button" onClick={handleRecenter}>
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-              <span>Recenter</span>
-          </button>
+        <button className="recenter-button" onClick={handleRecenter}>
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+          <span>Recenter</span>
+        </button>
       )}
     </div>
   );

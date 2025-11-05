@@ -1,6 +1,6 @@
 /* src/index.css */
 :root {
-  --nav-bar-height: 56px; /* Define the height here */
+  --nav-bar-height: 70px; /* Define the height here */
 }
 
 /* --- Global Resets & Base Styles --- */
@@ -68,8 +68,8 @@ html, body {
 
 /* --- Custom Spot Marker --- */
 .spot-marker {
-  width: 40px;
-  height: 40px;
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
   background-size: cover;
   background-position: center;
@@ -100,7 +100,7 @@ html, body {
 }
 .search-input {
   flex: 1;
-  padding: 8px 10px;
+  padding: 8px 30px 8px 10px;
   border-radius: 6px;
   border: 1px solid #ccc;
   font-size: 14px;
@@ -234,6 +234,33 @@ body:has(div[style*="background-color: rgb(0, 0, 0)"]) .recenter-button {
 .nav-text {
   display: none;
 }
+
+/* --- New styles for search clear button --- */
+.input-wrapper {
+  position: relative;
+  flex: 1; /* Makes the wrapper grow to fill space */
+  display: flex; /* Helps align input */
+}
+
+.clear-search-button {
+  position: absolute;
+  right: 5px; /* Position 5px from the right edge */
+  top: 50%;
+  transform: translateY(-50%); /* Vertically centers it */
+  background: transparent;
+  border: none;
+  font-size: 1.4rem; /* Makes the 'X' larger */
+  color: #888;
+  cursor: pointer;
+  padding: 0 5px;
+  line-height: 1;
+  z-index: 2; /* Ensures it's above the input */
+}
+
+.clear-search-button:hover {
+  color: #000;
+}
+
 
 /* 2. Desktop (Web): Show the text on screens wider than 768px */
 @media (min-width: 768px) {
