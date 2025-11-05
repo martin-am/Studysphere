@@ -1,5 +1,5 @@
 # StudySphere - A Comprehensive Study Spot Guide
-
+https://supabase.com/dashboard/project/ezzzhvzjhybvbhmdsobw
 ## Team Members
 
 * Halil Ibas
