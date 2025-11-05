@@ -1,6 +1,6 @@
 /* src/index.css */
 :root {
-  --nav-bar-height: 56px; /* Define the height here */
+  --nav-bar-height: 70px; /* Define the height here */
 }
 
 /* --- Global Resets & Base Styles --- */
@@ -66,6 +66,18 @@ html, body {
   word-wrap: break-word;
 }
 
+/* --- Custom Spot Marker --- */
+.spot-marker {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background-size: cover;
+  background-position: center;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  cursor: pointer;
+}
+
 /* --- Sidebar & Search --- */
 .sidebar {
   position: absolute;
@@ -88,7 +100,7 @@ html, body {
 }
 .search-input {
   flex: 1;
-  padding: 8px 10px;
+  padding: 8px 30px 8px 10px;
   border-radius: 6px;
   border: 1px solid #ccc;
   font-size: 14px;
@@ -178,20 +190,20 @@ html, body {
 /* --- Recenter Button Styles --- */
 .recenter-button {
   position: absolute;
-  bottom: calc(var(--nav-bar-height) + 20px); /* CALCULATED: Variable + 30px gap */
-  right: 30px; /* Moves button further left */
-  z-index: 1600; /* Above sidebar */
+  bottom: 20px; /* 20px from the bottom of the map container */
+  right: 40px;  /* I'm setting this back to a standard 12px, adjust if you like */
+  z-index: 1600;
   background: white;
   color: #333;
   border: 1px solid #ccc;
-  border-radius: 8px; /* Rounded rectangle */
+  border-radius: 8px;
   width: auto;
   height: auto;
   padding: 8px 12px;
-  display: flex; /* Align icon and text */
+  display: flex;
   justify-content: center;
   align-items: center;
-  gap: 6px; /* Space icon and text */
+  gap: 6px;
   box-shadow: 0 2px 6px rgba(0,0,0,0.15);
   cursor: pointer;
   font-size: 0.9rem;
@@ -214,4 +226,45 @@ html, body {
 /* Keep this rule for when the DirectionsBar might be showing */
 body:has(div[style*="background-color: rgb(0, 0, 0)"]) .recenter-button {
   bottom: 80px; /* Keep original spacing or adjust based on DirectionsBar */
+}
+
+/* --- Bottom Nav Responsive Text --- */
+
+/* 1. Mobile First (Default): Hide the text */
+.nav-text {
+  display: none;
+}
+
+/* --- New styles for search clear button --- */
+.input-wrapper {
+  position: relative;
+  flex: 1; /* Makes the wrapper grow to fill space */
+  display: flex; /* Helps align input */
+}
+
+.clear-search-button {
+  position: absolute;
+  right: 5px; /* Position 5px from the right edge */
+  top: 50%;
+  transform: translateY(-50%); /* Vertically centers it */
+  background: transparent;
+  border: none;
+  font-size: 1.4rem; /* Makes the 'X' larger */
+  color: #888;
+  cursor: pointer;
+  padding: 0 5px;
+  line-height: 1;
+  z-index: 2; /* Ensures it's above the input */
+}
+
+.clear-search-button:hover {
+  color: #000;
+}
+
+
+/* 2. Desktop (Web): Show the text on screens wider than 768px */
+@media (min-width: 768px) {
+  .nav-text {
+    display: inline; /* Or 'block' if you prefer */
+  }
 }
