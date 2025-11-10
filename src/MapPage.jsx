@@ -5,6 +5,21 @@ import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./index.css";
 import { studySpots } from './studySpotsData';
+import { supabase } from './supabaseClient';
+
+// Function to generate a standards-compliant UUID or retrieve the existing one.
+function getAnonClientId() {
+    const key = 'anon_client_uuid';
+    let clientId = localStorage.getItem(key);
+    
+    if (!clientId) {
+        // Safely generate UUID using browser's crypto API
+        // This is safe because it only runs once per browser/device
+        clientId = crypto.randomUUID(); 
+        localStorage.setItem(key, clientId);
+    }
+    return clientId;
+}
 
 const MAPTILER_KEY = "kFU6mZVWkRPSa2mW4N5l";
 const OPENROUTE_KEY = "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImViYTg2OTk2ZjUzZDQxNTY5NGEzNDBlNDVlYmExMTM2IiwiaCI6Im11cm11cjY0In0=";
@@ -26,6 +41,18 @@ export default function MapPage() {
   const isNavigatingRef = useRef(false);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [geoPermissionStatus, setGeoPermissionStatus] = useState(null);
+
+  // --- ADD THESE NEW STATES/REFS/CONSTS ---
+    const [anonClientId] = useState(getAnonClientId()); // The persistent anonymous ID (UUID string)
+    const [nearbyCounts, setNearbyCounts] = useState({}); // { spotId: count, ... }
+    
+    const pingerIntervalRef = useRef(null); 
+    const updaterIntervalRef = useRef(null); // <-- FIX: Declared here
+    
+    const COUNT_RADIUS_M = 500; 
+    const PING_FREQUENCY_MS = 10000; 
+    const DISPLAY_UPDATE_MS = 5000;
+    // --- END NEW STATES/REFS/CONSTS ---
 
   const isUserInteractingRef = useRef(false);
   const [showRecenterButton, setShowRecenterButton] = useState(false);
@@ -62,21 +89,34 @@ export default function MapPage() {
     // 3. Build the HTML parts
     const titleHtml = hasValidTitle
       ? `<strong>${escapeHtml(title)}</strong>`
-      : ""; // If title is invalid, this is just an empty string
+      : "";
 
     const subtitleHtml = hasValidSubtitle
       ? `<div style="font-size:12px;color:#333;${hasValidTitle ? 'margin-top:2px;' : ''}">${escapeHtml(subtitle)}</div>`
-      : ""; // If subtitle is invalid, this is an empty string
+      : ""; 
     
-    // 4. Combine them. The layout will be clean even if one is missing.
-    const html = `<div class="popup-html">
-                    ${titleHtml}
-                    ${subtitleHtml}
+    // 4. Combined HTML structure with close button
+    const html = `<div class="custom-spot-popup custom-click-popup">
+                    <div class="popup-html">
+                      ${titleHtml}
+                      ${subtitleHtml}
+                    </div>
+                    <button class="custom-popup-close-button maplibregl-popup-close-button">&times;</button>
                   </div>`;
-                  
-    const popup = new maplibregl.Popup({ offset: 12 })
+
+    // 5. Create a standard MapLibre Popup (we will just style it to look custom)
+    const popup = new maplibregl.Popup({ offset: 12, closeButton: false }) // closeButton: false lets our custom X handle it
       .setLngLat([lng, lat])
       .setHTML(html);
+
+    // 6. Fix close handler to recognize the custom X button
+    popup.on("open", () => {
+        // Since we are using MapLibre's default popup, the close button is inside its DOM
+        const closeBtn = popup.getElement().querySelector('.custom-popup-close-button');
+        if (closeBtn) {
+            closeBtn.onclick = () => popup.remove();
+        }
+    });
 
     popup.on("close", () => {
       if (popupRef.current === popup && clickMarkerRef.current) {
@@ -88,6 +128,87 @@ export default function MapPage() {
 
     return popup;
   };
+
+
+  // Function to send the user's location to Supabase
+  const sendLocationPing = (lng, lat) => {
+      // Convert standard JS coordinates to WKT format for PostGIS/GEOGRAPHY type
+      const locationWKT = `POINT(${lng} ${lat})`; 
+      
+      supabase.from('live_location_pings')
+          .upsert({
+              client_id: anonClientId, 
+              current_location: locationWKT,
+              last_ping_at: new Date().toISOString()
+          })
+          .then(({ error }) => {
+              if (error) console.error('Database Ping Error:', error);
+          });
+  };
+
+  // Function to delete the user's live ping from the database
+  const deleteLocationPing = () => {
+      if (!anonClientId) return;
+
+      supabase.from('live_location_pings')
+          .delete()
+          .eq('client_id', anonClientId)
+          .then(({ error }) => {
+              if (error) console.error('Database Delete Ping Error:', error);
+              else console.log(`Deleted live ping for client: ${anonClientId}`);
+          });
+  };
+
+  // Function to fetch the latest counts from the database
+  const fetchAndDisplayCounts = async () => {
+      // Call the PostgreSQL function
+      const { data, error } = await supabase.rpc('get_nearby_counts', { 
+          radius_meters: COUNT_RADIUS_M 
+      });
+      
+      if (error) {
+          console.error("Error fetching counts:", error);
+          return;
+      }
+
+      if (data) {
+          // Convert the array into an object for easy lookup: { spotId: count, ... }
+          const counts = data.reduce((acc, item) => {
+              acc[item.spot_id_out] = item.nearby_count;
+              return acc;
+          }, {});
+          setNearbyCounts(counts); // Update state to trigger re-render of markers
+      }
+  };
+
+  // Function to start the location pinger
+  const startPinger = () => {
+      if (pingerIntervalRef.current) return; 
+
+      const pinger = () => {
+          // Request the user's current location (single shot)
+          navigator.geolocation.getCurrentPosition(
+              (position) => {
+                  // SUCCESS: Location retrieved. Send update.
+                  const { longitude, latitude } = position.coords;
+                  sendLocationPing(longitude, latitude); 
+              },
+              (error) => {
+                  // ERROR: Location access failed. This often means permission was revoked.
+                  console.warn("Pinger: Failed to get location.", error);
+                  
+                  if (error.code === error.PERMISSION_DENIED || error.code === error.POSITION_UNAVAILABLE) {
+                      deleteLocationPing();
+                  }
+              },
+              { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
+          );
+      };
+      
+      pingerIntervalRef.current = setInterval(pinger, PING_FREQUENCY_MS);
+      pinger(); // Run once immediately
+  };
+  // --- END OF ADDED FUNCTIONS ---
 
 
   // Main map initialization and event listeners
@@ -105,7 +226,7 @@ export default function MapPage() {
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl(), "top-right");
     map.dragRotate.disable();
-    try { map.touchZoomRotate.disableRotation(); } catch(e) {}
+    // try { map.touchZoomRotate.disableRotation(); } catch(e) {} //11/7: enabling rotation by commenting this line out
 
     // --- THIS IS THE ONLY FUNCTION I CHANGED ---
     const updateRecenterButtonVisibility = () => {
@@ -234,35 +355,52 @@ export default function MapPage() {
       });
       // --- END OF UNCHANGED BLOCK ---
 
-      // --- ADD CUSTOM SPOT MARKERS (Simplified, No Animation) ---
+      // --- ADD CUSTOM SPOT MARKERS (WITH INTEGRATED POPUP HTML) ---
       studySpots.forEach(spot => {
         const [lng, lat] = spot.coords;
 
-        // 1. Create the custom HTML element
+        // 1. Create the PARENT element for the entire custom marker
         const el = document.createElement('div');
         el.className = 'spot-marker';
-        el.style.backgroundImage = `url(${spot.imageUrl})`;
+        // Add a dataset ID to the parent for easier lookup later
+        el.dataset.spotId = spot.id;
 
-        // 2. Create the MapLibre marker
-        const marker = new maplibregl.Marker({ element: el })
+        // 2. Create the INNER image element
+        const innerEl = document.createElement('div');
+        innerEl.className = 'spot-marker-image';
+        innerEl.style.backgroundImage = `url(${spot.imageUrl})`;
+        el.appendChild(innerEl);
+
+        // 3. Create and append the COUNT BUBBLE
+        const countDisplay = document.createElement('div');
+        countDisplay.className = 'spot-marker-count';
+        countDisplay.dataset.spotId = spot.id; // Also add ID here for consistency
+        countDisplay.style.display = 'flex';
+        el.appendChild(countDisplay); 
+
+        // 4. Create the CUSTOM POPUP BUBBLE (Initially hidden)
+        const customPopupEl = document.createElement('div');
+        customPopupEl.className = 'custom-spot-popup';
+        customPopupEl.style.display = 'none'; // Initially hidden
+        el.appendChild(customPopupEl);
+
+        // 5. Create the MapLibre marker (uses the parent 'el')
+        const marker = new maplibregl.Marker({ element: el})
           .setLngLat([lng, lat])
           .addTo(map);
 
-        // 3. Attach the click listener
+        // 6. Attach the click listener to the entire custom marker element
         el.addEventListener('click', async (e) => {
-          e.stopPropagation(); // Prevent the map's click event
-
-          // Clear any existing popup/marker
+          e.stopPropagation(); 
+          
+          // Clear existing popups/route lines
+          document.querySelectorAll('.custom-spot-popup').forEach(p => p.style.display = 'none');
           if (popupRef.current) popupRef.current.remove();
           if (clickMarkerRef.current) clickMarkerRef.current.remove(); 
 
-          // Clear any route line
           const routeSource = map.getSource('route');
           if (routeSource) {
-            routeSource.setData({
-              'type': 'Feature', 'properties': {},
-              'geometry': { 'type': 'LineString', 'coordinates': [] }
-            });
+            routeSource.setData({ 'type': 'Feature', 'properties': {}, 'geometry': { 'type': 'LineString', 'coordinates': [] } });
           }
 
           // Fetch the address for the popup
@@ -277,19 +415,23 @@ export default function MapPage() {
           } catch (err) {
             console.error("Reverse geocode failed for spot marker:", err);
           }
-
-          // Create and show the popup
-          popupRef.current = createPopup(lng, lat, spot.name, address);
-         popupRef.current.addTo(map);
+          const title = spot.name;
+          
+          // Create the universal popup (it will look custom)
+          popupRef.current = createPopup(lng, lat, title, address);
+          popupRef.current.addTo(map);
 
           // Fly to the marker's location
           map.flyTo({ center: [lng, lat], zoom: 16, essential: true });
-    	  });
+        });
 
-        // 4. Store the marker
+
+        // 7. Store the marker
         spotMarkersRef.current.push(marker);
      });
       // --- END CUSTOM SPOT MARKERS ---
+
+
     }); // End map.on("load")
 
 
@@ -298,6 +440,7 @@ export default function MapPage() {
     map.on("click", async (e) => {
       // --- THIS IS THE FIX ---
       // If we are navigating from a spot, ignore this click
+      document.querySelectorAll('.custom-spot-popup').forEach(p => p.style.display = 'none');
       if (isNavigatingRef.current) {
         return;
       }
@@ -371,7 +514,11 @@ export default function MapPage() {
 
           if (!userLocationMarkerRef.current) { 
             const el = document.createElement('div'); el.innerHTML = '👤'; el.style.fontSize = '24px'; el.style.padding='4px'; el.style.textShadow='0 0 4px white, 0 0 4px white'; el.style.backgroundColor='rgba(255,255,255,0.7)'; el.style.borderRadius='50%';
-            userLocationMarkerRef.current = new maplibregl.Marker(el).setLngLat(userCoords).setPopup(new maplibregl.Popup({offset: 25}).setHTML("<strong>Your Location</strong>")).addTo(map);
+            
+            // Use createPopup for consistent styling
+            const userPopup = createPopup(userCoords[0], userCoords[1], "Your Location", "Live GPS Position"); 
+            
+            userLocationMarkerRef.current = new maplibregl.Marker(el).setLngLat(userCoords).setPopup(userPopup).addTo(map); // <-- NEW LINE
             
             // Only flyTo on the *very first* time
             if (isAutoPanEnabledRef.current && !location.state?.id) {
@@ -421,124 +568,6 @@ export default function MapPage() {
     // --- END NEW LOGIC ---
 
   }, [geoPermissionStatus, location.state?.id]);
-
-
-// --- NEW EFFECT TO HANDLE SPOT NAVIGATION (WITH OPENROUTESERVICE) ---
-  // useEffect(() => {
-  //   const map = mapRef.current;
-    
-  //   // Do nothing if map isn't ready or there's no spot to find
-  //   if (!map || !isMapLoaded || !location.state?.spotToFind) {
-  //     return;
-  //   }
-
-  //   // 1. Clear any existing route from the map
-  //   const routeSource = map.getSource('route');
-  //   if (routeSource) {
-  //     routeSource.setData({
-  //       'type': 'Feature', 'properties': {},
-  //       'geometry': { 'type': 'LineString', 'coordinates': [] }
-  //     });
-  //   }
-
-  //   // 2. Get spot data
-  //   const { name, coords } = location.state.spotToFind;
-  //   const [spotLng, spotLat] = coords;
-    
-  //   setIsAutoPanEnabled(false); // Stop auto-pan
-  //   isNavigatingRef.current = true; // Set flag to prevent click
-
-  //   // 3. Get user location
-  //   const userMarker = userLocationMarkerRef.current;
-
-  //   // 4. Define function to run *after* route/fly-to is handled
-  //   const showSpotDetails = () => {
-  //     // Fetch address (this part is still Maptiler, which is correct)
-  //     let address = `Coords: ${spotLat.toFixed(5)}, ${spotLng.toFixed(5)}`;
-  //     const addrUrl = `https://api.maptiler.com/geocoding/${spotLng},${spotLat}.json?key=${MAPTILER_KEY}`;
-      
-  //     fetch(addrUrl)
-  //       .then(response => response.json())
-  //       .then(data => {
-  //         address = data?.features?.[0]?.place_name || address;
-  //       })
-  //       .catch(err => {
-  //         console.error("Reverse geocode failed for spot nav:", err);
-  //       })
-  //       .finally(() => {
-  //         // Create popup *after* fetch (or on fail)
-  //         if (popupRef.current) popupRef.current.remove();
-  //         if (clickMarkerRef.current) clickMarkerRef.current.remove();
-  //         clickMarkerRef.current = new maplibregl.Marker({ color: "red" }).setLngLat(coords).addTo(map);
-  //         popupRef.current = createPopup(spotLng, spotLat, name, address);
-  //         popupRef.current.addTo(map);
-  //       });
-
-  //     // Clear the location state
-  //     // navigate(location.pathname, { replace: true, state: {} });
-  //   };
-
-  //   // 5. Try to fetch and draw the route using openrouteservice
-  //   if (userMarker) {
-  //     const userCoords = userMarker.getLngLat();
-  //     const { lng: userLng, lat: userLat } = userCoords;
-      
-  //     // --- THIS IS THE CORRECTED API CALL ---
-  //     const url = `https://api.openrouteservice.org/v2/directions/foot-walking/geojson`;
-  //     const body = JSON.stringify({
-  //       // openrouteservice expects [lng, lat] format
-  //       "coordinates": [ [userLng, userLat], [spotLng, spotLat] ]
-  //    });
-
-  //     fetch(url, {
-  //       method: 'POST',
-  //       headers: {
-  //         'Accept': 'application/json, application/geo+json, application/gpx+xml, img/png; charset=utf-8',
-  //         'Content-Type': 'application/json',
-  //         'Authorization': OPENROUTE_KEY // Use your new key here
-  //       },
-  //       body: body
-  //     })
-  //       .then(response => {
-  //         if (!response.ok) throw new Error("Route not found");
-  //        return response.json();
-  //       })
-  //       .then(data => {
-  //         if (data.features && data.features.length > 0) {
-  //           const geometry = data.features[0].geometry; // The line data
-  //         	map.getSource('route').setData(geometry); // Draw line
-
-  //         	// Fit map to route
-  //          const bounds = new maplibregl.LngLatBounds();
-  //         	geometry.coordinates.forEach(coord => bounds.extend(coord));
-  //         	map.fitBounds(bounds, {
-  //         	  padding: { top: 150, bottom: 100, left: 100, right: 100 }, // Add padding
-  // 	           essential: true
-  //         	});
-  //         } else {
-  //           throw new Error("No routes in response");
-  //         }
-  //       })
-  //       .catch(err => {
-  //         console.error("Routing error:", err);
-  //        showErrorMessage("Could not fetch route. Showing spot only.");
-  //         map.flyTo({ center: coords, zoom: 17, essential: true });
-  //       })
-  // 	   .finally(() => {
-  //         showSpotDetails(); // Show popup/marker
-  //      // Listen for map move to end, then clear flag
-  //         map.once('moveend', () => { isNavigatingRef.current = false; });
-  //       });
-
-  //   } else {
-  //     // No user location, just fly to spot
-  // 	showErrorMessage("Your location not found. Showing spot only.");
-  // 	map.flyTo({ center: coords, zoom: 17, essential: true });
-  //    showSpotDetails();
-  // 	map.once('moveend', () => { isNavigatingRef.current = false; });
-  // }
-
-  // }, [location.state?.id, navigate, isMapLoaded]); // <-- This hook *does* depend on location.state
 
   // --- NEW EFFECT TO HANDLE SPOT NAVIGATION (WITH OPENROUTESERVICE) ---
   useEffect(() => {
@@ -666,6 +695,77 @@ export default function MapPage() {
   	}
   }, [location.state?.id, navigate, isMapLoaded, geoPermissionStatus]); // <-- Add geoPermissionStatus
 
+  // --- 1. Effect to START/STOP the Location Pinger ---
+  useEffect(() => {
+      if (isMapLoaded && geoPermissionStatus === 'granted' && anonClientId) { 
+          startPinger();
+      } else {
+          if (pingerIntervalRef.current) {
+              clearInterval(pingerIntervalRef.current);
+              pingerIntervalRef.current = null;
+          }
+      }
+      
+      return () => {
+          if (pingerIntervalRef.current) {
+              clearInterval(pingerIntervalRef.current);
+          }
+      };
+  }, [isMapLoaded, geoPermissionStatus, anonClientId]);
+
+
+  // --- 2. Effect to START/STOP the Count Updater (CRASH FIX) ---
+  useEffect(() => {
+      if (isMapLoaded) {
+          // Run the updater function every DISPLAY_UPDATE_MS
+          updaterIntervalRef.current = setInterval(fetchAndDisplayCounts, DISPLAY_UPDATE_MS);
+          
+          // Run once immediately to load initial counts
+          fetchAndDisplayCounts();
+      }
+      
+      return () => {
+          if (updaterIntervalRef.current) {
+              clearInterval(updaterIntervalRef.current);
+          }
+      };
+  }, [isMapLoaded]);
+
+
+ // --- 3. Effect to RENDER NEARBY COUNTS (FINAL FIX) ---
+useEffect(() => {
+    // Wait for the map and markers to be ready
+    if (!mapRef.current || spotMarkersRef.current.length === 0) return;
+    
+    // Loop through the markers we saved in our ref
+    spotMarkersRef.current.forEach(marker => {
+        // Get the marker's HTML element
+        const markerEl = marker.getElement(); 
+        if (!markerEl) return;
+
+        // --- THIS IS THE FIX ---
+        // 1. Get the spot ID directly from the dataset attribute we set during creation
+        const spotId = Number(markerEl.dataset.spotId); 
+        if (!spotId) return; // Skip if the ID wasn't set
+        // --- END FIX ---
+
+        // 2. Get the count from state (default to 0)
+        // This line now works because 'spotId' is correct.
+        const count = nearbyCounts[spotId] || 0;
+        
+        // 3. Find the count display element *inside* this specific marker
+        const countEl = markerEl.querySelector('.spot-marker-count');
+        
+        if (countEl) {
+            // Update the text
+            countEl.innerText = `${count} users nearby`; 
+            
+            // Update the visibility (we show it even if 0)
+            countEl.style.display = 'flex'; 
+            console.log('Spots: ', spotId);
+        }
+    });
+}, [nearbyCounts]); // This hook runs every time 'nearbyCounts' is updated
 
 
 
@@ -804,6 +904,9 @@ export default function MapPage() {
         clickMarkerRef.current = null;
       }
       // --- END OF ADDED BLOCK ---
+      // --- ADD THIS TO CLOSE CUSTOM POPUPS ---
+      document.querySelectorAll('.custom-spot-popup').forEach(p => p.style.display = 'none');
+      // --- END ADD ---
 
       const userCoords = userMarker.getLngLat();
       // Recenter Button Zoom
