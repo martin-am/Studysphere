@@ -762,7 +762,7 @@ useEffect(() => {
             
             // Update the visibility (we show it even if 0)
             countEl.style.display = 'flex'; 
-            console.log('Spots: ', spotId);
+            // console.log('Spots: ', spotId);
         }
     });
 }, [nearbyCounts]); // This hook runs every time 'nearbyCounts' is updated
