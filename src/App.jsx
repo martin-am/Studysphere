@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, useNavigate } from "react-route
 import MapPage from "./MapPage";
 import FeedPage from "./FeedPage";
 import SpotsPage from "./SpotsPage";
+import LoginPage from "./LoginPage";
 import { RoutingProvider, useRouting } from "./RoutingContext"; // <-- 1. IMPORT
 import DirectionsBar from "./DirectionsBar"; // <-- 2. IMPORT
 
@@ -36,7 +37,7 @@ function BottomNav() {
 
   return (
     <div style={barStyle}>
-      <div style={buttonStyle} onClick={() => navigate("/")}>
+      <div style={buttonStyle} onClick={() => navigate("/map")}>
         <img
           src="https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/HomeIconLight.png"
           alt="Map" 
@@ -79,7 +80,8 @@ function AppLayout() {
       overflowY: "auto" // <-- 4. Make this container scroll, not the whole page
     }}>
       <Routes>
-        <Route path="/" element={<MapPage />} />
+        <Route path="/" element={<LoginPage />} />
+        <Route path="/map" element={<MapPage />} />
         <Route path="/feed" element={<FeedPage />} />
         <Route path="/spots" element={<SpotsPage />} />
       </Routes>
