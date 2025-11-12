@@ -49,7 +49,7 @@ export default function MapPage() {
     const pingerIntervalRef = useRef(null); 
     const updaterIntervalRef = useRef(null); // <-- FIX: Declared here
     
-    const COUNT_RADIUS_M = 500; 
+    const COUNT_RADIUS_M = 20; 
     const PING_FREQUENCY_MS = 10000; 
     const DISPLAY_UPDATE_MS = 5000;
     // --- END NEW STATES/REFS/CONSTS ---
@@ -759,10 +759,12 @@ useEffect(() => {
         if (countEl) {
             // Update the text
             countEl.innerText = `${count} users nearby`; 
+              if (count == 1) {
+                countEl.innerText = `${count} user nearby`;
+              }
             
             // Update the visibility (we show it even if 0)
             countEl.style.display = 'flex'; 
-            // console.log('Spots: ', spotId);
         }
     });
 }, [nearbyCounts]); // This hook runs every time 'nearbyCounts' is updated
