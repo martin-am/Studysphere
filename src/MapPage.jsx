@@ -49,7 +49,7 @@ export default function MapPage() {
     const pingerIntervalRef = useRef(null); 
     const updaterIntervalRef = useRef(null); // <-- FIX: Declared here
     
-    const COUNT_RADIUS_M = 500; 
+    const COUNT_RADIUS_M = 150; 
     const PING_FREQUENCY_MS = 10000; 
     const DISPLAY_UPDATE_MS = 5000;
     // --- END NEW STATES/REFS/CONSTS ---
@@ -155,7 +155,6 @@ export default function MapPage() {
           .eq('client_id', anonClientId)
           .then(({ error }) => {
               if (error) console.error('Database Delete Ping Error:', error);
-              else console.log(`Deleted live ping for client: ${anonClientId}`);
           });
   };
 
@@ -165,7 +164,7 @@ export default function MapPage() {
       const { data, error } = await supabase.rpc('get_nearby_counts', { 
           radius_meters: COUNT_RADIUS_M 
       });
-      
+
       if (error) {
           console.error("Error fetching counts:", error);
           return;
@@ -265,45 +264,7 @@ export default function MapPage() {
     map.on('moveend', () => {
       updateRecenterButtonVisibility();
     });
-
-    // map.on("load") (This block is now ONLY for geolocation)
-    // map.on("load", async () => {
-    //   try { map.resize(); } catch (e) {}
-    //   setIsMapLoaded(true);
-      
-    //   // We removed 'else' so this *always* runs on load
-    //   if (navigator.geolocation) {
-    //     watchIdRef.current = navigator.geolocation.watchPosition(
-    //       (position) => {
-    //         const { longitude, latitude } = position.coords; 
-    //         const map = mapRef.current; if (!map) return; 
-    //         const userCoords = [longitude, latitude];
-
-  	//          if (!userLocationMarkerRef.current) { 
-    //           const el = document.createElement('div'); el.innerHTML = '👤'; el.style.fontSize = '24px'; el.style.padding='4px'; el.style.textShadow='0 0 4px white, 0 0 4px white'; el.style.backgroundColor='rgba(255,255,255,0.7)'; el.style.borderRadius='50%';
-    //           userLocationMarkerRef.current = new maplibregl.Marker(el).setLngLat(userCoords).setPopup(new maplibregl.Popup({offset: 25}).setHTML("<strong>Your Location</strong>")).addTo(map);
-              
-    //           // Initial Location Zoom
-    //           if (isAutoPanEnabledRef.current) {
-    //             map.flyTo({ center: userCoords, zoom: 17, essential: true });
-    //           }
-    //         }
-    //         else { 
-    //         	userLocationMarkerRef.current.setLngLat(userCoords); 
-    //         }
-            
-    //         // This check correctly stops the map from moving when you don't want it to
-    //         if (isAutoPanEnabledRef.current && !isUserInteractingRef.current) {
-    //           map.panTo(userCoords);
-    //         }
-            
-    //         updateRecenterButtonVisibility();
-    //       },
-    //       (error) => { console.warn(`Geolocation error: ${error.message}`); },
-    //       { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
-    //     );
-    //   }
-    // map.on("load") (Now checks permission and adds route layer)
+    
     map.on("load", async () => {
       try { map.resize(); } catch (e) {}
       setIsMapLoaded(true);
@@ -507,26 +468,78 @@ export default function MapPage() {
       if (watchIdRef.current) return; // Don't start twice
       
       watchIdRef.current = navigator.geolocation.watchPosition(
-        (position) => {
+        // 1. Make the callback async
+        async (position) => {
           const { longitude, latitude } = position.coords; 
           const map = mapRef.current; if (!map) return; 
           const userCoords = [longitude, latitude];
 
+          // 2. Add reverse geocoding
+          const fallbackAddress = `Coords: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+          let address = fallbackAddress;
+          let nameFromAPI = "";
+          
+          const addrUrl = `https://api.maptiler.com/geocoding/${longitude},${latitude}.json?key=${MAPTILER_KEY}`;
+          const poiUrl = `https://api.maptiler.com/geocoding/${longitude},${latitude}.json?key=${MAPTILER_KEY}&types=poi&limit=1`;
+          
+          try {
+            const [addrResponse, poiResponse] = await Promise.all([fetch(addrUrl), fetch(poiUrl)]);
+            
+            if (addrResponse.ok) {
+              const addrData = await addrResponse.json();
+              address = addrData?.features?.[0]?.place_name || fallbackAddress;
+            }
+            if (poiResponse.ok) {
+              const poiData = await poiResponse.json();
+              nameFromAPI = poiData?.features?.[0]?.text || ""; // 'text' is the POI name
+            }
+          } catch (err) {
+            console.warn("User location reverse geocode error:", err);
+          }
+
+          // 3. Apply your custom popup logic
+          const finalTitle = "Your Location";
+          const hasValidName = nameFromAPI && nameFromAPI.trim() !== "" && !nameFromAPI.startsWith("-");
+          
+          // --- CHANGED ---
+          // Use the name if valid, otherwise fall back to the address.
+          // This honors "ONLY the name" (when available) and "no address" (as in, not *with* the name).
+          const subtitleText = hasValidName
+            ? escapeHtml(nameFromAPI) 
+            : escapeHtml(address);
+
+          // Build the final HTML for the popup
+          const popupHtml = `<div class="custom-spot-popup custom-click-popup" style="padding:10px;">
+                                <strong>${escapeHtml(finalTitle)}</strong>
+                                <div style="font-size:12px;color:#333;margin-top:2px;">${subtitleText}</div>
+                           </div>`;
+          // --- END OF CHANGE ---
+
+
           if (!userLocationMarkerRef.current) { 
             const el = document.createElement('div'); el.innerHTML = '👤'; el.style.fontSize = '24px'; el.style.padding='4px'; el.style.textShadow='0 0 4px white, 0 0 4px white'; el.style.backgroundColor='rgba(255,255,255,0.7)'; el.style.borderRadius='50%';
             
-            // Use createPopup for consistent styling
-            const userPopup = createPopup(userCoords[0], userCoords[1], "Your Location", "Live GPS Position"); 
+            const userPopup = new maplibregl.Popup({ offset: 25, closeButton: false })
+                                  .setHTML(popupHtml); 
             
-            userLocationMarkerRef.current = new maplibregl.Marker(el).setLngLat(userCoords).setPopup(userPopup).addTo(map); // <-- NEW LINE
+            userLocationMarkerRef.current = new maplibregl.Marker(el)
+                .setLngLat(userCoords)
+                .setPopup(userPopup)
+                .addTo(map);
             
-            // Only flyTo on the *very first* time
             if (isAutoPanEnabledRef.current && !location.state?.id) {
               map.flyTo({ center: userCoords, zoom: 17, essential: true });
             }
           }
           else { 
             userLocationMarkerRef.current.setLngLat(userCoords); 
+            
+            // Update the existing popup's content
+            const userPopup = userLocationMarkerRef.current.getPopup();
+            if (userPopup) {
+              userPopup.setHTML(popupHtml); // Set the new HTML
+              userPopup.setLngLat(userCoords); // Keep the popup's position in sync
+            }
           }
           
           if (isAutoPanEnabledRef.current && !isUserInteractingRef.current) {
@@ -540,33 +553,20 @@ export default function MapPage() {
       );
     };
 
-    // --- THIS IS THE NEW LOGIC ---
+    // --- Geolocation permission logic (unchanged) ---
     if (geoPermissionStatus === 'granted') {
-      // 1. Permission is already granted: just start watching.
       startWatching();
     } else if (geoPermissionStatus === 'prompt') {
-      // 2. Permission is 'prompt': We must *ask* for it.
-      // We ask by requesting the location one time. This triggers the browser popup.
       navigator.geolocation.getCurrentPosition(
         (position) => {
-          // User clicked "Allow".
-          // The 'onchange' listener (in map.on("load")) will
-          // set the status to 'granted', which re-runs this hook.
-          // We also call startWatching() here to make sure it starts.
           startWatching();
         },
         (error) => {
-          // User clicked "Block".
           console.warn(`Initial geolocation error: ${error.message}`);
-          // The 'onchange' listener will set status to 'denied' and
-          // this hook will re-run, but no action will be taken.
         },
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
     }
-    // 3. If status is 'denied' or 'unsupported', we do nothing.
-    // --- END NEW LOGIC ---
-
   }, [geoPermissionStatus, location.state?.id]);
 
   // --- NEW EFFECT TO HANDLE SPOT NAVIGATION (WITH OPENROUTESERVICE) ---
@@ -759,10 +759,12 @@ useEffect(() => {
         if (countEl) {
             // Update the text
             countEl.innerText = `${count} users nearby`; 
+              if (count == 1) {
+                countEl.innerText = `${count} user nearby`;
+              }
             
             // Update the visibility (we show it even if 0)
             countEl.style.display = 'flex'; 
-            console.log('Spots: ', spotId);
         }
     });
 }, [nearbyCounts]); // This hook runs every time 'nearbyCounts' is updated
