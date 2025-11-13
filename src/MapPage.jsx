@@ -49,7 +49,7 @@ export default function MapPage() {
     const pingerIntervalRef = useRef(null); 
     const updaterIntervalRef = useRef(null); // <-- FIX: Declared here
     
-    const COUNT_RADIUS_M = 50; 
+    const COUNT_RADIUS_M = 150; 
     const PING_FREQUENCY_MS = 10000; 
     const DISPLAY_UPDATE_MS = 5000;
     // --- END NEW STATES/REFS/CONSTS ---
@@ -155,7 +155,6 @@ export default function MapPage() {
           .eq('client_id', anonClientId)
           .then(({ error }) => {
               if (error) console.error('Database Delete Ping Error:', error);
-              else console.log(`Deleted live ping for client: ${anonClientId}`);
           });
   };
 
@@ -265,45 +264,7 @@ export default function MapPage() {
     map.on('moveend', () => {
       updateRecenterButtonVisibility();
     });
-
-    // map.on("load") (This block is now ONLY for geolocation)
-    // map.on("load", async () => {
-    //   try { map.resize(); } catch (e) {}
-    //   setIsMapLoaded(true);
-      
-    //   // We removed 'else' so this *always* runs on load
-    //   if (navigator.geolocation) {
-    //     watchIdRef.current = navigator.geolocation.watchPosition(
-    //       (position) => {
-    //         const { longitude, latitude } = position.coords; 
-    //         const map = mapRef.current; if (!map) return; 
-    //         const userCoords = [longitude, latitude];
-
-  	//          if (!userLocationMarkerRef.current) { 
-    //           const el = document.createElement('div'); el.innerHTML = '👤'; el.style.fontSize = '24px'; el.style.padding='4px'; el.style.textShadow='0 0 4px white, 0 0 4px white'; el.style.backgroundColor='rgba(255,255,255,0.7)'; el.style.borderRadius='50%';
-    //           userLocationMarkerRef.current = new maplibregl.Marker(el).setLngLat(userCoords).setPopup(new maplibregl.Popup({offset: 25}).setHTML("<strong>Your Location</strong>")).addTo(map);
-              
-    //           // Initial Location Zoom
-    //           if (isAutoPanEnabledRef.current) {
-    //             map.flyTo({ center: userCoords, zoom: 17, essential: true });
-    //           }
-    //         }
-    //         else { 
-    //         	userLocationMarkerRef.current.setLngLat(userCoords); 
-    //         }
-            
-    //         // This check correctly stops the map from moving when you don't want it to
-    //         if (isAutoPanEnabledRef.current && !isUserInteractingRef.current) {
-    //           map.panTo(userCoords);
-    //         }
-            
-    //         updateRecenterButtonVisibility();
-    //       },
-    //       (error) => { console.warn(`Geolocation error: ${error.message}`); },
-    //       { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
-    //     );
-    //   }
-    // map.on("load") (Now checks permission and adds route layer)
+    
     map.on("load", async () => {
       try { map.resize(); } catch (e) {}
       setIsMapLoaded(true);
