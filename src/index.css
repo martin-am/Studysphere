@@ -369,3 +369,56 @@ body:has(div[style*="background-color: rgb(0, 0, 0)"]) .recenter-button {
 .custom-popup-close-button:hover {
     color: #333;
 }
+
+/* The animation definition is unchanged */
+/* In index.css */
+
+/* The animation definition is unchanged */
+@keyframes live-ping-bob {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px); 
+  }
+}
+
+/* REPLACE your old ".animated-user-marker svg" style with this.
+  This class styles the visible marker icon. 
+*/
+.custom-user-marker {
+  /* Set the size to match the original SVG pin's dimensions.
+    This will fix the "tiny" problem.
+  */
+  width: 54px;  
+  height: 82px; 
+  
+  /* The rest is the same */
+  background-image: url('https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/location_marker.png');
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  
+  /* Animation is unchanged */
+  animation: live-ping-bob 1.5s ease-in-out infinite;
+}
+
+/* 1. This defines the "pulse" (expand and contract) animation. */
+@keyframes spot-click-pulse {
+  0% {
+    transform: scale(1); /* Normal size */
+  }
+  50% {
+    transform: scale(1.15); /* Expand to 115% size */
+  }
+  100% {
+    transform: scale(1); /* Contract back to normal */
+  }
+}
+
+/* 2. This is the class we'll add with JavaScript.
+     It plays the animation just ONE time, quickly.
+*/
+.pulse-animation {
+  animation: spot-click-pulse 0.25s ease-out 1; /* Slightly longer, smoother */
+}

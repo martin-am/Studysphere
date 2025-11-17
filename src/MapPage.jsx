@@ -41,6 +41,9 @@ export default function MapPage() {
   const isNavigatingRef = useRef(false);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [geoPermissionStatus, setGeoPermissionStatus] = useState(null);
+  const userLocationRef = useRef(null);
+  const lastPingTimeRef = useRef(0);
+  const clickTimerRef = useRef(null);
 
   // --- ADD THESE NEW STATES/REFS/CONSTS ---
     const [anonClientId] = useState(getAnonClientId()); // The persistent anonymous ID (UUID string)
@@ -49,7 +52,7 @@ export default function MapPage() {
     const pingerIntervalRef = useRef(null); 
     const updaterIntervalRef = useRef(null); // <-- FIX: Declared here
     
-    const COUNT_RADIUS_M = 150; 
+    const COUNT_RADIUS_M = 50; 
     const PING_FREQUENCY_MS = 10000; 
     const DISPLAY_UPDATE_MS = 5000;
     // --- END NEW STATES/REFS/CONSTS ---
@@ -130,6 +133,54 @@ export default function MapPage() {
   };
 
 
+  // This is all the code you CUT from your map.on("click") handler
+  const handleMapClick = async (e) => {
+    // If we are navigating from a spot, ignore this click
+    document.querySelectorAll('.custom-spot-popup').forEach(p => p.style.display = 'none');
+    if (isNavigatingRef.current) {
+      return;
+    }
+    // (This check is now handled in the new listener, but we'll leave it just in case)
+    if (e.originalEvent.target.closest('.maplibregl-marker')) {
+      return;
+    }
+
+    const { lng, lat } = e.lngLat; 
+    const map = mapRef.current; // Get map from ref
+    if (!map) return;
+
+    // Clear any existing route line
+    const routeSource = map.getSource('route');
+    if (routeSource) {
+      routeSource.setData({
+        'type': 'Feature', 'properties': {},
+        'geometry': { 'type': 'LineString', 'coordinates': [] }
+      });
+    }
+    
+    // Clear any previous 'click' marker or popup
+    if (popupRef.current) { popupRef.current.remove(); popupRef.current = null; } 
+    if (clickMarkerRef.current) { clickMarkerRef.current.remove(); clickMarkerRef.current = null; }
+
+    // --- Geocoding logic (unchanged) ---
+    let nameFromMap = ""; try { const queryPx = 5; const bbox = [ [e.point.x - queryPx, e.point.y - queryPx], [e.point.x + queryPx, e.point.y + queryPx] ]; const features = map.queryRenderedFeatures(bbox); let namedFeature = features.find(f => f.layer.type === 'symbol' && f.properties.name); if (!namedFeature) namedFeature = features.find(f => f.layer.type === 'fill' && f.properties.name); if (namedFeature) nameFromMap = namedFeature.properties.name; } catch (queryErr) { console.warn("queryRenderedFeatures error:", queryErr); }
+    const fallbackCoords = `Coords: ${lat.toFixed(5)}, ${lng.toFixed(5)}`; let address = fallbackCoords; let nameFromAPI = ""; const addrUrl = `https://api.maptiler.com/geocoding/${lng},${lat}.json?key=${MAPTILER_KEY}`; const poiUrl = `https://api.maptiler.com/geocoding/${lng},${lat}.json?key=${MAPTILER_KEY}&types=poi&limit=1`; try { const [addrResponse, poiResponse] = await Promise.all([fetch(addrUrl), fetch(poiUrl)]); if (addrResponse.ok) { const addrData = await addrResponse.json(); address = addrData?.features?.[0]?.place_name || fallbackCoords; } if (poiResponse.ok) { const poiData = await poiResponse.json(); nameFromAPI = poiData?.features?.[0]?.text || ""; } } catch (err) { console.error("Reverse geocode error:", err); }
+    const buildingName = nameFromAPI || nameFromMap; const title = buildingName ? escapeHtml(buildingName) : escapeHtml(address); const subtitle = buildingName ? escapeHtml(address) : "";
+    // --- End Geocoding logic ---
+
+    // Use the createPopup helper (it has the close listener built in)
+    popupRef.current = createPopup(lng, lat, title, subtitle); 
+    
+    // Create the marker and assign it to the ref
+    const redMarker = new maplibregl.Marker({ color: "red" }).setLngLat([lng, lat]).addTo(map); 
+    clickMarkerRef.current = redMarker; 
+    
+    // Add the popup to the map
+    popupRef.current.addTo(map);
+  };
+  // --- END OF NEW FUNCTION ---
+
+
   // Function to send the user's location to Supabase
   const sendLocationPing = (lng, lat) => {
       // Convert standard JS coordinates to WKT format for PostGIS/GEOGRAPHY type
@@ -143,18 +194,6 @@ export default function MapPage() {
           })
           .then(({ error }) => {
               if (error) console.error('Database Ping Error:', error);
-          });
-  };
-
-  // Function to delete the user's live ping from the database
-  const deleteLocationPing = () => {
-      if (!anonClientId) return;
-
-      supabase.from('live_location_pings')
-          .delete()
-          .eq('client_id', anonClientId)
-          .then(({ error }) => {
-              if (error) console.error('Database Delete Ping Error:', error);
           });
   };
 
@@ -180,34 +219,30 @@ export default function MapPage() {
       }
   };
 
-  // Function to start the location pinger
+  // Function to start the location pinger (NEW RESILIENT VERSION)
   const startPinger = () => {
       if (pingerIntervalRef.current) return; 
 
       const pinger = () => {
-          // Request the user's current location (single shot)
-          navigator.geolocation.getCurrentPosition(
-              (position) => {
-                  // SUCCESS: Location retrieved. Send update.
-                  const { longitude, latitude } = position.coords;
-                  sendLocationPing(longitude, latitude); 
-              },
-              (error) => {
-                  // ERROR: Location access failed. This often means permission was revoked.
-                  console.warn("Pinger: Failed to get location.", error);
-                  
-                  if (error.code === error.PERMISSION_DENIED || error.code === error.POSITION_UNAVAILABLE) {
-                      deleteLocationPing();
-                  }
-              },
-              { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
-          );
+          // This is the new "Mouth" logic.
+          // 1. Get the last known location from our "Ear".
+          const lastKnownLocation = userLocationRef.current;
+
+          // 2. If the "Ear" hasn't found a location yet, just wait.
+          if (!lastKnownLocation) {
+              console.log("Pinger: Waiting for first location fix...");
+              return;
+          }
+
+          // 3. We have a location! Send the ping.
+          //    This CANNOT fail with a timeout, because it's not asking for GPS.
+          //    It just sends the data we already have.
+          sendLocationPing(lastKnownLocation.longitude, lastKnownLocation.latitude);
       };
       
       pingerIntervalRef.current = setInterval(pinger, PING_FREQUENCY_MS);
-      pinger(); // Run once immediately
+      pinger(); // Run once immediately (it will likely wait for the first fix)
   };
-  // --- END OF ADDED FUNCTIONS ---
 
 
   // Main map initialization and event listeners
@@ -264,7 +299,7 @@ export default function MapPage() {
     map.on('moveend', () => {
       updateRecenterButtonVisibility();
     });
-    
+
     map.on("load", async () => {
       try { map.resize(); } catch (e) {}
       setIsMapLoaded(true);
@@ -353,6 +388,17 @@ export default function MapPage() {
         // 6. Attach the click listener to the entire custom marker element
         el.addEventListener('click', async (e) => {
           e.stopPropagation(); 
+
+        // --- THIS IS THE ONLY CHANGE ---
+          // 1. Add the NEW class to the inner image
+          innerEl.classList.add('pulse-animation');
+
+          // 2. (CRITICAL) Listen for the animation to end
+          innerEl.addEventListener('animationend', () => {
+            // 3. Remove the class so it can play again next time
+            innerEl.classList.remove('pulse-animation'); // Change 'jitter-animation' to 'pulse-animation'
+          }, { once: true }); 
+          // --- END OF CHANGE ---
           
           // Clear existing popups/route lines
           document.querySelectorAll('.custom-spot-popup').forEach(p => p.style.display = 'none');
@@ -397,53 +443,34 @@ export default function MapPage() {
 
 
     // Map click handler (This is the fixed version)
-    // Map click handler (This is the fixed version)
-    map.on("click", async (e) => {
-      // --- THIS IS THE FIX ---
-      // If we are navigating from a spot, ignore this click
-      document.querySelectorAll('.custom-spot-popup').forEach(p => p.style.display = 'none');
-      if (isNavigatingRef.current) {
-        return;
+    // 1. Listen for dblclick to CANCEL the timer
+    map.on("dblclick", (e) => {
+      if (clickTimerRef.current) {
+        clearTimeout(clickTimerRef.current);
+        clickTimerRef.current = null;
       }
-      // If the click was on any marker, do nothing.
-      if (e.originalEvent.target.closest('.maplibregl-marker')) {
-        return;
+    });
+
+    // 2. Listen for click to START the timer
+    map.on("click", (e) => {
+      // If a timer is already running, clear it (handles rapid-fire clicks)
+      if (clickTimerRef.current) {
+        clearTimeout(clickTimerRef.current);
+        clickTimerRef.current = null;
       }
-      // --- END FIX ---
 
-      const { lng, lat } = e.lngLat; if (!map) return;
+      // Start a new timer
+      clickTimerRef.current = setTimeout(() => {
+        // IMPORTANT: Check if the click was on a marker *before* running.
+        // This was in your old handler and must be preserved.
+        if (e.originalEvent.target.closest('.maplibregl-marker')) {
+            return;
+        }
 
-      // --- ADD THIS BLOCK ---
-      // Clear any existing route line
-      const routeSource = map.getSource('route');
-      if (routeSource) {
-        routeSource.setData({
-          'type': 'Feature', 'properties': {},
-          'geometry': { 'type': 'LineString', 'coordinates': [] }
-        });
-      }
-      // --- END OF ADDED BLOCK ---
-      
-      // Clear any previous 'click' marker or popup
-      if (popupRef.current) { popupRef.current.remove(); popupRef.current = null; } 
-      if (clickMarkerRef.current) { clickMarkerRef.current.remove(); clickMarkerRef.current = null; }
-
-      // --- Geocoding logic (unchanged) ---
-      let nameFromMap = ""; try { const queryPx = 5; const bbox = [ [e.point.x - queryPx, e.point.y - queryPx], [e.point.x + queryPx, e.point.y + queryPx] ]; const features = map.queryRenderedFeatures(bbox); let namedFeature = features.find(f => f.layer.type === 'symbol' && f.properties.name); if (!namedFeature) namedFeature = features.find(f => f.layer.type === 'fill' && f.properties.name); if (namedFeature) nameFromMap = namedFeature.properties.name; } catch (queryErr) { console.warn("queryRenderedFeatures error:", queryErr); }
-      const fallbackCoords = `Coords: ${lat.toFixed(5)}, ${lng.toFixed(5)}`; let address = fallbackCoords; let nameFromAPI = ""; const addrUrl = `https://api.maptiler.com/geocoding/${lng},${lat}.json?key=${MAPTILER_KEY}`; const poiUrl = `https://api.maptiler.com/geocoding/${lng},${lat}.json?key=${MAPTILER_KEY}&types=poi&limit=1`; try { const [addrResponse, poiResponse] = await Promise.all([fetch(addrUrl), fetch(poiUrl)]); if (addrResponse.ok) { const addrData = await addrResponse.json(); address = addrData?.features?.[0]?.place_name || fallbackCoords; } if (poiResponse.ok) { const poiData = await poiResponse.json(); nameFromAPI = poiData?.features?.[0]?.text || ""; } } catch (err) { console.error("Reverse geocode error:", err); }
-      const buildingName = nameFromAPI || nameFromMap; const title = buildingName ? escapeHtml(buildingName) : escapeHtml(address); const subtitle = buildingName ? escapeHtml(address) : "";
-      // --- End Geocoding logic ---
-
-      // Use the createPopup helper (it has the close listener built in)
-      popupRef.current = createPopup(lng, lat, title, subtitle); 
-      
-      // Create the marker and assign it to the ref
-      const redMarker = new maplibregl.Marker({ color: "red" }).setLngLat([lng, lat]).addTo(map); 
-      clickMarkerRef.current = redMarker; 
-      
-      // Add the popup to the map
-      popupRef.current.addTo(map);
-    }); // End map.on("click")
+        // Timer finished! It was a single click, so run the logic.
+        handleMapClick(e);
+      }, 250); // 250ms is a good delay
+    });
 
 
     // Cleanup function (Unchanged from last time, this is correct)
@@ -461,6 +488,8 @@ export default function MapPage() {
 
   }, []);  
 
+  // src/MapPage.jsx
+
   // --- NEW EFFECT TO START GEOLOCATION (THE BLUE DOT) ---
   useEffect(() => {
     // This function contains the logic to start watching
@@ -473,6 +502,7 @@ export default function MapPage() {
           const { longitude, latitude } = position.coords; 
           const map = mapRef.current; if (!map) return; 
           const userCoords = [longitude, latitude];
+          userLocationRef.current = { longitude, latitude };
 
           // 2. Add reverse geocoding
           const fallbackAddress = `Coords: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
@@ -501,9 +531,6 @@ export default function MapPage() {
           const finalTitle = "Your Location";
           const hasValidName = nameFromAPI && nameFromAPI.trim() !== "" && !nameFromAPI.startsWith("-");
           
-          // --- CHANGED ---
-          // Use the name if valid, otherwise fall back to the address.
-          // This honors "ONLY the name" (when available) and "no address" (as in, not *with* the name).
           const subtitleText = hasValidName
             ? escapeHtml(nameFromAPI) 
             : escapeHtml(address);
@@ -513,20 +540,30 @@ export default function MapPage() {
                                 <strong>${escapeHtml(finalTitle)}</strong>
                                 <div style="font-size:12px;color:#333;margin-top:2px;">${subtitleText}</div>
                            </div>`;
-          // --- END OF CHANGE ---
 
 
           if (!userLocationMarkerRef.current) { 
-            const el = document.createElement('div'); el.innerHTML = '👤'; el.style.fontSize = '24px'; el.style.padding='4px'; el.style.textShadow='0 0 4px white, 0 0 4px white'; el.style.backgroundColor='rgba(255,255,255,0.7)'; el.style.borderRadius='50%';
-            
+            // --- THIS IS THE NEW CODE ---
+            // 1. Create the invisible parent (MapLibre's anchor)
+            const el = document.createElement('div');
+
+            // 2. Create the visible, animated marker
+            const innerEl = document.createElement('div');
+            innerEl.className = 'custom-user-marker'; // Our new CSS class
+            el.appendChild(innerEl);
+
+            // 3. Create the popup (unchanged)
             const userPopup = new maplibregl.Popup({ offset: 25, closeButton: false })
                                   .setHTML(popupHtml); 
-            
-            userLocationMarkerRef.current = new maplibregl.Marker(el)
+
+            // 4. Create the new marker using our custom 'el'
+            userLocationMarkerRef.current = new maplibregl.Marker({ element: el, anchor: 'bottom' }) // <-- This is correct
                 .setLngLat(userCoords)
                 .setPopup(userPopup)
                 .addTo(map);
+            // --- END OF NEW CODE ---
             
+            // 5. Fly to the spot (unchanged)
             if (isAutoPanEnabledRef.current && !location.state?.id) {
               map.flyTo({ center: userCoords, zoom: 17, essential: true });
             }
@@ -548,8 +585,18 @@ export default function MapPage() {
           
           updateRecenterButtonVisibility();
         },
-        (error) => { console.warn(`watchPosition error: ${error.message}`); },
-        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+        (error) => { 
+            console.warn(`watchPosition error (${error.code}): ${error.message}`); 
+             // If permission is denied, stop everything
+             if (error.code === error.PERMISSION_DENIED) {
+                if (watchIdRef.current) {
+                   navigator.geolocation.clearWatch(watchIdRef.current);
+                   watchIdRef.current = null;
+                }
+             }
+        },
+        // We use high accuracy for watchPosition to get a smooth blue dot
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 } 
       );
     };
 
@@ -558,12 +605,8 @@ export default function MapPage() {
       startWatching();
     } else if (geoPermissionStatus === 'prompt') {
       navigator.geolocation.getCurrentPosition(
-        (position) => {
-          startWatching();
-        },
-        (error) => {
-          console.warn(`Initial geolocation error: ${error.message}`);
-        },
+        (position) => { startWatching(); },
+        (error) => { console.warn(`Initial geolocation error: ${error.message}`); },
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
     }
@@ -695,7 +738,7 @@ export default function MapPage() {
   	}
   }, [location.state?.id, navigate, isMapLoaded, geoPermissionStatus]); // <-- Add geoPermissionStatus
 
-  // --- 1. Effect to START/STOP the Location Pinger ---
+  //--- 1. Effect to START/STOP the Location Pinger ---
   useEffect(() => {
       if (isMapLoaded && geoPermissionStatus === 'granted' && anonClientId) { 
           startPinger();
