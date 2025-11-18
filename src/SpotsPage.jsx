@@ -1,9 +1,15 @@
 // src/SpotsPage.jsx
 import { useNavigate } from 'react-router-dom';
-import { studySpots } from './studySpotsData';
+// --- 1. REMOVED local data import ---
+// import { studySpots } from './studySpotsData';
+
+// --- 2. ADDED new imports ---
+import { useState, useEffect } from 'react';
+import { supabase } from './supabaseClient';
 
 // --- Styles (Updated) ---
 const styles = {
+  // ... (Your styles object is unchanged) ...
   container: {
     padding: '16px',
     marginBottom: '80px',
@@ -46,7 +52,6 @@ const styles = {
     fontSize: '1.1rem',
     fontWeight: '600',
   },
-  // cardContent: (This style is no longer needed)
   mapButton: { // This style is completely new
     position: 'absolute',
     bottom: '8px',
@@ -65,48 +70,97 @@ const styles = {
 export default function SpotsPage() {
   const navigate = useNavigate();
 
-  const handleShowOnMap = (spot) => {
+  // --- 3. ADDED state for data, loading, and errors ---
+  const [spots, setSpots] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // --- 4. ADDED useEffect to fetch data from Supabase ---
+  useEffect(() => {
+    const fetchSpots = async () => {
+      setIsLoading(true);
+      
+      // Query your 'spots' table
+      const { data, error } = await supabase
+        .from('spots')
+        .select('*') // Get all columns
+        .order('spot_id', { ascending: true }); // Order by ID 1, 2, 3...
+
+      if (error) {
+        console.error('Error fetching spots:', error);
+        setError(error.message);
+      } else {
+        setSpots(data);
+      }
+      setIsLoading(false);
+    };
+
+    fetchSpots();
+  }, []); // Empty array [] means this runs once when the component mounts
+
+  // --- 5. UPDATED handleShowOnMap ---
+  const handleShowOnMap = (e, spot) => {
+    e.stopPropagation(); // Stop the card click from firing
+    
+    // Create the 'coords' array from the Supabase data
+    const coords = [spot.longitude, spot.latitude]; 
+
     navigate('/', { 
       state: { 
         spotToFind: {
           name: spot.name,
-          coords: spot.coords
+          coords: coords // Use the new coords array
         },
-        // ADD THIS: This makes the state object unique every time
         id: Date.now() 
       } 
     });
   };
 
+  // --- 6. UPDATED handleCardClick ---
+  const handleCardClick = (spot) => {
+    // Instead of checking IDs manually, just go to the dynamic route!
+    navigate(`/spots/${spot.spot_id}`);
+  };
+
+  // --- 7. ADDED loading and error handling to return ---
+  if (isLoading) {
+    return <div style={styles.container}>Loading study spots...</div>;
+  }
+
+  if (error) {
+    return <div style={styles.container}>Error: {error}</div>;
+  }
 
   return (
     <div style={styles.container}>
       <h2 style={styles.title}>Study Spots</h2>
       <div style={styles.spotList}>
-        {studySpots.map((spot) => (
-          // --- JSX MODIFIED ---
-          <div key={spot.id} style={styles.spotCard}>
+        {/* --- 8. UPDATED map to use 'spots' state --- */}
+        {spots.map((spot) => (
+          <div 
+            key={spot.spot_id} // Use spot_id
+            style={styles.spotCard} 
+            onClick={() => handleCardClick(spot)}
+          >
             <div 
               style={{
                 ...styles.imageContainer,
-                backgroundImage: `url(${spot.imageUrl})`
+                backgroundImage: `url(${spot.image_url})` // Use image_url
               }}
             >
               <div style={styles.nameOverlay}>
-                {spot.nameShort || spot.name}
+                {spot.name} {/* Removed nameShort */}
               </div>
               
-              {/* The button is now inside the image container */}
               <button 
-                onClick={() => handleShowOnMap(spot)} 
+                // This onClick now correctly passes the event and the spot
+                onClick={(e) => handleShowOnMap(e, spot)} 
                 style={styles.mapButton}
               >
-                Show on Map
+                Directions on Map
               </button>
             </div>
-            {/* The old cardContent div is removed */}
           </div>
-          // --- END JSX MODIFICATION ---
         ))}
       </div>
     </div>

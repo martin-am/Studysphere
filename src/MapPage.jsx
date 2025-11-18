@@ -535,11 +535,16 @@ export default function MapPage() {
             ? escapeHtml(nameFromAPI) 
             : escapeHtml(address);
 
-          // Build the final HTML for the popup
-          const popupHtml = `<div class="custom-spot-popup custom-click-popup" style="padding:10px;">
+          // --- THIS IS THE FIX ---
+          // Build the final HTML for the popup, now with the 'X' button
+          const popupHtml = `<div class="custom-spot-popup custom-click-popup">
+                              <div class="popup-html">
                                 <strong>${escapeHtml(finalTitle)}</strong>
                                 <div style="font-size:12px;color:#333;margin-top:2px;">${subtitleText}</div>
+                              </div>
+                              <button class="custom-popup-close-button maplibregl-popup-close-button">&times;</button>
                            </div>`;
+          // --- END OF FIX ---
 
 
           if (!userLocationMarkerRef.current) { 
@@ -555,6 +560,16 @@ export default function MapPage() {
             // 3. Create the popup (unchanged)
             const userPopup = new maplibregl.Popup({ offset: 25, closeButton: false })
                                   .setHTML(popupHtml); 
+
+            // --- THIS IS THE FIX ---
+          	// 4. Add the click handler for the 'X' button
+          	userPopup.on("open", () => {
+          	  const closeBtn = userPopup.getElement().querySelector('.custom-popup-close-button');
+          	  if (closeBtn) {
+          	  	closeBtn.onclick = () => userPopup.remove();
+          	  }
+      	  });
+          	// --- END OF FIX ---
 
             // 4. Create the new marker using our custom 'el'
             userLocationMarkerRef.current = new maplibregl.Marker({ element: el, anchor: 'bottom' }) // <-- This is correct
