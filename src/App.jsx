@@ -5,6 +5,7 @@ import FeedPage from "./FeedPage";
 import SpotsPage from "./SpotsPage";
 import { RoutingProvider, useRouting } from "./RoutingContext"; // <-- 1. IMPORT
 import DirectionsBar from "./DirectionsBar"; // <-- 2. IMPORT
+import SpotDetailsPage from "./SpotDetailsPage";
 
 function BottomNav() {
   const navigate = useNavigate();
@@ -36,16 +37,7 @@ function BottomNav() {
 
   return (
     <div style={barStyle}>
-      <div style={buttonStyle} onClick={() => navigate("/")}>
-        <img
-          src="https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/HomeIconLight.png"
-          alt="Map" 
-          style={{ height: '24px', width: '24px' }} 
-        />
-        {/* ADDED THIS SPAN */}
-        <span className="nav-text">Map</span>
-      </div>
-
+      {/* 1. FEED (Now on the left) */}
       <div style={buttonStyle} onClick={() => navigate("/feed")}>
         <img
           src="https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/FeedIcon.png"
@@ -54,6 +46,18 @@ function BottomNav() {
         />
         <span className="nav-text"> Feed</span>
       </div>
+
+      {/* 2. HOME (MAP) (Now in the center) */}
+      <div style={buttonStyle} onClick={() => navigate("/")}>
+        <img
+          src="https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/HomeIconLight.png"
+          alt="Map" 
+          style={{ height: '24px', width: '24px' }} 
+        />
+        <span className="nav-text">Map</span>
+      </div>
+
+      {/* 3. SPOTS (Stays on the right) */}
       <div style={buttonStyle} onClick={() => navigate("/spots")}>
         <img
           src="https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/FeedIconLight.png"
@@ -82,6 +86,7 @@ function AppLayout() {
         <Route path="/" element={<MapPage />} />
         <Route path="/feed" element={<FeedPage />} />
         <Route path="/spots" element={<SpotsPage />} />
+        <Route path="/spots/:id" element={<SpotDetailsPage />} />
       </Routes>
       
       {/* Show the correct nav bar based on routing state */}
