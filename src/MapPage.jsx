@@ -6,6 +6,10 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "./index.css";
 import { studySpots } from './studySpotsData';
 import { supabase } from './supabaseClient';
+import { useCheckIns } from './hooks/useCheckIns';
+import { getBusynessColor } from './components/BusynessIndicator';
+import CheckInModal from './CheckInModal';
+import { useTheme } from './ThemeContext';
 
 // Function to generate a standards-compliant UUID or retrieve the existing one.
 function getAnonClientId() {
@@ -25,8 +29,12 @@ const MAPTILER_KEY = "kFU6mZVWkRPSa2mW4N5l";
 const OPENROUTE_KEY = "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImViYTg2OTk2ZjUzZDQxNTY5NGEzNDBlNDVlYmExMTM2IiwiaCI6Im11cm11cjY0In0=";
 const UCONN_CENTER = [-72.2530, 41.8077];
 const UCONN_BBOX = [-72.275, 41.795, -72.230, 41.820];
+const STYLE_LIGHT = `https://api.maptiler.com/maps/openstreetmap/style.json?key=${MAPTILER_KEY}`;
+const STYLE_DARK = `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${MAPTILER_KEY}`;
+
 
 export default function MapPage() {
+  const { theme } = useTheme();
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
   const [query, setQuery] = useState("");
@@ -41,9 +49,6 @@ export default function MapPage() {
   const isNavigatingRef = useRef(false);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [geoPermissionStatus, setGeoPermissionStatus] = useState(null);
-  const userLocationRef = useRef(null);
-  const lastPingTimeRef = useRef(0);
-  const clickTimerRef = useRef(null);
 
   // --- ADD THESE NEW STATES/REFS/CONSTS ---
     const [anonClientId] = useState(getAnonClientId()); // The persistent anonymous ID (UUID string)
@@ -52,7 +57,7 @@ export default function MapPage() {
     const pingerIntervalRef = useRef(null); 
     const updaterIntervalRef = useRef(null); // <-- FIX: Declared here
     
-    const COUNT_RADIUS_M = 50; 
+    const COUNT_RADIUS_M = 150; 
     const PING_FREQUENCY_MS = 10000; 
     const DISPLAY_UPDATE_MS = 5000;
     // --- END NEW STATES/REFS/CONSTS ---
@@ -60,6 +65,10 @@ export default function MapPage() {
   const isUserInteractingRef = useRef(false);
   const [showRecenterButton, setShowRecenterButton] = useState(false);
   const [isAutoPanEnabled, setIsAutoPanEnabled] = useState(true);
+
+  // Check-in modal states
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedLocation, setSelectedLocation] = useState(null);
 
   // This ref is correct and necessary
   const isAutoPanEnabledRef = useRef(isAutoPanEnabled);
@@ -69,6 +78,9 @@ export default function MapPage() {
 
   const location = useLocation();
   const navigate = useNavigate();
+
+  // --- NEW: Get real-time busyness data for all spots ---
+  const { checkIns: allSpotsBusyness } = useCheckIns(null, 10000); // null = fetch all spots
 
   // --- UNCHANGED FUNCTIONS ---
   const showErrorMessage = (message) => {
@@ -133,54 +145,6 @@ export default function MapPage() {
   };
 
 
-  // This is all the code you CUT from your map.on("click") handler
-  const handleMapClick = async (e) => {
-    // If we are navigating from a spot, ignore this click
-    document.querySelectorAll('.custom-spot-popup').forEach(p => p.style.display = 'none');
-    if (isNavigatingRef.current) {
-      return;
-    }
-    // (This check is now handled in the new listener, but we'll leave it just in case)
-    if (e.originalEvent.target.closest('.maplibregl-marker')) {
-      return;
-    }
-
-    const { lng, lat } = e.lngLat; 
-    const map = mapRef.current; // Get map from ref
-    if (!map) return;
-
-    // Clear any existing route line
-    const routeSource = map.getSource('route');
-    if (routeSource) {
-      routeSource.setData({
-        'type': 'Feature', 'properties': {},
-        'geometry': { 'type': 'LineString', 'coordinates': [] }
-      });
-    }
-    
-    // Clear any previous 'click' marker or popup
-    if (popupRef.current) { popupRef.current.remove(); popupRef.current = null; } 
-    if (clickMarkerRef.current) { clickMarkerRef.current.remove(); clickMarkerRef.current = null; }
-
-    // --- Geocoding logic (unchanged) ---
-    let nameFromMap = ""; try { const queryPx = 5; const bbox = [ [e.point.x - queryPx, e.point.y - queryPx], [e.point.x + queryPx, e.point.y + queryPx] ]; const features = map.queryRenderedFeatures(bbox); let namedFeature = features.find(f => f.layer.type === 'symbol' && f.properties.name); if (!namedFeature) namedFeature = features.find(f => f.layer.type === 'fill' && f.properties.name); if (namedFeature) nameFromMap = namedFeature.properties.name; } catch (queryErr) { console.warn("queryRenderedFeatures error:", queryErr); }
-    const fallbackCoords = `Coords: ${lat.toFixed(5)}, ${lng.toFixed(5)}`; let address = fallbackCoords; let nameFromAPI = ""; const addrUrl = `https://api.maptiler.com/geocoding/${lng},${lat}.json?key=${MAPTILER_KEY}`; const poiUrl = `https://api.maptiler.com/geocoding/${lng},${lat}.json?key=${MAPTILER_KEY}&types=poi&limit=1`; try { const [addrResponse, poiResponse] = await Promise.all([fetch(addrUrl), fetch(poiUrl)]); if (addrResponse.ok) { const addrData = await addrResponse.json(); address = addrData?.features?.[0]?.place_name || fallbackCoords; } if (poiResponse.ok) { const poiData = await poiResponse.json(); nameFromAPI = poiData?.features?.[0]?.text || ""; } } catch (err) { console.error("Reverse geocode error:", err); }
-    const buildingName = nameFromAPI || nameFromMap; const title = buildingName ? escapeHtml(buildingName) : escapeHtml(address); const subtitle = buildingName ? escapeHtml(address) : "";
-    // --- End Geocoding logic ---
-
-    // Use the createPopup helper (it has the close listener built in)
-    popupRef.current = createPopup(lng, lat, title, subtitle); 
-    
-    // Create the marker and assign it to the ref
-    const redMarker = new maplibregl.Marker({ color: "red" }).setLngLat([lng, lat]).addTo(map); 
-    clickMarkerRef.current = redMarker; 
-    
-    // Add the popup to the map
-    popupRef.current.addTo(map);
-  };
-  // --- END OF NEW FUNCTION ---
-
-
   // Function to send the user's location to Supabase
   const sendLocationPing = (lng, lat) => {
       // Convert standard JS coordinates to WKT format for PostGIS/GEOGRAPHY type
@@ -194,6 +158,18 @@ export default function MapPage() {
           })
           .then(({ error }) => {
               if (error) console.error('Database Ping Error:', error);
+          });
+  };
+
+  // Function to delete the user's live ping from the database
+  const deleteLocationPing = () => {
+      if (!anonClientId) return;
+
+      supabase.from('live_location_pings')
+          .delete()
+          .eq('client_id', anonClientId)
+          .then(({ error }) => {
+              if (error) console.error('Database Delete Ping Error:', error);
           });
   };
 
@@ -219,13 +195,42 @@ export default function MapPage() {
       }
   };
 
-  // Function to start the location pinger (NEW RESILIENT VERSION)
+  // Function to start the location pinger
+  // const startPinger = () => {
+  //     if (pingerIntervalRef.current) return; 
+
+  //     const pinger = () => {
+  //         // Request the user's current location (single shot)
+  //         navigator.geolocation.getCurrentPosition(
+  //             (position) => {
+  //                 // SUCCESS: Location retrieved. Send update.
+  //                 const { longitude, latitude } = position.coords;
+  //                 sendLocationPing(longitude, latitude); 
+  //             },
+  //             (error) => {
+  //                 // ERROR: Location access failed. This often means permission was revoked.
+  //                 console.warn("Pinger: Failed to get location.", error);
+                  
+  //                 if (error.code === error.PERMISSION_DENIED || error.code === error.POSITION_UNAVAILABLE) {
+  //                     deleteLocationPing();
+  //                 }
+  //             },
+  //             { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
+  //         );
+  //     };
+      
+  //     pingerIntervalRef.current = setInterval(pinger, PING_FREQUENCY_MS);
+  //     pinger(); // Run once immediately
+  // };
+
+
+  // Function to start the location pinger (RESTORED FAST VERSION)
   const startPinger = () => {
       if (pingerIntervalRef.current) return; 
 
       const pinger = () => {
-          // This is the new "Mouth" logic.
-          // 1. Get the last known location from our "Ear".
+          // 1. Get the last known location from our "Ear" (the Blue Dot watcher)
+          // This is INSTANT because it reads from memory, it doesn't ask the GPS.
           const lastKnownLocation = userLocationRef.current;
 
           // 2. If the "Ear" hasn't found a location yet, just wait.
@@ -234,24 +239,60 @@ export default function MapPage() {
               return;
           }
 
-          // 3. We have a location! Send the ping.
-          //    This CANNOT fail with a timeout, because it's not asking for GPS.
-          //    It just sends the data we already have.
+          // 3. Send the ping instantly
           sendLocationPing(lastKnownLocation.longitude, lastKnownLocation.latitude);
       };
       
       pingerIntervalRef.current = setInterval(pinger, PING_FREQUENCY_MS);
-      pinger(); // Run once immediately (it will likely wait for the first fix)
+      pinger(); // Run once immediately
   };
+  // --- END OF ADDED FUNCTIONS ---
+
+
+// --- NEW: Switch Map Style when Theme Changes ---
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    // 1. Switch the style
+    const targetStyle = theme === 'dark' ? STYLE_DARK : STYLE_LIGHT;
+    map.setStyle(targetStyle);
+
+    // 2. Restore the blue route line (MapLibre clears layers on style change)
+    map.once('styledata', () => {
+        if (!map.getSource('route')) {
+            map.addSource('route', {
+                'type': 'geojson',
+                'data': {
+                    'type': 'Feature',
+                    'properties': {},
+                    'geometry': { 'type': 'LineString', 'coordinates': [] }
+                }
+            });
+            map.addLayer({
+                'id': 'route',
+                'type': 'line',
+                'source': 'route',
+                'layout': { 'line-join': 'round', 'line-cap': 'round' },
+                'paint': {
+                    'line-color': '#007bff',
+                    'line-width': 7,
+                    'line-opacity': 0.8
+                }
+            });
+        }
+    });
+  }, [theme]); // Run whenever 'theme' changes
 
 
   // Main map initialization and event listeners
   useEffect(() => {
     if (mapRef.current) return;
+    const initialStyle = theme === 'dark' ? STYLE_DARK : STYLE_LIGHT;
 
     const map = new maplibregl.Map({
       container: mapContainerRef.current,
-      style: `https://api.maptiler.com/maps/openstreetmap/style.json?key=${MAPTILER_KEY}`,
+      style: initialStyle,
       center: UCONN_CENTER,
       zoom: 16,
       minZoom: 0,
@@ -299,12 +340,10 @@ export default function MapPage() {
     map.on('moveend', () => {
       updateRecenterButtonVisibility();
     });
-
+    
     map.on("load", async () => {
       try { map.resize(); } catch (e) {}
       setIsMapLoaded(true);
-
-      
       
       // --- NEW: Check Geolocation permission status ---
       if (navigator.permissions) {
@@ -389,46 +428,41 @@ export default function MapPage() {
 
         // 6. Attach the click listener to the entire custom marker element
         el.addEventListener('click', async (e) => {
-          e.stopPropagation(); 
+          e.stopPropagation();
 
-        // --- THIS IS THE ONLY CHANGE ---
-          // 1. Add the NEW class to the inner image
+          // Add pulse animation to the marker
           innerEl.classList.add('pulse-animation');
-
-          // 2. (CRITICAL) Listen for the animation to end
           innerEl.addEventListener('animationend', () => {
-            // 3. Remove the class so it can play again next time
-            innerEl.classList.remove('pulse-animation'); // Change 'jitter-animation' to 'pulse-animation'
-          }, { once: true }); 
-          // --- END OF CHANGE ---
-          
+            innerEl.classList.remove('pulse-animation');
+          }, { once: true });
+
           // Clear existing popups/route lines
           document.querySelectorAll('.custom-spot-popup').forEach(p => p.style.display = 'none');
           if (popupRef.current) popupRef.current.remove();
-          if (clickMarkerRef.current) clickMarkerRef.current.remove(); 
+          if (clickMarkerRef.current) clickMarkerRef.current.remove();
 
           const routeSource = map.getSource('route');
           if (routeSource) {
             routeSource.setData({ 'type': 'Feature', 'properties': {}, 'geometry': { 'type': 'LineString', 'coordinates': [] } });
           }
 
-          // Fetch the address for the popup
-          let address = `Coords: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-          const addrUrl = `https://api.maptiler.com/geocoding/${lng},${lat}.json?key=${MAPTILER_KEY}`;
-          try {
-            const addrResponse = await fetch(addrUrl);
-            if (addrResponse.ok) {
-              const addrData = await addrResponse.json();
-              address = addrData?.features?.[0]?.place_name || address;
-            }
-          } catch (err) {
-            console.error("Reverse geocode failed for spot marker:", err);
+          // Calculate busyness level based on nearby user count
+          const userCount = nearbyCounts[spot.id] || 0;
+          let busynessLevel = 'low';
+          if (userCount >= 10) {
+            busynessLevel = 'high';
+          } else if (userCount >= 5) {
+            busynessLevel = 'medium';
           }
-          const title = spot.name;
-          
-          // Create the universal popup (it will look custom)
-          popupRef.current = createPopup(lng, lat, title, address);
-          popupRef.current.addTo(map);
+
+          // Open the check-in modal
+          setSelectedLocation({
+            id: spot.id,
+            name: spot.name,
+            busynessLevel: busynessLevel,
+            userCount: userCount
+          });
+          setIsModalOpen(true);
 
           // Fly to the marker's location
           map.flyTo({ center: [lng, lat], zoom: 16, essential: true });
@@ -445,34 +479,53 @@ export default function MapPage() {
 
 
     // Map click handler (This is the fixed version)
-    // 1. Listen for dblclick to CANCEL the timer
-    map.on("dblclick", (e) => {
-      if (clickTimerRef.current) {
-        clearTimeout(clickTimerRef.current);
-        clickTimerRef.current = null;
+    // Map click handler (This is the fixed version)
+    map.on("click", async (e) => {
+      // --- THIS IS THE FIX ---
+      // If we are navigating from a spot, ignore this click
+      document.querySelectorAll('.custom-spot-popup').forEach(p => p.style.display = 'none');
+      if (isNavigatingRef.current) {
+        return;
       }
-    });
-
-    // 2. Listen for click to START the timer
-    map.on("click", (e) => {
-      // If a timer is already running, clear it (handles rapid-fire clicks)
-      if (clickTimerRef.current) {
-        clearTimeout(clickTimerRef.current);
-        clickTimerRef.current = null;
+      // If the click was on any marker, do nothing.
+      if (e.originalEvent.target.closest('.maplibregl-marker')) {
+        return;
       }
+      // --- END FIX ---
 
-      // Start a new timer
-      clickTimerRef.current = setTimeout(() => {
-        // IMPORTANT: Check if the click was on a marker *before* running.
-        // This was in your old handler and must be preserved.
-        if (e.originalEvent.target.closest('.maplibregl-marker')) {
-            return;
-        }
+      const { lng, lat } = e.lngLat; if (!map) return;
 
-        // Timer finished! It was a single click, so run the logic.
-        handleMapClick(e);
-      }, 250); // 250ms is a good delay
-    });
+      // --- ADD THIS BLOCK ---
+      // Clear any existing route line
+      const routeSource = map.getSource('route');
+      if (routeSource) {
+        routeSource.setData({
+          'type': 'Feature', 'properties': {},
+          'geometry': { 'type': 'LineString', 'coordinates': [] }
+        });
+      }
+      // --- END OF ADDED BLOCK ---
+      
+      // Clear any previous 'click' marker or popup
+      if (popupRef.current) { popupRef.current.remove(); popupRef.current = null; } 
+      if (clickMarkerRef.current) { clickMarkerRef.current.remove(); clickMarkerRef.current = null; }
+
+      // --- Geocoding logic (unchanged) ---
+      let nameFromMap = ""; try { const queryPx = 5; const bbox = [ [e.point.x - queryPx, e.point.y - queryPx], [e.point.x + queryPx, e.point.y + queryPx] ]; const features = map.queryRenderedFeatures(bbox); let namedFeature = features.find(f => f.layer.type === 'symbol' && f.properties.name); if (!namedFeature) namedFeature = features.find(f => f.layer.type === 'fill' && f.properties.name); if (namedFeature) nameFromMap = namedFeature.properties.name; } catch (queryErr) { console.warn("queryRenderedFeatures error:", queryErr); }
+      const fallbackCoords = `Coords: ${lat.toFixed(5)}, ${lng.toFixed(5)}`; let address = fallbackCoords; let nameFromAPI = ""; const addrUrl = `https://api.maptiler.com/geocoding/${lng},${lat}.json?key=${MAPTILER_KEY}`; const poiUrl = `https://api.maptiler.com/geocoding/${lng},${lat}.json?key=${MAPTILER_KEY}&types=poi&limit=1`; try { const [addrResponse, poiResponse] = await Promise.all([fetch(addrUrl), fetch(poiUrl)]); if (addrResponse.ok) { const addrData = await addrResponse.json(); address = addrData?.features?.[0]?.place_name || fallbackCoords; } if (poiResponse.ok) { const poiData = await poiResponse.json(); nameFromAPI = poiData?.features?.[0]?.text || ""; } } catch (err) { console.error("Reverse geocode error:", err); }
+      const buildingName = nameFromAPI || nameFromMap; const title = buildingName ? escapeHtml(buildingName) : escapeHtml(address); const subtitle = buildingName ? escapeHtml(address) : "";
+      // --- End Geocoding logic ---
+
+      // Use the createPopup helper (it has the close listener built in)
+      popupRef.current = createPopup(lng, lat, title, subtitle); 
+      
+      // Create the marker and assign it to the ref
+      const redMarker = new maplibregl.Marker({ color: "red" }).setLngLat([lng, lat]).addTo(map); 
+      clickMarkerRef.current = redMarker; 
+      
+      // Add the popup to the map
+      popupRef.current.addTo(map);
+    }); // End map.on("click")
 
 
     // Cleanup function (Unchanged from last time, this is correct)
@@ -490,8 +543,6 @@ export default function MapPage() {
 
   }, []);  
 
-  // src/MapPage.jsx
-
   // --- NEW EFFECT TO START GEOLOCATION (THE BLUE DOT) ---
   useEffect(() => {
     // This function contains the logic to start watching
@@ -504,7 +555,6 @@ export default function MapPage() {
           const { longitude, latitude } = position.coords; 
           const map = mapRef.current; if (!map) return; 
           const userCoords = [longitude, latitude];
-          userLocationRef.current = { longitude, latitude };
 
           // 2. Add reverse geocoding
           const fallbackAddress = `Coords: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
@@ -533,24 +583,22 @@ export default function MapPage() {
           const finalTitle = "Your Location";
           const hasValidName = nameFromAPI && nameFromAPI.trim() !== "" && !nameFromAPI.startsWith("-");
           
+          // --- CHANGED ---
+          // Use the name if valid, otherwise fall back to the address.
+          // This honors "ONLY the name" (when available) and "no address" (as in, not *with* the name).
           const subtitleText = hasValidName
             ? escapeHtml(nameFromAPI) 
             : escapeHtml(address);
 
-          // --- THIS IS THE FIX ---
-          // Build the final HTML for the popup, now with the 'X' button
-          const popupHtml = `<div class="custom-spot-popup custom-click-popup">
-                              <div class="popup-html">
+          // Build the final HTML for the popup
+          const popupHtml = `<div class="custom-spot-popup custom-click-popup" style="padding:10px;">
                                 <strong>${escapeHtml(finalTitle)}</strong>
                                 <div style="font-size:12px;color:#333;margin-top:2px;">${subtitleText}</div>
-                              </div>
-                              <button class="custom-popup-close-button maplibregl-popup-close-button">&times;</button>
                            </div>`;
-          // --- END OF FIX ---
+          // --- END OF CHANGE ---
 
 
           if (!userLocationMarkerRef.current) { 
-            // --- THIS IS THE NEW CODE ---
             // 1. Create the invisible parent (MapLibre's anchor)
             const el = document.createElement('div');
 
@@ -561,26 +609,23 @@ export default function MapPage() {
 
             // 3. Create the popup (unchanged)
             const userPopup = new maplibregl.Popup({ offset: 25, closeButton: false })
-                                  .setHTML(popupHtml); 
+                              .setHTML(popupHtml); 
 
-            // --- THIS IS THE FIX ---
-          	// 4. Add the click handler for the 'X' button
-          	userPopup.on("open", () => {
-          	  const closeBtn = userPopup.getElement().querySelector('.custom-popup-close-button');
-          	  if (closeBtn) {
-          	  	closeBtn.onclick = () => userPopup.remove();
-          	  }
-      	  });
-          	// --- END OF FIX ---
+            // 4. Add the click handler for the 'X' button
+            userPopup.on("open", () => {
+              const closeBtn = userPopup.getElement().querySelector('.custom-popup-close-button');
+              if (closeBtn) {
+                closeBtn.onclick = () => userPopup.remove();
+              }
+            });
 
-            // 4. Create the new marker using our custom 'el'
-            userLocationMarkerRef.current = new maplibregl.Marker({ element: el, anchor: 'bottom' }) // <-- This is correct
+            // 5. Create the new marker using our custom 'el'
+            userLocationMarkerRef.current = new maplibregl.Marker({ element: el, anchor: 'bottom' }) 
                 .setLngLat(userCoords)
                 .setPopup(userPopup)
                 .addTo(map);
-            // --- END OF NEW CODE ---
             
-            // 5. Fly to the spot (unchanged)
+            // 6. Fly to the spot
             if (isAutoPanEnabledRef.current && !location.state?.id) {
               map.flyTo({ center: userCoords, zoom: 17, essential: true });
             }
@@ -602,18 +647,8 @@ export default function MapPage() {
           
           updateRecenterButtonVisibility();
         },
-        (error) => { 
-            console.warn(`watchPosition error (${error.code}): ${error.message}`); 
-             // If permission is denied, stop everything
-             if (error.code === error.PERMISSION_DENIED) {
-                if (watchIdRef.current) {
-                   navigator.geolocation.clearWatch(watchIdRef.current);
-                   watchIdRef.current = null;
-                }
-             }
-        },
-        // We use high accuracy for watchPosition to get a smooth blue dot
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 } 
+        (error) => { console.warn(`watchPosition error: ${error.message}`); },
+        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
       );
     };
 
@@ -622,8 +657,12 @@ export default function MapPage() {
       startWatching();
     } else if (geoPermissionStatus === 'prompt') {
       navigator.geolocation.getCurrentPosition(
-        (position) => { startWatching(); },
-        (error) => { console.warn(`Initial geolocation error: ${error.message}`); },
+        (position) => {
+          startWatching();
+        },
+        (error) => {
+          console.warn(`Initial geolocation error: ${error.message}`);
+        },
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
       );
     }
@@ -755,7 +794,7 @@ export default function MapPage() {
   	}
   }, [location.state?.id, navigate, isMapLoaded, geoPermissionStatus]); // <-- Add geoPermissionStatus
 
-  //--- 1. Effect to START/STOP the Location Pinger ---
+  // --- 1. Effect to START/STOP the Location Pinger ---
   useEffect(() => {
       if (isMapLoaded && geoPermissionStatus === 'granted' && anonClientId) { 
           startPinger();
@@ -792,42 +831,86 @@ export default function MapPage() {
   }, [isMapLoaded]);
 
 
- // --- 3. Effect to RENDER NEARBY COUNTS (FINAL FIX) ---
+ // --- 3. Effect to RENDER NEARBY COUNTS AND BUSYNESS (ENHANCED) ---
 useEffect(() => {
     // Wait for the map and markers to be ready
     if (!mapRef.current || spotMarkersRef.current.length === 0) return;
-    
+
     // Loop through the markers we saved in our ref
     spotMarkersRef.current.forEach(marker => {
         // Get the marker's HTML element
-        const markerEl = marker.getElement(); 
+        const markerEl = marker.getElement();
         if (!markerEl) return;
 
-        // --- THIS IS THE FIX ---
         // 1. Get the spot ID directly from the dataset attribute we set during creation
-        const spotId = Number(markerEl.dataset.spotId); 
+        const spotId = Number(markerEl.dataset.spotId);
         if (!spotId) return; // Skip if the ID wasn't set
-        // --- END FIX ---
 
         // 2. Get the count from state (default to 0)
-        // This line now works because 'spotId' is correct.
         const count = nearbyCounts[spotId] || 0;
-        
-        // 3. Find the count display element *inside* this specific marker
+
+        // 3. Get busyness data for this spot (from check-ins)
+        const busynessData = allSpotsBusyness?.[spotId];
+        const busynessLevel = busynessData?.avgBusyness || null;
+        const checkInCount = busynessData?.activeCount || 0;
+
+        // 4. Get color based on busyness level
+        const colorInfo = getBusynessColor(busynessLevel);
+
+        // 5. Find the count display element *inside* this specific marker
         const countEl = markerEl.querySelector('.spot-marker-count');
-        
+
         if (countEl) {
-            // Update the text
-            countEl.innerText = `${count} users nearby`; 
-              if (count == 1) {
-                countEl.innerText = `${count} user nearby`;
-              }
-            
-            // Update the visibility (we show it even if 0)
-            countEl.style.display = 'flex'; 
+            // SCENARIO A: There are explicit check-ins (Friend's Logic)
+            if (checkInCount > 0) {
+                countEl.innerHTML = `
+                    <div style="
+                        background-color: ${colorInfo.color};
+                        color: white;
+                        padding: 4px 8px;
+                        border-radius: 12px;
+                        font-size: 11px;
+                        font-weight: bold;
+                        box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+                        display: flex;
+                        align-items: center;
+                        gap: 4px;
+                        width: 100%;
+                        height: 100%;
+                        justify-content: center;
+                    ">
+                        <span style="font-size: 13px;">${busynessLevel ? busynessLevel.toFixed(1) : '-'}</span>
+                        <span style="opacity: 0.9;">• ${checkInCount} check-in${checkInCount !== 1 ? 's' : ''}</span>
+                    </div>
+                `;
+                // Ensure the parent container doesn't conflict with the inner HTML styles
+                countEl.style.padding = '0';
+                countEl.style.border = 'none';
+                countEl.style.background = 'none';
+            } 
+            // SCENARIO B: No check-ins, just nearby users (Your Logic + Dark Mode Support)
+            else {
+                // 1. Set the text
+                countEl.innerText = `${count} user${count !== 1 ? 's' : ''} nearby`;
+                
+                // 2. CRITICAL: Clear all inline styles. 
+                // This allows 'src/index.css' to take over.
+                // In Light Mode -> CSS makes it White.
+                // In Dark Mode -> CSS makes it Dark/Transparent.
+                countEl.style.backgroundColor = '';
+                countEl.style.color = '';
+                countEl.style.padding = '';
+                countEl.style.border = '';
+                countEl.style.background = ''; // Clear shorthand
+                countEl.style.width = '';
+                countEl.style.height = '';
+            }
+
+            // Always show the bubble
+            countEl.style.display = 'flex';
         }
     });
-}, [nearbyCounts]); // This hook runs every time 'nearbyCounts' is updated
+}, [nearbyCounts, allSpotsBusyness]); // This hook runs every time data is updated
 
 
 
@@ -979,6 +1062,45 @@ useEffect(() => {
     }
   };
 
+  // --- Check-in Modal Functions ---
+  const handleCheckIn = async (locationId) => {
+    // Simulate API call - replace with actual backend integration
+    return new Promise((resolve, reject) => {
+      setTimeout(() => {
+        console.log(`Checked in at location: ${locationId}`);
+        // Here you would typically make a Supabase call to record the check-in
+        // For example:
+        // supabase.from('check_ins').insert({
+        //   user_id: anonClientId,
+        //   location_id: locationId,
+        //   checked_in_at: new Date().toISOString()
+        // });
+        resolve();
+      }, 1000); // Simulate network delay
+    });
+  };
+
+  const handleCheckOut = async (locationId) => {
+    // Simulate API call - replace with actual backend integration
+    return new Promise((resolve, reject) => {
+      setTimeout(() => {
+        console.log(`Checked out from location: ${locationId}`);
+        // Here you would typically make a Supabase call to record the check-out
+        // For example:
+        // supabase.from('check_ins')
+        //   .update({ checked_out_at: new Date().toISOString() })
+        //   .eq('user_id', anonClientId)
+        //   .eq('location_id', locationId)
+        //   .is('checked_out_at', null);
+        resolve();
+      }, 1000); // Simulate network delay
+    });
+  };
+
+  const handleModalClose = () => {
+    setIsModalOpen(false);
+  };
+
   return (
     <div style={{ position: "relative", height: "100%", width: "100%" }}>
       {/* Sidebar (Corrected) */}
@@ -1039,6 +1161,15 @@ useEffect(() => {
           <span>Recenter</span>
         </button>
       )}
+
+      {/* Check-in Modal */}
+      <CheckInModal
+        isOpen={isModalOpen}
+        location={selectedLocation}
+        onCheckIn={handleCheckIn}
+        onCheckOut={handleCheckOut}
+        onClose={handleModalClose}
+      />
     </div>
   );
 }

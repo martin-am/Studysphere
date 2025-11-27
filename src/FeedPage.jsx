@@ -1,249 +1,232 @@
 // src/FeedPage.jsx
 import { useEffect, useState } from 'react';
-import { supabase } from './supabaseClient'; // <-- 1. IMPORT SUPABASE
+import { supabase } from './supabaseClient';
+import FeedCard from './components/FeedCard';
 
-// --- Styles (Updated) ---
 const styles = {
   container: {
     padding: '16px',
     marginBottom: '80px',
     fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-    color: '#333',
+    color: 'var(--text-primary)',
     maxWidth: '600px',
     margin: '0 auto',
   },
   title: {
-    fontSize: '2rem',    // Larger font
+    fontSize: '2rem',
     fontWeight: '700',
     marginBottom: '16px',
-    textAlign: 'left',     // Align title to the left
+    textAlign: 'left',
+    color: 'var(--text-primary)',
   },
-  textarea: { // Unchanged
-    width: '100%',
-    padding: '12px',
-    borderRadius: '8px',
-    border: '1px solid #ccc',
-    resize: 'none',
-    fontSize: '1rem',
-    boxSizing: 'border-box',
-    fontFamily: 'inherit',
+  filterContainer: {
+    display: 'flex',
+    gap: '8px',
+    marginBottom: '20px',
+    overflowX: 'auto',
+    paddingBottom: '8px',
   },
-  postButton: { // Unchanged
-    width: '100%',
-    background: '#007bff',
-    color: 'white',
-    padding: '12px 16px',
-    borderRadius: '8px',
-    border: 'none',
+  filterButton: {
+    padding: '8px 16px',
+    border: '1px solid var(--border-color)',
+    borderRadius: '20px',
+    backgroundColor: 'var(--bg-secondary)',
+    color: 'var(--text-primary)',
     cursor: 'pointer',
-    fontSize: '1rem',
-    fontWeight: 'bold',
-    marginTop: '8px',
+    fontSize: '0.9rem',
+    fontWeight: '600',
+    whiteSpace: 'nowrap',
+    transition: 'all 0.2s ease',
   },
-  feedContainer: { // Unchanged
-    marginTop: '24px',
+  filterButtonActive: {
+    backgroundColor: '#007bff',
+    color: 'white',
+    borderColor: '#007bff',
   },
-  noPosts: { // Unchanged
-    color: '#666',
+  noPosts: {
+    color: 'var(--text-secondary)',
     textAlign: 'center',
     padding: '20px 0',
   },
-  // --- POST ITEM STYLES (Completely new) ---
-  postItem: {
-    background: '#ffffff', // White card
-    border: '1px solid #e0e0e0', // Lighter border
-    padding: '16px',
-    borderRadius: '12px', // More rounded
-    marginBottom: '16px',
-    boxShadow: '0 4px 12px rgba(0,0,0,0.05)', // Subtle shadow
-    textAlign: 'left', // Align text to the left
+  feedContainer: {
+    marginTop: '16px',
   },
-  postHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    marginBottom: '12px',
-  },
-  pawIcon: {
-    width: '32px',
-    height: '32px',
-    marginRight: '10px',
-  },
-  postAuthor: {
-    fontWeight: '600',
-    fontSize: '1.1rem',
-    color: '#000',
-  },
-  postBody: {
-    fontSize: '1rem',
-    color: '#333',
-    wordBreak: 'break-word',
-    whiteSpace: 'pre-wrap', // Keeps your line breaks
-    marginBottom: '12px',
-  },
-  timestamp: {
-    fontSize: '0.8rem',
-    color: '#666',
-    textAlign: 'left', // Aligned with the rest of the post
+  loadingText: {
+    textAlign: 'center',
+    color: 'var(--text-secondary)',
+    padding: '20px 0',
   },
 };
-// --- End of styles ---
 
-// --- ADD THIS HELPER FUNCTION ---
-function formatTimeAgo(dateString) {
-  const date = new Date(dateString);
-  const now = new Date();
-  const seconds = Math.floor((now - date) / 1000);
-
-  let interval = seconds / 31536000; // years
-  if (interval > 1) {
-    return Math.floor(interval) + (Math.floor(interval) === 1 ? " yr ago" : " yrs ago");
-  }
-  interval = seconds / 2592000; // months
-  if (interval > 1) {
-    return Math.floor(interval) + (Math.floor(interval) === 1 ? " mo ago" : " mos ago");
-  }
-  interval = seconds / 86400; // days
-  if (interval > 1) {
-    return Math.floor(interval) + (Math.floor(interval) === 1 ? " day ago" : " days ago");
-  }
-  interval = seconds / 3600; // hours
-  if (interval > 1) {
-    return Math.floor(interval) + (Math.floor(interval) === 1 ? " hr ago" : " hrs ago");
-  }
-  interval = seconds / 60; // minutes
-  if (interval > 1) {
-    return Math.floor(interval) + (Math.floor(interval) === 1 ? " min ago" : " mins ago");
-  }
-  return "Just now";
-}
-// --- END HELPER FUNCTION ---
-
-
-export default function FeedPage() {
+export default function FeedPage({ refreshTrigger = 0 }) {
   const [posts, setPosts] = useState([]);
-  const [text, setText] = useState('');
+  const [filteredPosts, setFilteredPosts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [activeFilter, setActiveFilter] = useState('latest'); // 'latest', 'hot', 'events', 'study_groups'
 
-  // --- 2. REMOVED API_URL ---
-
-  // --- 3. REWRITTEN useEffect to FETCH posts from Supabase ---
+  // Fetch posts from Supabase
   useEffect(() => {
     const fetchPosts = async () => {
       setIsLoading(true);
       setError(null);
       try {
-        // This is the Supabase query
-        const { data, error } = await supabase
-          .from('feed_posts') // Your table name
-          .select('*') // Get all columns
-          .order('created_at', { ascending: false }); // Newest first
+        const { data, error: fetchError } = await supabase
+          .from('feed_posts')
+          .select('*')
+          .order('created_at', { ascending: false });
 
-        if (error) {
-          throw error; // Throw the Supabase error
+        if (fetchError) {
+          throw fetchError;
         }
-        setPosts(data);
+
+        // Transform posts to include vote counts from post_votes table
+        const postsWithVotes = await Promise.all(
+          (data || []).map(async (post) => {
+            const { data: votes, error: votesError } = await supabase
+              .from('post_votes')
+              .select('vote_type')
+              .eq('post_id', post.id);
+
+            if (!votesError && votes) {
+              const upvotes = votes.filter((v) => v.vote_type === 'up').length;
+              const downvotes = votes.filter((v) => v.vote_type === 'down').length;
+              return { ...post, upvotes, downvotes };
+            }
+
+            return { ...post, upvotes: 0, downvotes: 0 };
+          })
+        );
+
+        setPosts(postsWithVotes);
       } catch (err) {
         setError(err.message);
+        console.error('Error fetching posts:', err);
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchPosts();
-  }, []); // Empty array means this runs once
+  }, [refreshTrigger]);
 
-  // --- 4. REWRITTEN handlePost to INSERT with Supabase ---
-  const handlePost = async () => {
-    const postText = text.trim();
-    if (!postText) return;
-
-    // We'll set loading state for the button
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      // This is the Supabase insert
-      const { data: newPost, error } = await supabase
-        .from('feed_posts')
-        .insert({ text: postText }) // Insert the new row
-        .select() // Ask Supabase to return the new row
-        .single(); // We expect just one new row back
-
-      if (error) {
-        throw error;
-      }
-
-      setPosts([newPost, ...posts]); // Add the new post to the top
-      setText(''); // Clear the input
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setIsLoading(false); // Stop loading
-    }
+  // Helper function to detect post type from text content
+  const getPostTypeFromText = (text) => {
+    if (!text) return 'generic';
+    if (text.includes('📅 EVENT:')) return 'event';
+    if (text.includes('👥 STUDY GROUP:')) return 'study_group';
+    return 'generic';
   };
 
-  // --- 5. RENDER LOGIC (No changes, it's fully compatible) ---
-  // --- 5. RENDER LOGIC (Updated to new design) ---
+  // Apply filters
+  useEffect(() => {
+    let filtered = [...posts];
+
+    if (activeFilter === 'hot') {
+      // Sort by upvotes only (highest upvotes first, negative/low upvote posts at bottom)
+      filtered.sort((a, b) => {
+        const aUpvotes = a.upvotes || 0;
+        const bUpvotes = b.upvotes || 0;
+        return bUpvotes - aUpvotes;
+      });
+    } else if (activeFilter === 'events') {
+      // Check post_type column first, then fall back to parsing text
+      filtered = filtered.filter((p) => {
+        return p.post_type === 'event' || getPostTypeFromText(p.text) === 'event';
+      });
+    } else if (activeFilter === 'study_groups') {
+      // Check post_type column first, then fall back to parsing text
+      filtered = filtered.filter((p) => {
+        return p.post_type === 'study_group' || getPostTypeFromText(p.text) === 'study_group';
+      });
+    }
+    // 'latest' is the default sorting (already done in fetch)
+
+    setFilteredPosts(filtered);
+  }, [posts, activeFilter]);
+
+  const handleVoteChange = (postId, voteType) => {
+    // Update local state with vote counts
+    setPosts((prevPosts) =>
+      prevPosts.map((post) => {
+        if (post.id === postId) {
+          // This is a simplified approach - in production, you might want to fetch from DB
+          return { ...post };
+        }
+        return post;
+      })
+    );
+  };
+
+  const handleCommentAdded = (postId) => {
+    // Could be used to refresh post comment counts if needed
+  };
+
   const renderContent = () => {
-    if (isLoading && posts.length === 0) {
-      return <p style={styles.noPosts}>Loading posts...</p>;
+    if (isLoading) {
+      return <p style={styles.loadingText}>Loading posts...</p>;
     }
 
-    if (error && posts.length === 0) {
-      return <p style={styles.noPosts}>Error: {error}</p>;
+    if (error) {
+      return <p style={styles.loadingText}>Error: {error}</p>;
     }
 
-    if (posts.length === 0) {
+    if (filteredPosts.length === 0) {
+      if (activeFilter === 'events') {
+        return <p style={styles.noPosts}>No events posted yet.</p>;
+      } else if (activeFilter === 'study_groups') {
+        return <p style={styles.noPosts}>No study groups posted yet.</p>;
+      }
       return <p style={styles.noPosts}>No posts yet. Be the first!</p>;
-  t }
+    }
 
-    return posts.map((p) => (
-      <div key={p.id} style={styles.postItem}>
-        <div style={styles.postHeader}>
-          <img 
-            src="https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png" 
-            alt="Paw Icon" 
-            style={styles.pawIcon} 
-          />
-          <span style={styles.postAuthor}>Anonymous</span>
-        </div>
-        <div style={styles.postBody}>
-          {p.text}
-        </div>
-        <div style={styles.timestamp}>
-          {formatTimeAgo(p.created_at)}
-        </div>
-      </div>
+    return filteredPosts.map((post) => (
+      <FeedCard
+        key={post.id}
+        post={post}
+        onVoteChange={handleVoteChange}
+        onCommentAdded={handleCommentAdded}
+      />
     ));
   };
-
 
   return (
     <div style={styles.container}>
       <h2 style={styles.title}>Feed</h2>
 
-      {/* Show post-specific errors here */}
-      {error && !isLoading && (
-        <p style={{ color: 'red', textAlign: 'center', marginTop: '10px' }}>
-          Error: {error}
-        </p>
-      )}
+      {/* Filter Tabs */}
+      <div style={styles.filterContainer}>
+        {[
+          { id: 'latest', label: 'Latest' },
+          { id: 'hot', label: 'Hot' },
+          { id: 'events', label: 'Events' },
+          { id: 'study_groups', label: 'Study Groups' },
+        ].map((filter) => (
+          <button
+            key={filter.id}
+            style={{
+              ...styles.filterButton,
+              ...(activeFilter === filter.id ? styles.filterButtonActive : {}),
+            }}
+            onClick={() => setActiveFilter(filter.id)}
+            onMouseOver={(e) => {
+              if (activeFilter !== filter.id) {
+                e.target.style.backgroundColor = '#f0f0f0';
+              }
+            }}
+            onMouseOut={(e) => {
+              if (activeFilter !== filter.id) {
+                e.target.style.backgroundColor = 'white';
+              }
+            }}
+          >
+            {filter.label}
+          </button>
+        ))}
+      </div>
 
+      {/* Posts */}
       <div style={styles.feedContainer}>{renderContent()}</div>
-
-      <textarea
-        rows={4}
-        placeholder="Share something..."
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        style={styles.textarea}
-        disabled={isLoading} // This now disables the textarea while posting
-      />
-      <button onClick={handlePost} style={styles.postButton} disabled={isLoading}>
-        {/* The button will now show "Posting..." during insert */}
-        {isLoading ? 'Posting...' : 'Post'}
-      </button>
     </div>
   );
 }

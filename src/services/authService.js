@@ -1,0 +1,138 @@
+// src/services/authService.js
+import { supabase } from '../supabaseClient';
+
+/**
+ * Sign up a new user with email and password
+ * @param {string} email - User's email
+ * @param {string} password - User's password
+ * @returns {Promise} Auth response or error
+ */
+export const signUp = async (email, password) => {
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+    });
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    return { success: true, data, message: 'Sign up successful! Please check your email to confirm your account.' };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+};
+
+/**
+ * Sign in a user with email and password
+ * @param {string} email - User's email
+ * @param {string} password - User's password
+ * @returns {Promise} Auth response or error
+ */
+export const signIn = async (email, password) => {
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    // Save user info to localStorage
+    if (data.user) {
+      localStorage.setItem('user', JSON.stringify(data.user));
+      localStorage.setItem('session', JSON.stringify(data.session));
+    }
+
+    return { success: true, data, message: 'Signed in successfully!' };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+};
+
+/**
+ * Sign out the current user
+ * @returns {Promise} Sign out response or error
+ */
+export const signOut = async () => {
+  try {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    // Clear user info from localStorage
+    localStorage.removeItem('user');
+    localStorage.removeItem('session');
+
+    return { success: true, message: 'Signed out successfully!' };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+};
+
+/**
+ * Get the current authenticated user
+ * @returns {Promise} User object or null
+ */
+export const getCurrentUser = async () => {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    return user;
+  } catch (err) {
+    console.error('Error getting current user:', err);
+    return null;
+  }
+};
+
+/**
+ * Get the current session
+ * @returns {Promise} Session object or null
+ */
+export const getSession = async () => {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    return session;
+  } catch (err) {
+    console.error('Error getting session:', err);
+    return null;
+  }
+};
+
+/**
+ * Listen to authentication state changes
+ * @param {function} callback - Function to call when auth state changes
+ * @returns {function} Unsubscribe function
+ */
+export const onAuthStateChange = (callback) => {
+  const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    callback(event, session);
+  });
+
+  return subscription;
+};
+
+/**
+ * Reset password with email
+ * @param {string} email - User's email
+ * @returns {Promise} Reset response or error
+ */
+export const resetPassword = async (email) => {
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    return { success: true, message: 'Password reset email sent! Check your inbox.' };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+};
