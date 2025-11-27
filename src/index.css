@@ -466,6 +466,19 @@ html.dark-mode .custom-popup-close-button:hover {
   color: #fff !important;
 }
 
+/* --- Custom Paw Click Marker (UPDATED) --- */
+.custom-click-marker {
+  width: 40px;
+  height: 40px;
+  background-image: url('https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png');
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  cursor: pointer;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.3));
+  transform: translateY(-50%); 
+}
+
 .custom-popup-close-button {
     position: absolute;
     top: 5px;
@@ -683,6 +696,69 @@ html.dark-mode .custom-user-marker {
   box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
 }
 
+
+/* --- DARK MODE OVERRIDE for Check-In Modal --- */
+
+/* 1. Modal Container */
+html.dark-mode .checkin-modal {
+  background-color: #1f2937 !important; /* Dark Grey */
+  border-top: 1px solid #374151;       /* Subtle top border */
+  box-shadow: 0 -4px 25px rgba(0, 0, 0, 0.5); /* Stronger shadow */
+}
+
+/* 2. Typography (Headings & Messages) */
+html.dark-mode .checkin-modal-title {
+  color: #f3f4f6 !important; /* White title */
+}
+
+html.dark-mode .checkin-success-message {
+  color: #e5e7eb !important; /* Light grey success text */
+}
+
+html.dark-mode .checkin-loading-text {
+  color: #9ca3af !important; /* Muted grey loading text */
+}
+
+/* 3. Drag Handle */
+html.dark-mode .checkin-modal-handle {
+  background-color: #4b5563 !important; /* Darker handle */
+}
+
+/* 4. Secondary Backgrounds (Busyness Pill & Timer) */
+/* These currently use #f3f4f6 (very light gray), we need them dark */
+html.dark-mode .checkin-busyness-indicator,
+html.dark-mode .checkin-timer {
+  background-color: #374151 !important; /* Dark grey container */
+  color: #e5e7eb !important;             /* Light text */
+}
+
+html.dark-mode .checkin-busyness-label {
+  color: #e5e7eb !important;
+}
+
+html.dark-mode .checkin-timer-text,
+html.dark-mode .checkin-timer-icon {
+  color: #e5e7eb !important;
+}
+
+/* 5. Loading Spinner */
+html.dark-mode .checkin-spinner {
+  /* Change the faint grey track to a dark grey track */
+  border-color: #374151 !important;
+  /* Keep the blue spinner top color */
+  border-top-color: #3b82f6 !important; 
+}
+
+/* 6. Success Checkmark */
+html.dark-mode .checkin-checkmark {
+  stroke: #34d399 !important; /* Brighter green for dark mode contrast */
+}
+html.dark-mode .checkin-checkmark-circle, 
+html.dark-mode .checkin-checkmark-check {
+  stroke: #34d399 !important;
+}
+
+
 /* Check-out button variant */
 .checkout-button {
   background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
@@ -848,24 +924,44 @@ html.dark-mode .custom-user-marker {
 }
 
 /* Tablet and larger screens */
+/* --- Tablet and Desktop Screens (Centered Modal) --- */
 @media (min-width: 768px) {
   .checkin-modal {
+    /* 1. Center Positioning */
+    top: 50%;
     left: 50%;
-    transform: translate(-50%, 100%);
-    border-radius: 20px;
+    bottom: auto; /* Remove the bottom anchor */
+    right: auto;
+    
+    /* 2. Style Adjustments */
+    border-radius: 24px; /* Round all corners */
     max-width: 400px;
-    bottom: 20px;
+    
+    /* 3. Animation Start State (Closed) */
+    /* Start slightly lower (-40%) and invisible */
+    transform: translate(-50%, -40%) scale(0.95); 
+    opacity: 0;
+    
+    /* Update transition to handle opacity smoothly */
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
   }
 
   .checkin-modal.open {
-    transform: translate(-50%, 0);
+    /* 4. Animation End State (Open) */
+    /* Move to dead center (-50%, -50%) and become visible */
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
   }
 
   .checkin-modal-backdrop.open {
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: rgba(0, 0, 0, 0.6); /* Slightly darker backdrop on PC */
+  }
+
+  /* 5. Hide the "Drag Handle" on PC (It looks weird in the center) */
+  .checkin-modal-handle {
+    display: none;
   }
 }
-
 /* Prevent text selection on interactive elements */
 .checkin-button,
 .checkin-modal-handle {

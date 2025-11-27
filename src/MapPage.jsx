@@ -37,6 +37,7 @@ export default function MapPage() {
   const { theme } = useTheme();
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
+  const userLocationRef = useRef(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const resultMarkersRef = useRef([]);
@@ -196,27 +197,50 @@ export default function MapPage() {
   };
 
   // Function to start the location pinger
+  // const startPinger = () => {
+  //     if (pingerIntervalRef.current) return; 
+
+  //     const pinger = () => {
+  //         // Request the user's current location (single shot)
+  //         navigator.geolocation.getCurrentPosition(
+  //             (position) => {
+  //                 // SUCCESS: Location retrieved. Send update.
+  //                 const { longitude, latitude } = position.coords;
+  //                 sendLocationPing(longitude, latitude); 
+  //             },
+  //             (error) => {
+  //                 // ERROR: Location access failed. This often means permission was revoked.
+  //                 console.warn("Pinger: Failed to get location.", error);
+                  
+  //                 if (error.code === error.PERMISSION_DENIED || error.code === error.POSITION_UNAVAILABLE) {
+  //                     deleteLocationPing();
+  //                 }
+  //             },
+  //             { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
+  //         );
+  //     };
+      
+  //     pingerIntervalRef.current = setInterval(pinger, PING_FREQUENCY_MS);
+  //     pinger(); // Run once immediately
+  // };
+
+  // Function to start the location pinger (RESTORED OLD VERSION)
   const startPinger = () => {
       if (pingerIntervalRef.current) return; 
 
       const pinger = () => {
-          // Request the user's current location (single shot)
-          navigator.geolocation.getCurrentPosition(
-              (position) => {
-                  // SUCCESS: Location retrieved. Send update.
-                  const { longitude, latitude } = position.coords;
-                  sendLocationPing(longitude, latitude); 
-              },
-              (error) => {
-                  // ERROR: Location access failed. This often means permission was revoked.
-                  console.warn("Pinger: Failed to get location.", error);
-                  
-                  if (error.code === error.PERMISSION_DENIED || error.code === error.POSITION_UNAVAILABLE) {
-                      deleteLocationPing();
-                  }
-              },
-              { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
-          );
+          // 1. Get the last known location from our "Ear" (the Blue Dot watcher)
+          // This is INSTANT because it reads from memory, it doesn't ask the GPS.
+          const lastKnownLocation = userLocationRef.current;
+
+          // 2. If the "Ear" hasn't found a location yet, just wait.
+          if (!lastKnownLocation) {
+              console.log("Pinger: Waiting for first location fix...");
+              return;
+          }
+
+          // 3. Send the ping instantly
+          sendLocationPing(lastKnownLocation.longitude, lastKnownLocation.latitude);
       };
       
       pingerIntervalRef.current = setInterval(pinger, PING_FREQUENCY_MS);
@@ -493,14 +517,20 @@ export default function MapPage() {
       // --- End Geocoding logic ---
 
       // Use the createPopup helper (it has the close listener built in)
-      popupRef.current = createPopup(lng, lat, title, subtitle); 
+      popupRef.current = createPopup(lng, lat, title, subtitle);
+      popupRef.current.addTo(map); 
       
-      // Create the marker and assign it to the ref
-      const redMarker = new maplibregl.Marker({ color: "red" }).setLngLat([lng, lat]).addTo(map); 
-      clickMarkerRef.current = redMarker; 
+      // --- 6. CREATE THE CUSTOM PAW MARKER ---
+      const el = document.createElement('div');
+      el.className = 'custom-click-marker'; // Use the class we defined in index.css
+
+      // Create the marker using the element and add to map
+      const pawMarker = new maplibregl.Marker({ element: el })
+        .setLngLat([lng, lat])
+        .addTo(map); 
       
       // Add the popup to the map
-      popupRef.current.addTo(map);
+      clickMarkerRef.current = pawMarker;
     }); // End map.on("click")
 
 
@@ -531,6 +561,7 @@ export default function MapPage() {
           const { longitude, latitude } = position.coords; 
           const map = mapRef.current; if (!map) return; 
           const userCoords = [longitude, latitude];
+          userLocationRef.current = { longitude, latitude };
 
           // 2. Add reverse geocoding
           const fallbackAddress = `Coords: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
@@ -567,12 +598,12 @@ export default function MapPage() {
             : escapeHtml(address);
 
           // Build the final HTML for the popup
+          // 1. UPDATE THE HTML: Add the button element back
           const popupHtml = `<div class="custom-spot-popup custom-click-popup" style="padding:10px;">
                                 <strong>${escapeHtml(finalTitle)}</strong>
                                 <div style="font-size:12px;color:#333;margin-top:2px;">${subtitleText}</div>
-                           </div>`;
-          // --- END OF CHANGE ---
-
+                                <button class="custom-popup-close-button maplibregl-popup-close-button">&times;</button>
+                             </div>`;
 
           if (!userLocationMarkerRef.current) { 
             // 1. Create the invisible parent (MapLibre's anchor)
@@ -583,11 +614,11 @@ export default function MapPage() {
             innerEl.className = 'custom-user-marker'; // Our new CSS class
             el.appendChild(innerEl);
 
-            // 3. Create the popup (unchanged)
+            // 3. Create the popup
             const userPopup = new maplibregl.Popup({ offset: 25, closeButton: false })
                               .setHTML(popupHtml); 
 
-            // 4. Add the click handler for the 'X' button
+            // 4. ADD THIS LISTENER: Makes the X button work
             userPopup.on("open", () => {
               const closeBtn = userPopup.getElement().querySelector('.custom-popup-close-button');
               if (closeBtn) {
@@ -607,13 +638,23 @@ export default function MapPage() {
             }
           }
           else { 
+            // Update existing marker
             userLocationMarkerRef.current.setLngLat(userCoords); 
             
             // Update the existing popup's content
             const userPopup = userLocationMarkerRef.current.getPopup();
             if (userPopup) {
-              userPopup.setHTML(popupHtml); // Set the new HTML
-              userPopup.setLngLat(userCoords); // Keep the popup's position in sync
+              userPopup.setHTML(popupHtml); // Set the new HTML with the button
+              
+              // Re-attach the listener because setHTML destroys the old DOM elements
+              userPopup.once("open", () => {
+                  const closeBtn = userPopup.getElement().querySelector('.custom-popup-close-button');
+                  if (closeBtn) {
+                    closeBtn.onclick = () => userPopup.remove();
+                  }
+              });
+              
+              userPopup.setLngLat(userCoords); 
             }
           }
           
