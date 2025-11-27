@@ -303,6 +303,8 @@ export default function MapPage() {
     map.on("load", async () => {
       try { map.resize(); } catch (e) {}
       setIsMapLoaded(true);
+
+      
       
       // --- NEW: Check Geolocation permission status ---
       if (navigator.permissions) {

@@ -1,11 +1,11 @@
 // src/SpotDetailsPage.jsx
 import { useNavigate, useParams } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { supabase } from './supabaseClient';
+import { studySpots } from './studySpotsData'; // <-- Back to local import
 
 const MAPTILER_KEY = "kFU6mZVWkRPSa2mW4N5l";
 
-// --- Styles (Same as before) ---
+// --- Styles (Unchanged) ---
 const styles = {
   container: {
     padding: '16px',
@@ -97,37 +97,22 @@ const styles = {
 
 export default function SpotDetailsPage() {
   const navigate = useNavigate();
-  const { id } = useParams(); // <-- Get the ID from the URL (e.g., "1", "6")
+  const { id } = useParams();
   
   const [address, setAddress] = useState("Loading address...");
-  const [spot, setSpot] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
+  
+  // --- REVERTED LOGIC: Find spot from local file ---
+  // We parse 'id' to an integer because URL params are strings
+  const spot = studySpots.find(s => s.id === parseInt(id));
 
   useEffect(() => {
-    const fetchSpotData = async () => {
-      setIsLoading(true);
-      
-      // 1. Fetch the spot data from Supabase using the ID from params
-      const { data: spotData, error: spotError } = await supabase
-        .from('spots')
-        .select('*')
-        .eq('spot_id', id) // Use the dynamic ID
-        .single();
+    if (!spot) return;
 
-      if (spotError) {
-        console.error("Error fetching spot data:", spotError);
-        setError("Spot not found");
-        setIsLoading(false);
-        return;
-      }
-
-      setSpot(spotData);
-
-      // 2. Fetch the geocoded address
-      const { longitude, latitude } = spotData;
-      const addrUrl = `https://api.maptiler.com/geocoding/${longitude},${latitude}.json?key=${MAPTILER_KEY}`;
-      
+    // Fetch the address using MapTiler (this is still fine to keep)
+    const [lng, lat] = spot.coords;
+    const addrUrl = `https://api.maptiler.com/geocoding/${lng},${lat}.json?key=${MAPTILER_KEY}`;
+    
+    const fetchAddress = async () => {
       try {
         const response = await fetch(addrUrl);
         if (!response.ok) throw new Error("Geocoding failed");
@@ -151,27 +136,14 @@ export default function SpotDetailsPage() {
         console.error("Error fetching address:", error);
         setAddress("Could not load address");
       }
-      
-      setIsLoading(false);
     };
 
-    if (id) {
-        fetchSpotData();
-    }
+    fetchAddress();
     
-  }, [id]); // Run whenever the ID changes
+  }, [spot]);
 
   
-  if (isLoading) {
-    return (
-        <div style={styles.container}>
-            <button onClick={() => navigate('/spots')}>&larr; Back</button>
-            <div style={{ marginTop: '20px', textAlign: 'center' }}>Loading...</div>
-        </div>
-    );
-  }
-  
-  if (error || !spot) {
+  if (!spot) {
     return (
       <div style={styles.container}>
         <button onClick={() => navigate('/spots')}>&larr; Back</button>
@@ -181,13 +153,11 @@ export default function SpotDetailsPage() {
   }
   
   const handleShowOnMap = (spot) => {
-    const coords = [spot.longitude, spot.latitude]; 
-
     navigate('/', { 
       state: { 
         spotToFind: {
           name: spot.name,
-          coords: coords
+          coords: spot.coords
         },
         id: Date.now() 
       } 
@@ -215,7 +185,8 @@ export default function SpotDetailsPage() {
         <div 
           style={{
             ...styles.imageContainer,
-            backgroundImage: `url(${spot.image_url})`
+            // Local data uses 'imageUrl'
+            backgroundImage: `url(${spot.imageUrl})`
           }}
         >
           <div style={styles.nameOverlay}>
@@ -237,11 +208,12 @@ export default function SpotDetailsPage() {
           <strong>Address:</strong> {address}
         </p>
         <p style={styles.infoText}>
-          <strong>Avg. Rating:</strong> {spot.avg_rating} ({spot.total_reviews} reviews)
+          {/* Note: studySpotsData doesn't typically have avg_rating yet, so we leave it blank or mock it */}
+          <strong>Avg. Rating:</strong> {spot.avg_rating || ""} {spot.total_reviews ? `(${spot.total_reviews} reviews)` : ""}
         </p>
       </div>
 
-      {/* --- PLACEHOLDER SECTIONS --- */}
+      {/* --- PLACEHOLDERS --- */}
       <h3 style={styles.sectionTitle}>Available Rooms</h3>
       <p style={styles.placeholder}>Room details will be available here soon.</p>
 
