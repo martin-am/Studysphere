@@ -196,51 +196,27 @@ export default function MapPage() {
   };
 
   // Function to start the location pinger
-  // const startPinger = () => {
-  //     if (pingerIntervalRef.current) return; 
-
-  //     const pinger = () => {
-  //         // Request the user's current location (single shot)
-  //         navigator.geolocation.getCurrentPosition(
-  //             (position) => {
-  //                 // SUCCESS: Location retrieved. Send update.
-  //                 const { longitude, latitude } = position.coords;
-  //                 sendLocationPing(longitude, latitude); 
-  //             },
-  //             (error) => {
-  //                 // ERROR: Location access failed. This often means permission was revoked.
-  //                 console.warn("Pinger: Failed to get location.", error);
-                  
-  //                 if (error.code === error.PERMISSION_DENIED || error.code === error.POSITION_UNAVAILABLE) {
-  //                     deleteLocationPing();
-  //                 }
-  //             },
-  //             { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
-  //         );
-  //     };
-      
-  //     pingerIntervalRef.current = setInterval(pinger, PING_FREQUENCY_MS);
-  //     pinger(); // Run once immediately
-  // };
-
-
-  // Function to start the location pinger (RESTORED FAST VERSION)
   const startPinger = () => {
       if (pingerIntervalRef.current) return; 
 
       const pinger = () => {
-          // 1. Get the last known location from our "Ear" (the Blue Dot watcher)
-          // This is INSTANT because it reads from memory, it doesn't ask the GPS.
-          const lastKnownLocation = userLocationRef.current;
-
-          // 2. If the "Ear" hasn't found a location yet, just wait.
-          if (!lastKnownLocation) {
-              console.log("Pinger: Waiting for first location fix...");
-              return;
-          }
-
-          // 3. Send the ping instantly
-          sendLocationPing(lastKnownLocation.longitude, lastKnownLocation.latitude);
+          // Request the user's current location (single shot)
+          navigator.geolocation.getCurrentPosition(
+              (position) => {
+                  // SUCCESS: Location retrieved. Send update.
+                  const { longitude, latitude } = position.coords;
+                  sendLocationPing(longitude, latitude); 
+              },
+              (error) => {
+                  // ERROR: Location access failed. This often means permission was revoked.
+                  console.warn("Pinger: Failed to get location.", error);
+                  
+                  if (error.code === error.PERMISSION_DENIED || error.code === error.POSITION_UNAVAILABLE) {
+                      deleteLocationPing();
+                  }
+              },
+              { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
+          );
       };
       
       pingerIntervalRef.current = setInterval(pinger, PING_FREQUENCY_MS);
