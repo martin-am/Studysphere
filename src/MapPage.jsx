@@ -552,20 +552,26 @@ export default function MapPage() {
 
   // --- NEW EFFECT TO START GEOLOCATION (THE BLUE DOT) ---
   useEffect(() => {
-    // This function contains the logic to start watching
+    // 1. Wait for map to load before starting
+    if (!isMapLoaded) return;
+
     const startWatching = () => {
-      if (watchIdRef.current) return; // Don't start twice
+      if (watchIdRef.current) return;
       
       watchIdRef.current = navigator.geolocation.watchPosition(
-        // 1. Make the callback async
         async (position) => {
-          setGeoPermissionStatus('granted');
+          // --- CRITICAL FIX: Update status without restarting the watcher ---
+          // We set this to 'granted' so the Pinger knows it can start.
+          setGeoPermissionStatus('granted'); 
+          
           const { longitude, latitude } = position.coords; 
           const map = mapRef.current; if (!map) return; 
           const userCoords = [longitude, latitude];
+          
+          // Update the Ref so the Pinger can read it
           userLocationRef.current = { longitude, latitude };
 
-          // 2. Add reverse geocoding
+          // --- REVERSE GEOCODING & POPUP LOGIC ---
           const fallbackAddress = `Coords: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
           let address = fallbackAddress;
           let nameFromAPI = "";
@@ -575,32 +581,22 @@ export default function MapPage() {
           
           try {
             const [addrResponse, poiResponse] = await Promise.all([fetch(addrUrl), fetch(poiUrl)]);
-            
             if (addrResponse.ok) {
               const addrData = await addrResponse.json();
               address = addrData?.features?.[0]?.place_name || fallbackAddress;
             }
             if (poiResponse.ok) {
               const poiData = await poiResponse.json();
-              nameFromAPI = poiData?.features?.[0]?.text || ""; // 'text' is the POI name
+              nameFromAPI = poiData?.features?.[0]?.text || ""; 
             }
           } catch (err) {
             console.warn("User location reverse geocode error:", err);
           }
 
-          // 3. Apply your custom popup logic
           const finalTitle = "Your Location";
           const hasValidName = nameFromAPI && nameFromAPI.trim() !== "" && !nameFromAPI.startsWith("-");
-          
-          // --- CHANGED ---
-          // Use the name if valid, otherwise fall back to the address.
-          // This honors "ONLY the name" (when available) and "no address" (as in, not *with* the name).
-          const subtitleText = hasValidName
-            ? escapeHtml(nameFromAPI) 
-            : escapeHtml(address);
+          const subtitleText = hasValidName ? escapeHtml(nameFromAPI) : escapeHtml(address);
 
-          // Build the final HTML for the popup
-          // 1. UPDATE THE HTML: Add the button element back
           const popupHtml = `<div class="custom-spot-popup custom-click-popup" style="padding:10px;">
                                 <strong>${escapeHtml(finalTitle)}</strong>
                                 <div style="font-size:12px;color:#333;margin-top:2px;">${subtitleText}</div>
@@ -608,54 +604,35 @@ export default function MapPage() {
                              </div>`;
 
           if (!userLocationMarkerRef.current) { 
-            // 1. Create the invisible parent (MapLibre's anchor)
             const el = document.createElement('div');
-
-            // 2. Create the visible, animated marker
             const innerEl = document.createElement('div');
-            innerEl.className = 'custom-user-marker'; // Our new CSS class
+            innerEl.className = 'custom-user-marker'; 
             el.appendChild(innerEl);
 
-            // 3. Create the popup
-            const userPopup = new maplibregl.Popup({ offset: 25, closeButton: false })
-                              .setHTML(popupHtml); 
+            const userPopup = new maplibregl.Popup({ offset: 25, closeButton: false }).setHTML(popupHtml); 
 
-            // 4. ADD THIS LISTENER: Makes the X button work
             userPopup.on("open", () => {
               const closeBtn = userPopup.getElement().querySelector('.custom-popup-close-button');
-              if (closeBtn) {
-                closeBtn.onclick = () => userPopup.remove();
-              }
+              if (closeBtn) closeBtn.onclick = () => userPopup.remove();
             });
 
-            // 5. Create the new marker using our custom 'el'
             userLocationMarkerRef.current = new maplibregl.Marker({ element: el, anchor: 'bottom' }) 
                 .setLngLat(userCoords)
                 .setPopup(userPopup)
                 .addTo(map);
             
-            // 6. Fly to the spot
             if (isAutoPanEnabledRef.current && !location.state?.id) {
               map.flyTo({ center: userCoords, zoom: 17, essential: true });
             }
-          }
-          else { 
-            // Update existing marker
+          } else { 
             userLocationMarkerRef.current.setLngLat(userCoords); 
-            
-            // Update the existing popup's content
             const userPopup = userLocationMarkerRef.current.getPopup();
             if (userPopup) {
-              userPopup.setHTML(popupHtml); // Set the new HTML with the button
-              
-              // Re-attach the listener because setHTML destroys the old DOM elements
+              userPopup.setHTML(popupHtml);
               userPopup.once("open", () => {
                   const closeBtn = userPopup.getElement().querySelector('.custom-popup-close-button');
-                  if (closeBtn) {
-                    closeBtn.onclick = () => userPopup.remove();
-                  }
+                  if (closeBtn) closeBtn.onclick = () => userPopup.remove();
               });
-              
               userPopup.setLngLat(userCoords); 
             }
           }
@@ -663,36 +640,29 @@ export default function MapPage() {
           if (isAutoPanEnabledRef.current && !isUserInteractingRef.current) {
             map.panTo(userCoords);
           }
-          
           updateRecenterButtonVisibility();
         },
-        (error) => { console.warn(`watchPosition error: ${error.message}`); },
-        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+        (error) => { 
+             console.warn(`watchPosition error: ${error.message}`);
+             if (error.code === 1) setGeoPermissionStatus('denied');
+        },
+        { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
       );
     };
 
-    // --- Geolocation permission logic (unchanged) ---
-    if (geoPermissionStatus === 'prompt' || geoPermissionStatus === 'granted') {
+    // 2. Start immediately if browser supports it
+    if (navigator.geolocation) {
          startWatching();
     }
-    // We also run it once on mount if browser supports it
-    else if (navigator.geolocation && !geoPermissionStatus) {
-         startWatching();
-    }
-    // if (geoPermissionStatus === 'granted') {
-    //   startWatching();
-    // } else if (geoPermissionStatus === 'prompt') {
-    //   navigator.geolocation.getCurrentPosition(
-    //     (position) => {
-    //       startWatching();
-    //     },
-    //     (error) => {
-    //       console.warn(`Initial geolocation error: ${error.message}`);
-    //     },
-    //     { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-    //   );
-    // }
-  }, [geoPermissionStatus, location.state?.id]);
+
+    return () => {
+      if (watchIdRef.current) { navigator.geolocation.clearWatch(watchIdRef.current); }
+    };
+    
+    // --- DEPENDENCY CHANGE ---
+    // We REMOVED 'geoPermissionStatus' from here. 
+    // This ensures the watcher doesn't reset when we grant permission.
+  }, [isMapLoaded, location.state?.id]);
 
   // --- NEW EFFECT TO HANDLE SPOT NAVIGATION (WITH OPENROUTESERVICE) ---
   useEffect(() => {
@@ -1090,38 +1060,58 @@ useEffect(() => {
   };
 
   // --- Check-in Modal Functions ---
-  const handleCheckIn = async (locationId) => {
-    // Simulate API call - replace with actual backend integration
-    return new Promise((resolve, reject) => {
-      setTimeout(() => {
-        console.log(`Checked in at location: ${locationId}`);
-        // Here you would typically make a Supabase call to record the check-in
-        // For example:
-        // supabase.from('check_ins').insert({
-        //   user_id: anonClientId,
-        //   location_id: locationId,
-        //   checked_in_at: new Date().toISOString()
-        // });
-        resolve();
-      }, 1000); // Simulate network delay
-    });
+  const handleCheckIn = async (locationId, rating = null) => {
+    // 1. Check if client ID exists
+    if (!anonClientId) {
+      showErrorMessage("Error: No Client ID found.");
+      return;
+    }
+
+    console.log(`Checking in to ${locationId}...`);
+
+    // 2. Insert into Supabase 'check_ins' table
+    // We assume your table has: location_id, client_id, and optionally rating
+    const { error } = await supabase
+      .from('check_ins')
+      .insert({
+        location_id: locationId,
+        client_id: anonClientId,
+        // If your database supports rating, uncomment the next line:
+        // rating: rating, 
+        created_at: new Date().toISOString()
+      });
+
+    if (error) {
+      console.error("Supabase Check-in Error:", error);
+      showErrorMessage("Failed to check in. Please try again.");
+    } else {
+      // 3. Success! Refresh the map counts immediately
+      fetchAndDisplayCounts(); 
+      console.log("Check-in saved!");
+    }
   };
 
   const handleCheckOut = async (locationId) => {
-    // Simulate API call - replace with actual backend integration
-    return new Promise((resolve, reject) => {
-      setTimeout(() => {
-        console.log(`Checked out from location: ${locationId}`);
-        // Here you would typically make a Supabase call to record the check-out
-        // For example:
-        // supabase.from('check_ins')
-        //   .update({ checked_out_at: new Date().toISOString() })
-        //   .eq('user_id', anonClientId)
-        //   .eq('location_id', locationId)
-        //   .is('checked_out_at', null);
-        resolve();
-      }, 1000); // Simulate network delay
-    });
+    if (!anonClientId) return;
+
+    console.log(`Checking out of ${locationId}...`);
+
+    // 1. Update the row where client_id matches and checkout_time is NULL
+    const { error } = await supabase
+      .from('check_ins')
+      .update({ checked_out_at: new Date().toISOString() })
+      .eq('client_id', anonClientId)
+      .eq('location_id', locationId)
+      .is('checked_out_at', null); // Only close currently open check-ins
+
+    if (error) {
+      console.error("Supabase Check-out Error:", error);
+      showErrorMessage("Failed to check out.");
+    } else {
+      // 2. Success! Refresh the map counts
+      fetchAndDisplayCounts();
+      console.log("Check-out saved!");
+    }
   };
 
   const handleModalClose = () => {
