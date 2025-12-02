@@ -309,6 +309,7 @@ const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut,
               <p className="checkin-success-message">
                 Checked in at {location.name}
               </p>
+              <p>(Click/Tap outside to close)</p>
 
               {/* Timer */}
               <div className="checkin-timer">

@@ -54,7 +54,8 @@ export default function MapPage() {
   // --- ADD THESE NEW STATES/REFS/CONSTS ---
     const [anonClientId] = useState(getAnonClientId()); // The persistent anonymous ID (UUID string)
     const [nearbyCounts, setNearbyCounts] = useState({}); // { spotId: count, ... }
-    
+    const [checkInCounts, setCheckInCounts] = useState({}); // Stores live check-in totals
+
     const pingerIntervalRef = useRef(null); 
     const updaterIntervalRef = useRef(null); // <-- FIX: Declared here
     
@@ -196,6 +197,22 @@ export default function MapPage() {
               return acc;
           }, {});
           setNearbyCounts(counts); // Update state to trigger re-render of markers
+      }
+  };
+
+  // Function to display check ins
+  const fetchCheckInCounts = async () => {
+      const { data, error } = await supabase.rpc('get_all_active_checkins');
+      
+      if (error) console.error("Error fetching check-ins:", error);
+
+      if (data) {
+          // Convert array to object: { location_id: count }
+          const counts = data.reduce((acc, item) => {
+              acc[item.location_id] = item.active_count;
+              return acc;
+          }, {});
+          setCheckInCounts(counts);
       }
   };
 
@@ -783,14 +800,19 @@ export default function MapPage() {
   }, [isMapLoaded, geoPermissionStatus, anonClientId]);
 
 
-  // --- 2. Effect to START/STOP the Count Updater (CRASH FIX) ---
+  // --- 2. Effect to START/STOP the Count Updater ---
   useEffect(() => {
       if (isMapLoaded) {
-          // Run the updater function every DISPLAY_UPDATE_MS
-          updaterIntervalRef.current = setInterval(fetchAndDisplayCounts, DISPLAY_UPDATE_MS);
+          // Define a wrapper to call both
+          const updateAll = () => {
+              fetchAndDisplayCounts(); // Nearby (Blue dots)
+              fetchCheckInCounts();    // Check-ins (Database)
+          };
+
+          updaterIntervalRef.current = setInterval(updateAll, DISPLAY_UPDATE_MS);
           
-          // Run once immediately to load initial counts
-          fetchAndDisplayCounts();
+          // Run immediately
+          updateAll();
       }
       
       return () => {
@@ -882,8 +904,8 @@ export default function MapPage() {
 //     });
 // }, [nearbyCounts, allSpotsBusyness]); // This hook runs every time data is updated
 
-// --- 3. Effect to RENDER NEARBY COUNTS AND ACTIVE STATUS (Clean Stack) ---
- useEffect(() => {
+// --- 3. Effect to RENDER NEARBY COUNTS AND ACTIVE STATUS (Combined Stack) ---
+useEffect(() => {
     if (!mapRef.current || spotMarkersRef.current.length === 0) return;
 
     spotMarkersRef.current.forEach(marker => {
@@ -892,7 +914,7 @@ export default function MapPage() {
         const spotId = Number(markerEl.dataset.spotId);
         if (!spotId) return; 
 
-        // 1. VISUAL: Active Check-In Border
+        // 1. VISUAL: Active Check-In Border (Pulse/Glow for current user)
         const innerEl = markerEl.querySelector('.spot-marker-image');
         const isActiveSpot = activeCheckIn?.location_id === spotId;
 
@@ -908,52 +930,39 @@ export default function MapPage() {
 
         // 2. DATA
         const nearbyCount = nearbyCounts[spotId] || 0;
-        const busynessData = allSpotsBusyness?.[spotId];
-        const busynessLevel = busynessData?.avgBusyness || null;
-        const checkInCount = busynessData?.activeCount || 0;
-        
-        // Color for Check-in Stats (Dynamic based on busyness)
-        let statColor = 'gray';
-        try {
-            const colorInfo = getBusynessColor(busynessLevel);
-            statColor = colorInfo.color || 'gray';
-        } catch(e) {}
+        const liveCheckInCount = checkInCounts[spotId] || 0; // From your new Supabase function
 
         // 3. RENDER STACK
         const countEl = markerEl.querySelector('.spot-marker-count');
 
         if (countEl) {
             let htmlContent = '';
+            let bubbleContent = '';
+            let bubbleStyle = '';
 
-            // --- TOP: Check-in Stats (Only if > 0) ---
-            if (checkInCount > 0) {
-                htmlContent += `
-                    <div style="
-                        background-color: ${statColor}; 
-                        color: white; 
-                        padding: 4px 8px; 
-                        border-radius: 12px; 
-                        font-size: 11px; 
-                        font-weight: bold; 
-                        box-shadow: 0 2px 4px rgba(0,0,0,0.3); 
-                        display: flex; align-items: center; justify-content: center; white-space: nowrap;
-                    ">
-                        <span style="font-size: 13px;">${busynessLevel ? Number(busynessLevel).toFixed(1) : '-'}</span>
-                        <span style="opacity: 0.9; margin-left: 4px;">• ${checkInCount} check-in${checkInCount !== 1 ? 's' : ''}</span>
-                    </div>
+            // --- LOGIC: Combine Check-ins and Nearby into ONE bubble ---
+            if (liveCheckInCount > 0) {
+                // Case A: People are checked in -> Show Green Border & Combined Text
+                bubbleStyle = 'border: 2px solid #22c55e; font-weight: 600;';
+                
+                bubbleContent = `
+                    <span style="color: #15803d; font-weight: 800;">${liveCheckInCount} checked in</span>
+                    <span style="margin: 0 5px; color: #ccc;">|</span>
+                    <span>${nearbyCount} nearby</span>
                 `;
+            } else {
+                // Case B: No one checked in -> Standard Grey/White style
+                bubbleContent = `${nearbyCount} user${nearbyCount !== 1 ? 's' : ''} nearby`;
             }
 
-            // --- MIDDLE: Nearby Users (Always shown) ---
-            // Uses the new CSS class for Dark Mode support
+            // Render the single combined bubble
             htmlContent += `
-                <div class="spot-bubble-nearby">
-                    ${nearbyCount} user${nearbyCount !== 1 ? 's' : ''} nearby
+                <div class="spot-bubble-nearby" style="${bubbleStyle}">
+                    ${bubbleContent}
                 </div>
             `;
 
-            // --- BOTTOM: "You are here" (Only if active) ---
-            // Uses the new CSS class
+            // --- BOTTOM: "You are here" (Only if YOU are checked in) ---
             if (isActiveSpot) {
                 htmlContent += `
                     <div class="spot-bubble-active">
@@ -965,7 +974,7 @@ export default function MapPage() {
             countEl.innerHTML = htmlContent;
         }
     });
-  }, [nearbyCounts, allSpotsBusyness, activeCheckIn, isMapLoaded]);
+}, [nearbyCounts, checkInCounts, activeCheckIn, isMapLoaded]);
 
 
   // --- ALL SEARCH FUNCTIONS (CORRECTED) ---
@@ -1128,53 +1137,93 @@ export default function MapPage() {
   const handleCheckIn = async (locationId, rating = null) => {
     if (!anonClientId) return;
 
-    // 1. Check limit
-    if (activeCheckIn && activeCheckIn.location_id !== locationId) {
-        showErrorMessage("You are already checked in elsewhere! Please check out first.");
-        return false; // <--- CHANGE: Return false to signal failure to the modal
+    // 1. CHECK: Does this user already have a row in the table?
+    const { data: existingRows, error: fetchError } = await supabase
+      .from('check_ins')
+      .select('id')
+      .eq('client_id', anonClientId)
+      .limit(1);
+
+    if (fetchError) {
+      console.error("Error checking existence:", fetchError);
+      showErrorMessage("Network error. Please try again.");
+      return false;
     }
 
-    const { data, error } = await supabase
-      .from('check_ins')
-      .insert({
-        location_id: locationId,
-        client_id: anonClientId,
-        created_at: new Date().toISOString()
-      })
-      .select()
-      .single();
+    let data, error;
 
+    // 2. DECIDE: Update existing OR Insert new
+    if (existingRows && existingRows.length > 0) {
+      // REUSE: We found a row! Recycle it.
+      // We update the location_id to the NEW spot, reset created_at to NOW, 
+      // and ensure checked_out_at is NULL (so they count as active).
+      const rowId = existingRows[0].id;
+      
+      const response = await supabase
+        .from('check_ins')
+        .update({
+          location_id: locationId,
+          created_at: new Date().toISOString(), // Reset the clock
+          checked_out_at: null // Make them active again
+        })
+        .eq('id', rowId)
+        .select()
+        .single();
+        
+      data = response.data;
+      error = response.error;
+      
+    } else {
+      // CREATE: This is a brand new user (first time ever check-in)
+      const response = await supabase
+        .from('check_ins')
+        .insert({
+          location_id: locationId,
+          client_id: anonClientId,
+          created_at: new Date().toISOString(),
+          checked_out_at: null
+        })
+        .select()
+        .single();
+
+      data = response.data;
+      error = response.error;
+    }
+
+    // 3. HANDLE RESULT
     if (error) {
       showErrorMessage("Failed to check in.");
-      return false; // <--- CHANGE: Return false on DB error
+      return false; 
     } else {
-      setActiveCheckIn(data); // Set state immediately
-      fetchAndDisplayCounts(); 
+      setActiveCheckIn(data); 
+      fetchAndDisplayCounts(); // Refresh the map bubbles
+      fetchCheckInCounts();    // Refresh the check-in count
       
-      // 2. Auto-hide modal logic
-      setTimeout(() => {
-          setIsModalOpen(false);
-          setToastMessage("Pop-up hidden. You are still checked in!");
-          setTimeout(() => setToastMessage(null), 4000); // Hide toast after 4s
-      }, 10000);
-      return true; // <--- CHANGE: Return true on success
+      // Note: No setTimeout here (per your previous request)
+      
+      return true; 
     }
   };
 
   const handleCheckOut = async (locationId) => {
     if (!anonClientId) return;
+    
+    // Update the user's row to set checked_out_at to NOW.
+    // This removes them from the "Active" count but keeps the row for later recycling.
     const { error } = await supabase
       .from('check_ins')
       .update({ checked_out_at: new Date().toISOString() })
       .eq('client_id', anonClientId)
-      .eq('location_id', locationId)
+      // We don't strictly need .eq('location_id') here since a user 
+      // only has one row, but it's safe to keep or remove.
       .is('checked_out_at', null);
 
     if (error) {
       showErrorMessage("Failed to check out.");
     } else {
-      setActiveCheckIn(null); // Clear state
+      setActiveCheckIn(null); // Clear local state
       fetchAndDisplayCounts();
+      fetchCheckInCounts();
       setIsModalOpen(false); // Close immediately
     }
   };
