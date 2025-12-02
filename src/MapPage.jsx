@@ -61,6 +61,9 @@ export default function MapPage() {
     const COUNT_RADIUS_M = 150; 
     const PING_FREQUENCY_MS = 10000; 
     const DISPLAY_UPDATE_MS = 5000;
+
+    const [activeCheckIn, setActiveCheckIn] = useState(null); // Stores current check-in data
+    const [toastMessage, setToastMessage] = useState(null); // Notifications
     // --- END NEW STATES/REFS/CONSTS ---
 
   const isUserInteractingRef = useRef(false);
@@ -248,6 +251,21 @@ export default function MapPage() {
   };
   // --- END OF ADDED FUNCTIONS ---
 
+
+  // --- CHECK FOR EXISTING ACTIVE CHECK-IN ON LOAD ---
+  useEffect(() => {
+    if (!anonClientId) return;
+    const checkActiveCheckIn = async () => {
+        const { data } = await supabase
+            .from('check_ins')
+            .select('*')
+            .eq('client_id', anonClientId)
+            .is('checked_out_at', null)
+            .maybeSingle();
+        if (data) setActiveCheckIn(data);
+    };
+    checkActiveCheckIn();
+  }, [anonClientId]);
 
 // --- NEW: Switch Map Style when Theme Changes ---
   useEffect(() => {
@@ -827,86 +845,144 @@ export default function MapPage() {
   }, [isMapLoaded]);
 
 
- // --- 3. Effect to RENDER NEARBY COUNTS AND BUSYNESS (ENHANCED) ---
-useEffect(() => {
-    // Wait for the map and markers to be ready
+//  // --- 3. Effect to RENDER NEARBY COUNTS AND BUSYNESS (ENHANCED) ---
+// useEffect(() => {
+//     // Wait for the map and markers to be ready
+//     if (!mapRef.current || spotMarkersRef.current.length === 0) return;
+
+//     // Loop through the markers we saved in our ref
+//     spotMarkersRef.current.forEach(marker => {
+//         // Get the marker's HTML element
+//         const markerEl = marker.getElement();
+//         if (!markerEl) return;
+
+//         // 1. Get the spot ID directly from the dataset attribute we set during creation
+//         const spotId = Number(markerEl.dataset.spotId);
+//         if (!spotId) return; // Skip if the ID wasn't set
+
+//         // 2. Get the count from state (default to 0)
+//         const count = nearbyCounts[spotId] || 0;
+
+//         // 3. Get busyness data for this spot (from check-ins)
+//         const busynessData = allSpotsBusyness?.[spotId];
+//         const busynessLevel = busynessData?.avgBusyness || null;
+//         const checkInCount = busynessData?.activeCount || 0;
+
+//         // 4. Get color based on busyness level
+//         const colorInfo = getBusynessColor(busynessLevel);
+
+//         // 5. Find the count display element *inside* this specific marker
+//         const countEl = markerEl.querySelector('.spot-marker-count');
+
+//         if (countEl) {
+//             // SCENARIO A: There are explicit check-ins (Friend's Logic)
+//             if (checkInCount > 0) {
+//                 countEl.innerHTML = `
+//                     <div style="
+//                         background-color: ${colorInfo.color};
+//                         color: white;
+//                         padding: 4px 8px;
+//                         border-radius: 12px;
+//                         font-size: 11px;
+//                         font-weight: bold;
+//                         box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+//                         display: flex;
+//                         align-items: center;
+//                         gap: 4px;
+//                         width: 100%;
+//                         height: 100%;
+//                         justify-content: center;
+//                     ">
+//                         <span style="font-size: 13px;">${busynessLevel ? busynessLevel.toFixed(1) : '-'}</span>
+//                         <span style="opacity: 0.9;">• ${checkInCount} check-in${checkInCount !== 1 ? 's' : ''}</span>
+//                     </div>
+//                 `;
+//                 // Ensure the parent container doesn't conflict with the inner HTML styles
+//                 countEl.style.padding = '0';
+//                 countEl.style.border = 'none';
+//                 countEl.style.background = 'none';
+//             } 
+//             // SCENARIO B: No check-ins, just nearby users (Your Logic + Dark Mode Support)
+//             else {
+//                 // 1. Set the text
+//                 countEl.innerText = `${count} user${count !== 1 ? 's' : ''} nearby`;
+                
+//                 // 2. CRITICAL: Clear all inline styles. 
+//                 // This allows 'src/index.css' to take over.
+//                 // In Light Mode -> CSS makes it White.
+//                 // In Dark Mode -> CSS makes it Dark/Transparent.
+//                 countEl.style.backgroundColor = '';
+//                 countEl.style.color = '';
+//                 countEl.style.padding = '';
+//                 countEl.style.border = '';
+//                 countEl.style.background = ''; // Clear shorthand
+//                 countEl.style.width = '';
+//                 countEl.style.height = '';
+//             }
+
+//             // Always show the bubble
+//             countEl.style.display = 'flex';
+//         }
+//     });
+// }, [nearbyCounts, allSpotsBusyness]); // This hook runs every time data is updated
+
+// --- 3. Effect to RENDER NEARBY COUNTS AND ACTIVE STATUS ---
+ useEffect(() => {
     if (!mapRef.current || spotMarkersRef.current.length === 0) return;
 
-    // Loop through the markers we saved in our ref
     spotMarkersRef.current.forEach(marker => {
-        // Get the marker's HTML element
         const markerEl = marker.getElement();
         if (!markerEl) return;
-
-        // 1. Get the spot ID directly from the dataset attribute we set during creation
         const spotId = Number(markerEl.dataset.spotId);
-        if (!spotId) return; // Skip if the ID wasn't set
+        if (!spotId) return; 
 
-        // 2. Get the count from state (default to 0)
+        // --- NEW: Visual Logic for Active Check-In ---
+        const innerEl = markerEl.querySelector('.spot-marker-image');
+        const isActiveSpot = activeCheckIn?.location_id === spotId;
+
+        // Apply "Checked In" visual style (Green Border + Glow)
+        if (isActiveSpot) {
+            innerEl.style.border = "3px solid #22c55e"; 
+            innerEl.style.boxShadow = "0 0 15px rgba(34, 197, 94, 0.6)";
+        } else {
+            innerEl.style.border = ""; 
+            innerEl.style.boxShadow = ""; 
+        }
+
         const count = nearbyCounts[spotId] || 0;
-
-        // 3. Get busyness data for this spot (from check-ins)
         const busynessData = allSpotsBusyness?.[spotId];
         const busynessLevel = busynessData?.avgBusyness || null;
         const checkInCount = busynessData?.activeCount || 0;
-
-        // 4. Get color based on busyness level
         const colorInfo = getBusynessColor(busynessLevel);
-
-        // 5. Find the count display element *inside* this specific marker
         const countEl = markerEl.querySelector('.spot-marker-count');
 
         if (countEl) {
-            // SCENARIO A: There are explicit check-ins (Friend's Logic)
-            if (checkInCount > 0) {
-                countEl.innerHTML = `
-                    <div style="
-                        background-color: ${colorInfo.color};
-                        color: white;
-                        padding: 4px 8px;
-                        border-radius: 12px;
-                        font-size: 11px;
-                        font-weight: bold;
-                        box-shadow: 0 2px 4px rgba(0,0,0,0.3);
-                        display: flex;
-                        align-items: center;
-                        gap: 4px;
-                        width: 100%;
-                        height: 100%;
-                        justify-content: center;
-                    ">
+            let contentHtml = '';
+            
+            if (isActiveSpot) {
+                 contentHtml = `
+                    <div style="background-color: #22c55e; color: white; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 4px; width: 100%; height: 100%; justify-content: center;">
+                        <span>✓ You are here</span>
+                    </div>`;
+            } else if (checkInCount > 0) {
+                contentHtml = `
+                    <div style="background-color: ${colorInfo.color}; color: white; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 4px; width: 100%; height: 100%; justify-content: center;">
                         <span style="font-size: 13px;">${busynessLevel ? busynessLevel.toFixed(1) : '-'}</span>
                         <span style="opacity: 0.9;">• ${checkInCount} check-in${checkInCount !== 1 ? 's' : ''}</span>
-                    </div>
-                `;
-                // Ensure the parent container doesn't conflict with the inner HTML styles
-                countEl.style.padding = '0';
-                countEl.style.border = 'none';
-                countEl.style.background = 'none';
-            } 
-            // SCENARIO B: No check-ins, just nearby users (Your Logic + Dark Mode Support)
-            else {
-                // 1. Set the text
+                    </div>`;
+            } else {
                 countEl.innerText = `${count} user${count !== 1 ? 's' : ''} nearby`;
-                
-                // 2. CRITICAL: Clear all inline styles. 
-                // This allows 'src/index.css' to take over.
-                // In Light Mode -> CSS makes it White.
-                // In Dark Mode -> CSS makes it Dark/Transparent.
-                countEl.style.backgroundColor = '';
-                countEl.style.color = '';
-                countEl.style.padding = '';
-                countEl.style.border = '';
-                countEl.style.background = ''; // Clear shorthand
-                countEl.style.width = '';
-                countEl.style.height = '';
+                countEl.style.backgroundColor = ''; countEl.style.color = ''; countEl.style.padding = ''; countEl.style.border = ''; countEl.style.background = ''; countEl.style.width = ''; countEl.style.height = '';
             }
 
-            // Always show the bubble
+            if (contentHtml) {
+                countEl.innerHTML = contentHtml;
+                countEl.style.padding = '0'; countEl.style.border = 'none'; countEl.style.background = 'none';
+            }
             countEl.style.display = 'flex';
         }
     });
-}, [nearbyCounts, allSpotsBusyness]); // This hook runs every time data is updated
+  }, [nearbyCounts, allSpotsBusyness, activeCheckIn]);
 
 
 
@@ -1068,56 +1144,54 @@ useEffect(() => {
 
   // --- Check-in Modal Functions ---
   const handleCheckIn = async (locationId, rating = null) => {
-    // 1. Check if client ID exists
-    if (!anonClientId) {
-      showErrorMessage("Error: No Client ID found.");
-      return;
+    if (!anonClientId) return;
+
+    // 1. Check limit
+    if (activeCheckIn && activeCheckIn.location_id !== locationId) {
+        showErrorMessage("You are already checked in elsewhere! Please check out first.");
+        return;
     }
 
-    console.log(`Checking in to ${locationId}...`);
-
-    // 2. Insert into Supabase 'check_ins' table
-    // We assume your table has: location_id, client_id, and optionally rating
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('check_ins')
       .insert({
         location_id: locationId,
         client_id: anonClientId,
-        // If your database supports rating, uncomment the next line:
-        // rating: rating, 
         created_at: new Date().toISOString()
-      });
+      })
+      .select()
+      .single();
 
     if (error) {
-      console.error("Supabase Check-in Error:", error);
-      showErrorMessage("Failed to check in. Please try again.");
+      showErrorMessage("Failed to check in.");
     } else {
-      // 3. Success! Refresh the map counts immediately
+      setActiveCheckIn(data); // Set state immediately
       fetchAndDisplayCounts(); 
-      console.log("Check-in saved!");
+      
+      // 2. Auto-hide modal logic
+      setTimeout(() => {
+          setIsModalOpen(false);
+          setToastMessage("Pop-up hidden. You are still checked in!");
+          setTimeout(() => setToastMessage(null), 4000); // Hide toast after 4s
+      }, 10000);
     }
   };
 
   const handleCheckOut = async (locationId) => {
     if (!anonClientId) return;
-
-    console.log(`Checking out of ${locationId}...`);
-
-    // 1. Update the row where client_id matches and checkout_time is NULL
     const { error } = await supabase
       .from('check_ins')
       .update({ checked_out_at: new Date().toISOString() })
       .eq('client_id', anonClientId)
       .eq('location_id', locationId)
-      .is('checked_out_at', null); // Only close currently open check-ins
+      .is('checked_out_at', null);
 
     if (error) {
-      console.error("Supabase Check-out Error:", error);
       showErrorMessage("Failed to check out.");
     } else {
-      // 2. Success! Refresh the map counts
+      setActiveCheckIn(null); // Clear state
       fetchAndDisplayCounts();
-      console.log("Check-out saved!");
+      setIsModalOpen(false); // Close immediately
     }
   };
 
@@ -1190,6 +1264,7 @@ useEffect(() => {
       <CheckInModal
         isOpen={isModalOpen}
         location={selectedLocation}
+        currentCheckIn={activeCheckIn && activeCheckIn.location_id === selectedLocation?.id ? activeCheckIn : null}
         onCheckIn={handleCheckIn}
         onCheckOut={handleCheckOut}
         onClose={handleModalClose}

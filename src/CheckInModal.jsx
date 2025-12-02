@@ -11,8 +11,7 @@ import { useState, useEffect, useRef } from 'react';
  * @param {Function} props.onCheckOut - Callback when user checks out (receives locationId)
  * @param {Function} props.onClose - Callback to close the modal
  */
-const CheckInModal = ({ isOpen, location, onCheckIn, onCheckOut, onClose }) => {
-  const [checkInState, setCheckInState] = useState('idle'); // idle, checking-in, checked-in, error
+const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut, onClose }) => {  const [checkInState, setCheckInState] = useState('idle'); // idle, checking-in, checked-in, error
   const [checkInTime, setCheckInTime] = useState(null);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [errorMessage, setErrorMessage] = useState('');
@@ -164,18 +163,43 @@ const CheckInModal = ({ isOpen, location, onCheckIn, onCheckOut, onClose }) => {
     setTouchOffset(0);
   };
 
-  // Reset state when modal closes
+  // // Reset state when modal closes
+  // useEffect(() => {
+  //   if (!isOpen) {
+  //     // Delay reset to allow closing animation
+  //     setTimeout(() => {
+  //       setCheckInState('idle');
+  //       setCheckInTime(null);
+  //       setElapsedTime(0);
+  //       setErrorMessage('');
+  //     }, 300);
+  //   }
+  // }, [isOpen]);
+
+  // Initialize state based on currentCheckIn prop whenever modal opens
   useEffect(() => {
-    if (!isOpen) {
-      // Delay reset to allow closing animation
-      setTimeout(() => {
+    if (isOpen) {
+      if (currentCheckIn) {
+        // If we have an active check-in from Supabase, restore state
+        setCheckInState('checked-in');
+        setCheckInTime(new Date(currentCheckIn.created_at).getTime());
+      } else {
+        // Otherwise reset to clean slate
         setCheckInState('idle');
         setCheckInTime(null);
         setElapsedTime(0);
-        setErrorMessage('');
+      }
+      setErrorMessage('');
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+      // Delay reset slightly for animation
+      setTimeout(() => {
+         setCheckInState('idle');
+         setCheckInTime(null);
       }, 300);
     }
-  }, [isOpen]);
+  }, [isOpen, currentCheckIn]);
 
   // Prevent body scroll when modal is open
   useEffect(() => {
