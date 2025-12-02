@@ -345,21 +345,22 @@ export default function MapPage() {
       try { map.resize(); } catch (e) {}
       setIsMapLoaded(true);
       
-      // --- NEW: Check Geolocation permission status ---
-      if (navigator.permissions) {
-        navigator.permissions.query({ name: 'geolocation' }).then((permissionStatus) => {
-          setGeoPermissionStatus(permissionStatus.state); // 'granted', 'denied', or 'prompt'
-          permissionStatus.onchange = () => {
-            setGeoPermissionStatus(permissionStatus.state); // Listen for future changes
-          };
-        });
-      } else if (navigator.geolocation) {
-         // Fallback for older browsers
-      	 setGeoPermissionStatus('prompt'); // Assume 'prompt'
-      } else {
-      	 setGeoPermissionStatus('unsupported'); // No geolocation available
-      }
-      // --- END NEW ---
+      // // --- NEW: Check Geolocation permission status ---
+      // if (navigator.permissions) {
+      //   navigator.permissions.query({ name: 'geolocation' }).then((permissionStatus) => {
+      //     setGeoPermissionStatus(permissionStatus.state); // 'granted', 'denied', or 'prompt'
+      //     permissionStatus.onchange = () => {
+      //       setGeoPermissionStatus(permissionStatus.state); // Listen for future changes
+      //     };
+      //   });
+      // } else if (navigator.geolocation) {
+      //    // Fallback for older browsers
+      // 	 setGeoPermissionStatus('prompt'); // Assume 'prompt'
+      // } else {
+      // 	 setGeoPermissionStatus('unsupported'); // No geolocation available
+      // }
+      // // --- END NEW ---
+      setGeoPermissionStatus('prompt');
 
       // (The 'if (navigator.geolocation)' block that was here has been moved)
 
@@ -558,6 +559,7 @@ export default function MapPage() {
       watchIdRef.current = navigator.geolocation.watchPosition(
         // 1. Make the callback async
         async (position) => {
+          setGeoPermissionStatus('granted');
           const { longitude, latitude } = position.coords; 
           const map = mapRef.current; if (!map) return; 
           const userCoords = [longitude, latitude];
@@ -670,19 +672,26 @@ export default function MapPage() {
     };
 
     // --- Geolocation permission logic (unchanged) ---
-    if (geoPermissionStatus === 'granted') {
-      startWatching();
-    } else if (geoPermissionStatus === 'prompt') {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          startWatching();
-        },
-        (error) => {
-          console.warn(`Initial geolocation error: ${error.message}`);
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-      );
+    if (geoPermissionStatus === 'prompt' || geoPermissionStatus === 'granted') {
+         startWatching();
     }
+    // We also run it once on mount if browser supports it
+    else if (navigator.geolocation && !geoPermissionStatus) {
+         startWatching();
+    }
+    // if (geoPermissionStatus === 'granted') {
+    //   startWatching();
+    // } else if (geoPermissionStatus === 'prompt') {
+    //   navigator.geolocation.getCurrentPosition(
+    //     (position) => {
+    //       startWatching();
+    //     },
+    //     (error) => {
+    //       console.warn(`Initial geolocation error: ${error.message}`);
+    //     },
+    //     { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    //   );
+    // }
   }, [geoPermissionStatus, location.state?.id]);
 
   // --- NEW EFFECT TO HANDLE SPOT NAVIGATION (WITH OPENROUTESERVICE) ---
@@ -813,6 +822,7 @@ export default function MapPage() {
 
   // --- 1. Effect to START/STOP the Location Pinger ---
   useEffect(() => {
+      // Logic: Once map is loaded AND we have confirmed permission (from Fix 2), start the interval.
       if (isMapLoaded && geoPermissionStatus === 'granted' && anonClientId) { 
           startPinger();
       } else {
