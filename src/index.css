@@ -1,6 +1,56 @@
 /* src/index.css */
 :root {
   --nav-bar-height: 70px; /* Define the height here */
+  --header-height: 60px; /* NEW: Define header height */
+
+  /* Light mode colors */
+  --bg-primary: #ffffff;
+  --bg-secondary: #f9f9f9;
+  --text-primary: #333333;
+  --text-secondary: #666666;
+  --border-color: #e0e0e0;
+  --button-bg: #007bff;
+  --button-bg-hover: #0056b3;
+}
+
+/* Dark mode */
+html.dark-mode {
+  --bg-primary: #1a1a1a;
+  --bg-secondary: #2d2d2d;
+  --text-primary: #f0f0f0;
+  --text-secondary: #b0b0b0;
+  --border-color: #444444;
+  --button-bg: #0056b3;
+  --button-bg-hover: #007bff;
+}
+
+/* Ensure text is always visible in dark mode */
+html.dark-mode {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+html.dark-mode * {
+  color: var(--text-primary);
+}
+
+/* Override specific text colors for dark mode */
+html.dark-mode input,
+html.dark-mode textarea,
+html.dark-mode select {
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+html.dark-mode input::placeholder,
+html.dark-mode textarea::placeholder {
+  color: var(--text-secondary);
+}
+
+/* Preserve white text on buttons */
+html.dark-mode button:has(+ span) {
+  color: white;
 }
 
 /* --- Global Resets & Base Styles --- */
@@ -12,6 +62,9 @@ html, body {
   overflow-x: hidden; /* Prevent horizontal scroll */
   box-sizing: border-box;
   font-family: Arial, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 *, *:before, *:after {
@@ -76,33 +129,80 @@ html, body {
   transition: transform 0.1s ease-in-out;
 }
 
-/* --- Count Bubble Position (Floats above image) --- */
+/* --- Count Bubble Wrapper (Invisible Stack Container) --- */
 .spot-marker-count {
   position: absolute;
-  top: -12px; /* Moves it UP above the marker */
-  /* Left positioning is based on centering: 50% minus 50% of its own width */
-  left: 50%; 
-  transform: translateX(-50%); /* Centers the bubble horizontally */
+  bottom: 60px; /* Moved up to sit nicely above the pin */
+  left: 50%;
+  transform: translateX(-50%);
   
-  background-color: rgba(255, 255, 255, 0.9); /* White background with slight transparency */
-  color: #333; /* Dark text color */
-  font-size: 11px;
-  font-weight: 600; /* Bold text */
-  border-radius: 12px; /* Pill shape */
-  border: 1px solid #ccc; /* Light border */
-  height: 20px;
-  padding: 0 8px; /* Padding around the text */
-  white-space: nowrap; /* Prevents text from wrapping */
-  box-shadow: 0 1px 3px rgba(0,0,0,0.15); /* Adds a subtle shadow */
-  
-  /* Ensures it floats above other elements and centers text */
+  /* Flex Column to stack items vertically */
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
-  z-index: 10; 
+  gap: 3px; /* Space between the stacked bubbles */
+  
+  /* CRITICAL: Reset specific styles so it's not a "rectangle" anymore */
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  height: auto !important;
+  width: max-content !important; /* Grow to fit text */
+  padding: 0 !important;
+  
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* Clear the dark mode override for the wrapper itself */
+html.dark-mode .spot-marker-count {
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 /* --- CRITICAL FIX: HIDE DEFAULT MAPLIBRE CONTAINER --- */
+
+/* --- New Bubble Styles --- */
+
+/* 1. Nearby Count Bubble (White in Light, Dark in Dark) */
+.spot-bubble-nearby {
+  background-color: white;
+  color: #333;
+  border: 1px solid #ddd;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: bold;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+html.dark-mode .spot-bubble-nearby {
+  background-color: #2d2d2d !important;
+  color: #f0f0f0 !important;
+  border-color: #555 !important;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.5) !important;
+}
+
+/* 2. Active Bubble (Always Green) */
+.spot-bubble-active {
+  background-color: #22c55e;
+  color: white;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: bold;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  /* No dark mode override needed, green is always green */
+}
 
 /* Target the container wrapper (which creates the ugly space/gap) */
 .maplibregl-popup {
@@ -123,7 +223,7 @@ html, body {
   top: 20px; /* Increased top offset slightly */
   left: 12px;
   z-index: 1500;
-  background: rgba(255,255,255,0.95);
+  background: var(--bg-secondary);
   padding: 10px;
   border-radius: 8px;
   width: 90%;
@@ -131,6 +231,7 @@ html, body {
   box-shadow: 0 4px 12px rgba(0,0,0,0.12);
   font-family: Arial, sans-serif;
   box-sizing: border-box;
+  color: var(--text-primary);
 }
 
 .search-form {
@@ -141,9 +242,11 @@ html, body {
   flex: 1;
   padding: 8px 30px 8px 10px;
   border-radius: 6px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--border-color);
   font-size: 14px;
   min-width: 0;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
 }
 .search-button {
   padding: 8px 10px;
@@ -165,7 +268,7 @@ html, body {
   overflow-x: hidden;
 }
 .no-results {
-  color: #333;
+  color: var(--text-primary);
   font-size: 14px;
 }
 .results-list {
@@ -174,9 +277,9 @@ html, body {
   margin: 0;
 }
 .search-result-item {
-  background: #f8f9fb;
-  color: #000;
-  border: 1px solid #ddd;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
   border-radius: 6px;
   padding: 8px 6px;
   margin-bottom: 6px;
@@ -187,18 +290,18 @@ html, body {
   word-break: break-word;
 }
 .search-result-item:hover {
-  background: #e9ecef;
+  background: var(--bg-primary);
 }
 .result-title {
   font-weight: 700;
-  color: #000;
+  color: var(--text-primary);
   overflow-wrap: break-word;
   word-wrap: break-word;
   word-break: break-word;
 }
 .result-sub {
   font-size: 12px;
-  color: #222;
+  color: var(--text-secondary);
   overflow-wrap: break-word;
   word-wrap: break-word;
   word-break: break-word;
@@ -206,7 +309,7 @@ html, body {
 .results-note {
   margin-top: 8px;
   font-size: 12px;
-  color: #666;
+  color: var(--text-secondary);
 }
 
 /* --- Error Message Toast --- */
@@ -266,12 +369,22 @@ html, body {
 body:has(div[style*="background-color: rgb(0, 0, 0)"]) .recenter-button {
   bottom: 80px; /* Keep original spacing or adjust based on DirectionsBar */
 }
+/* --- DARK MODE OVERRIDE for Recenter Button --- */
+html.dark-mode .recenter-button {
+  background-color: #2d2d2d; /* Dark grey background */
+  color: #f0f0f0;            /* White text */
+  border-color: #444;        /* Dark border */
+}
 
+html.dark-mode .recenter-button:hover {
+  background-color: #3d3d3d; /* Slightly lighter grey on hover */
+}
 /* --- Bottom Nav Responsive Text --- */
 
 /* 1. Mobile First (Default): Hide the text */
 .nav-text {
   display: none;
+  color: var(--text-primary);
 }
 
 /* --- New styles for search clear button --- */
@@ -353,6 +466,52 @@ body:has(div[style*="background-color: rgb(0, 0, 0)"]) .recenter-button {
     margin-bottom: 5px; /* Spacing for the close button */
 }
 
+/* --- DARK MODE OVERRIDE for Custom Spot Popup --- */
+
+/* 1. The Bubble Container */
+html.dark-mode .custom-spot-popup {
+  background-color: #2d2d2d !important; /* Dark background */
+  border: 1px solid #444 !important;
+}
+
+/* 2. The Tail/Arrow */
+html.dark-mode .custom-spot-popup::after {
+  background-color: #2d2d2d !important; /* Match bubble background */
+  box-shadow: 1px 1px 3px rgba(0,0,0,0.5) !important; /* Darker shadow */
+}
+
+/* 3. The Text Content (CRITICAL FIX) */
+/* This targets everything inside the popup to override the inline 'color: #333' */
+html.dark-mode .custom-spot-popup * {
+  color: #d0d0d0 !important; /* Light grey text */
+}
+
+/* 4. The Title (Make it stand out) */
+html.dark-mode .custom-spot-popup strong {
+  color: #ffffff !important; /* Pure white title */
+}
+
+/* 5. The Close Button */
+html.dark-mode .custom-popup-close-button {
+  color: #aaa !important;
+}
+html.dark-mode .custom-popup-close-button:hover {
+  color: #fff !important;
+}
+
+/* --- Custom Paw Click Marker (UPDATED) --- */
+.custom-click-marker {
+  width: 40px;
+  height: 40px;
+  background-image: url('https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png');
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  cursor: pointer;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.3));
+  transform: translateY(-50%); 
+}
+
 .custom-popup-close-button {
     position: absolute;
     top: 5px;
@@ -379,28 +538,38 @@ body:has(div[style*="background-color: rgb(0, 0, 0)"]) .recenter-button {
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-4px); 
+    transform: translateY(-4px);
   }
 }
 
 /* REPLACE your old ".animated-user-marker svg" style with this.
-  This class styles the visible marker icon. 
+  This class styles the visible marker icon.
 */
 .custom-user-marker {
   /* Set the size to match the original SVG pin's dimensions.
     This will fix the "tiny" problem.
   */
-  width: 54px;  
-  height: 82px; 
-  
+  width: 54px;
+  height: 82px;
+
   /* The rest is the same */
   background-image: url('https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/location_marker.png');
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;
-  
+
   /* Animation is unchanged */
   animation: live-ping-bob 1.5s ease-in-out infinite;
+}
+
+html.dark-mode .custom-user-marker {
+  /* brightness(0) forces the image to become a solid black silhouette */
+  filter: brightness(0) !important; 
+  
+  /* Optional: Since the map is also dark, you might want a tiny white 
+     border/shadow so the black pin is visible against the black map. 
+     Uncomment the line below if you can't see the pin: */
+  filter: brightness(0) drop-shadow(0 0 1px rgba(255,255,255,0.7)) !important;
 }
 
 /* 1. This defines the "pulse" (expand and contract) animation. */
@@ -421,4 +590,422 @@ body:has(div[style*="background-color: rgb(0, 0, 0)"]) .recenter-button {
 */
 .pulse-animation {
   animation: spot-click-pulse 0.25s ease-out 1; /* Slightly longer, smoother */
+}
+
+/* --- Check-In Modal Styles --- */
+/* Mobile-first bottom sheet modal for study space check-ins */
+
+/* Backdrop with blur effect */
+.checkin-modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 9998;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+
+.checkin-modal-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Modal container - slides up from bottom */
+.checkin-modal {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background-color: #ffffff;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+  z-index: 9999;
+  transform: translateY(100%);
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  max-width: 428px;
+  margin: 0 auto;
+  max-height: 85vh;
+  overflow: hidden;
+}
+
+.checkin-modal.open {
+  transform: translateY(0);
+}
+
+/* Drag handle indicator */
+.checkin-modal-handle {
+  width: 40px;
+  height: 4px;
+  background-color: #d1d5db;
+  border-radius: 2px;
+  margin: 12px auto 8px;
+  flex-shrink: 0;
+}
+
+/* Modal content container */
+.checkin-modal-content {
+  padding: 16px 24px 32px;
+  overflow-y: auto;
+  max-height: calc(85vh - 24px);
+}
+
+/* Location header section */
+.checkin-modal-header {
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.checkin-modal-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0 0 12px 0;
+  line-height: 1.3;
+}
+
+/* Busyness indicator */
+.checkin-busyness-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background-color: #f3f4f6;
+  border-radius: 16px;
+  font-size: 0.875rem;
+  color: #4b5563;
+}
+
+.checkin-busyness-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  animation: pulse-dot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.checkin-busyness-label {
+  font-weight: 600;
+}
+
+/* Primary check-in/check-out button */
+.checkin-button {
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 24px;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.checkin-button:active {
+  transform: scale(0.98);
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+}
+
+.checkin-button:hover {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+}
+
+
+/* --- DARK MODE OVERRIDE for Check-In Modal --- */
+
+/* 1. Modal Container */
+html.dark-mode .checkin-modal {
+  background-color: #1f2937 !important; /* Dark Grey */
+  border-top: 1px solid #374151;       /* Subtle top border */
+  box-shadow: 0 -4px 25px rgba(0, 0, 0, 0.5); /* Stronger shadow */
+}
+
+/* 2. Typography (Headings & Messages) */
+html.dark-mode .checkin-modal-title {
+  color: #f3f4f6 !important; /* White title */
+}
+
+html.dark-mode .checkin-success-message {
+  color: #e5e7eb !important; /* Light grey success text */
+}
+
+html.dark-mode .checkin-loading-text {
+  color: #9ca3af !important; /* Muted grey loading text */
+}
+
+/* 3. Drag Handle */
+html.dark-mode .checkin-modal-handle {
+  background-color: #4b5563 !important; /* Darker handle */
+}
+
+/* 4. Secondary Backgrounds (Busyness Pill & Timer) */
+/* These currently use #f3f4f6 (very light gray), we need them dark */
+html.dark-mode .checkin-busyness-indicator,
+html.dark-mode .checkin-timer {
+  background-color: #374151 !important; /* Dark grey container */
+  color: #e5e7eb !important;             /* Light text */
+}
+
+html.dark-mode .checkin-busyness-label {
+  color: #e5e7eb !important;
+}
+
+html.dark-mode .checkin-timer-text,
+html.dark-mode .checkin-timer-icon {
+  color: #e5e7eb !important;
+}
+
+/* 5. Loading Spinner */
+html.dark-mode .checkin-spinner {
+  /* Change the faint grey track to a dark grey track */
+  border-color: #374151 !important;
+  /* Keep the blue spinner top color */
+  border-top-color: #3b82f6 !important; 
+}
+
+/* 6. Success Checkmark */
+html.dark-mode .checkin-checkmark {
+  stroke: #34d399 !important; /* Brighter green for dark mode contrast */
+}
+html.dark-mode .checkin-checkmark-circle, 
+html.dark-mode .checkin-checkmark-check {
+  stroke: #34d399 !important;
+}
+
+
+/* Check-out button variant */
+.checkout-button {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
+.checkout-button:hover {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  box-shadow: 0 6px 16px rgba(239, 68, 68, 0.4);
+}
+
+/* Retry button variant */
+.retry-button {
+  background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+  box-shadow: 0 4px 12px rgba(107, 114, 128, 0.3);
+}
+
+.retry-button:hover {
+  background: linear-gradient(135deg, #4b5563 0%, #374151 100%);
+  box-shadow: 0 6px 16px rgba(107, 114, 128, 0.4);
+}
+
+/* Loading state */
+.checkin-loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 32px 0;
+}
+
+.checkin-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid #e5e7eb;
+  border-top-color: #3b82f6;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.checkin-loading-text {
+  font-size: 1rem;
+  color: #6b7280;
+  margin: 0;
+  font-weight: 500;
+}
+
+/* Success state */
+.checkin-success-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.checkin-success-icon {
+  width: 80px;
+  height: 80px;
+}
+
+.checkin-checkmark {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: block;
+  stroke-width: 3;
+  stroke: #10b981;
+  stroke-miterlimit: 10;
+}
+
+.checkin-checkmark-circle {
+  stroke-dasharray: 166;
+  stroke-dashoffset: 166;
+  stroke: #10b981;
+  stroke-width: 3;
+  animation: stroke-circle 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+}
+
+.checkin-checkmark-check {
+  transform-origin: 50% 50%;
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  stroke: #10b981;
+  stroke-width: 3;
+  animation: stroke-check 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.4s forwards;
+}
+
+@keyframes stroke-circle {
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes stroke-check {
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.checkin-success-message {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #1f2937;
+  text-align: center;
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Timer display */
+.checkin-timer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  background-color: #f3f4f6;
+  border-radius: 12px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #374151;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+}
+
+.checkin-timer-icon {
+  width: 24px;
+  height: 24px;
+  color: #6b7280;
+}
+
+.checkin-timer-text {
+  min-width: 60px;
+  text-align: center;
+}
+
+/* Error state */
+.checkin-error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 0;
+}
+
+.checkin-error-icon {
+  width: 64px;
+  height: 64px;
+  color: #ef4444;
+}
+
+.checkin-error-message {
+  font-size: 1rem;
+  color: #ef4444;
+  text-align: center;
+  margin: 0;
+  line-height: 1.5;
+  max-width: 280px;
+}
+
+/* Tablet and larger screens */
+/* --- Tablet and Desktop Screens (Centered Modal) --- */
+@media (min-width: 768px) {
+  .checkin-modal {
+    /* 1. Center Positioning */
+    top: 50%;
+    left: 50%;
+    bottom: auto; /* Remove the bottom anchor */
+    right: auto;
+    
+    /* 2. Style Adjustments */
+    border-radius: 24px; /* Round all corners */
+    max-width: 400px;
+    
+    /* 3. Animation Start State (Closed) */
+    /* Start slightly lower (-40%) and invisible */
+    transform: translate(-50%, -40%) scale(0.95); 
+    opacity: 0;
+    
+    /* Update transition to handle opacity smoothly */
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+  }
+
+  .checkin-modal.open {
+    /* 4. Animation End State (Open) */
+    /* Move to dead center (-50%, -50%) and become visible */
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+
+  .checkin-modal-backdrop.open {
+    background-color: rgba(0, 0, 0, 0.6); /* Slightly darker backdrop on PC */
+  }
+
+  /* 5. Hide the "Drag Handle" on PC (It looks weird in the center) */
+  .checkin-modal-handle {
+    display: none;
+  }
+}
+/* Prevent text selection on interactive elements */
+.checkin-button,
+.checkin-modal-handle {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+/* Smooth scrolling for modal content */
+.checkin-modal-content {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
