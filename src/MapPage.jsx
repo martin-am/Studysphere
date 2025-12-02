@@ -704,7 +704,6 @@ export default function MapPage() {
         .finally(() => {
           if (popupRef.current) popupRef.current.remove();
           if (clickMarkerRef.current) clickMarkerRef.current.remove();
-  	       clickMarkerRef.current = new maplibregl.Marker({ color: "red" }).setLngLat(coords).addTo(map);
   	       popupRef.current = createPopup(spotLng, spotLat, name, address);
           popupRef.current.addTo(map);
         });
@@ -1019,7 +1018,7 @@ useEffect(() => {
   };
   // --- END SEARCH FUNCTIONS ---
 
-  // --- Recenter Function (This is the "cancel spot" version) ---
+  // --- Recenter Function (Fixed to reset rotation) ---
   const handleRecenter = () => {
     const map = mapRef.current;
     const userMarker = userLocationMarkerRef.current;
@@ -1051,8 +1050,16 @@ useEffect(() => {
       // --- END ADD ---
 
       const userCoords = userMarker.getLngLat();
-      // Recenter Button Zoom
-      map.flyTo({ center: [userCoords.lng, userCoords.lat], zoom: 16 });
+      
+      // --- UPDATED FLYTO LINE ---
+      map.flyTo({ 
+          center: [userCoords.lng, userCoords.lat], 
+          zoom: 16,
+          bearing: 0, // Resets rotation (North is up)
+          pitch: 0    // Resets tilt (Top-down view)
+      });
+      // --------------------------
+
       setShowRecenterButton(false);
       isUserInteractingRef.current = false;
       setIsAutoPanEnabled(true); // Re-enables auto-pan
