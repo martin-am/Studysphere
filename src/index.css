@@ -204,6 +204,32 @@ html.dark-mode .spot-bubble-nearby {
   /* No dark mode override needed, green is always green */
 }
 
+/* 3. Check-In Count Bubble (Top of stack) */
+.spot-bubble-checkin-count {
+  background-color: white;
+  color: #333;
+  /* Green border to distinguish it as 'Check-in' related */
+  border: 1px solid #22c55e; 
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: bold;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  margin-bottom: 2px; /* Tiny gap between this and the nearby bubble */
+}
+
+/* Dark Mode Support for the new bubble */
+html.dark-mode .spot-bubble-checkin-count {
+  background-color: #2d2d2d !important;
+  color: #f0f0f0 !important;
+  border-color: #22c55e !important;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.5) !important;
+}
+
 /* Target the container wrapper (which creates the ugly space/gap) */
 .maplibregl-popup {
     /* Ensure no visual styles leak from the default container */
