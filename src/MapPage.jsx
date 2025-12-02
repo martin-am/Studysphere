@@ -299,7 +299,7 @@ export default function MapPage() {
       maxZoom: 20,
     });
     mapRef.current = map;
-    map.addControl(new maplibregl.NavigationControl(), "top-right");
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false, showZoom: true }), "top-right");
     map.dragRotate.disable();
     // try { map.touchZoomRotate.disableRotation(); } catch(e) {} //11/7: enabling rotation by commenting this line out
 
