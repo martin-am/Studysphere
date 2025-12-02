@@ -361,120 +361,79 @@ export default function MapPage() {
     
     map.on("load", async () => {
       try { map.resize(); } catch (e) {}
-      setIsMapLoaded(true);
-      
-      // // --- NEW: Check Geolocation permission status ---
-      // if (navigator.permissions) {
-      //   navigator.permissions.query({ name: 'geolocation' }).then((permissionStatus) => {
-      //     setGeoPermissionStatus(permissionStatus.state); // 'granted', 'denied', or 'prompt'
-      //     permissionStatus.onchange = () => {
-      //       setGeoPermissionStatus(permissionStatus.state); // Listen for future changes
-      //     };
-      //   });
-      // } else if (navigator.geolocation) {
-      //    // Fallback for older browsers
-      // 	 setGeoPermissionStatus('prompt'); // Assume 'prompt'
-      // } else {
-      // 	 setGeoPermissionStatus('unsupported'); // No geolocation available
-      // }
-      // // --- END NEW ---
       setGeoPermissionStatus('prompt');
 
-      // (The 'if (navigator.geolocation)' block that was here has been moved)
-
-      // --- This block is unchanged ---
-      // Add an empty source and layer for drawing the route
+      // ... (Route source/layer code remains the same) ...
       map.addSource('route', {
         'type': 'geojson',
-        'data': {
-          'type': 'Feature',
-          'properties': {},
-          'geometry': {
-            'type': 'LineString',
-            'coordinates': []
-          }
-        }
+        'data': { 'type': 'Feature', 'properties': {}, 'geometry': { 'type': 'LineString', 'coordinates': [] } }
       });
       map.addLayer({
-        'id': 'route',
-        'type': 'line',
-        'source': 'route',
-        'layout': {
-          'line-join': 'round',
-          'line-cap': 'round'
-        },
-        'paint': {
-          'line-color': '#007bff', //Map/navigation/directions line: A nice blue
-          'line-width': 7,
-          'line-opacity': 0.8
-        }
+        'id': 'route', 'type': 'line', 'source': 'route',
+        'layout': { 'line-join': 'round', 'line-cap': 'round' },
+        'paint': { 'line-color': '#007bff', 'line-width': 7, 'line-opacity': 0.8 }
       });
-      // --- END OF UNCHANGED BLOCK ---
 
-      // --- ADD CUSTOM SPOT MARKERS (WITH INTEGRATED POPUP HTML) ---
+      // --- ADD CUSTOM SPOT MARKERS (FIXED INITIALIZATION) ---
       studySpots.forEach(spot => {
         const [lng, lat] = spot.coords;
 
-        // 1. Create the PARENT element for the entire custom marker
+        // 1. Parent
         const el = document.createElement('div');
         el.className = 'spot-marker';
-        // Add a dataset ID to the parent for easier lookup later
         el.dataset.spotId = spot.id;
 
-        // 2. Create the INNER image element
+        // 2. Image
         const innerEl = document.createElement('div');
         innerEl.className = 'spot-marker-image';
         innerEl.style.backgroundImage = `url(${spot.imageUrl})`;
+        // Set Default Border immediately so it's not invisible
+        innerEl.style.border = "3px solid #fff"; 
+        innerEl.style.boxShadow = "0 2px 4px rgba(0,0,0,0.3)";
         el.appendChild(innerEl);
 
-        // 3. Create and append the COUNT BUBBLE
+        // 3. Count Bubble (Initialize with default "0" so it shows up!)
         const countDisplay = document.createElement('div');
         countDisplay.className = 'spot-marker-count';
-        countDisplay.dataset.spotId = spot.id; // Also add ID here for consistency
+        countDisplay.dataset.spotId = spot.id;
         countDisplay.style.display = 'flex';
+        // --- FORCE INITIAL CONTENT ---
+        countDisplay.innerHTML = `
+            <div class="spot-bubble-nearby">
+                0 users nearby
+            </div>
+        `;
         el.appendChild(countDisplay); 
 
-        // 4. Create the CUSTOM POPUP BUBBLE (Initially hidden)
+        // 4. Popup
         const customPopupEl = document.createElement('div');
         customPopupEl.className = 'custom-spot-popup';
-        customPopupEl.style.display = 'none'; // Initially hidden
+        customPopupEl.style.display = 'none';
         el.appendChild(customPopupEl);
 
-        // 5. Create the MapLibre marker (uses the parent 'el')
-        const marker = new maplibregl.Marker({ element: el})
+        // 5. Add to map
+        const marker = new maplibregl.Marker({ element: el })
           .setLngLat([lng, lat])
           .addTo(map);
 
-        // 6. Attach the click listener to the entire custom marker element
+        // 6. Click Listener (Unchanged)
         el.addEventListener('click', async (e) => {
           e.stopPropagation();
-
-          // Add pulse animation to the marker
           innerEl.classList.add('pulse-animation');
-          innerEl.addEventListener('animationend', () => {
-            innerEl.classList.remove('pulse-animation');
-          }, { once: true });
+          innerEl.addEventListener('animationend', () => { innerEl.classList.remove('pulse-animation'); }, { once: true });
 
-          // Clear existing popups/route lines
           document.querySelectorAll('.custom-spot-popup').forEach(p => p.style.display = 'none');
           if (popupRef.current) popupRef.current.remove();
           if (clickMarkerRef.current) clickMarkerRef.current.remove();
 
           const routeSource = map.getSource('route');
-          if (routeSource) {
-            routeSource.setData({ 'type': 'Feature', 'properties': {}, 'geometry': { 'type': 'LineString', 'coordinates': [] } });
-          }
+          if (routeSource) { routeSource.setData({ 'type': 'Feature', 'properties': {}, 'geometry': { 'type': 'LineString', 'coordinates': [] } }); }
 
-          // Calculate busyness level based on nearby user count
           const userCount = nearbyCounts[spot.id] || 0;
           let busynessLevel = 'low';
-          if (userCount >= 10) {
-            busynessLevel = 'high';
-          } else if (userCount >= 5) {
-            busynessLevel = 'medium';
-          }
+          if (userCount >= 10) busynessLevel = 'high';
+          else if (userCount >= 5) busynessLevel = 'medium';
 
-          // Open the check-in modal
           setSelectedLocation({
             id: spot.id,
             name: spot.name,
@@ -482,19 +441,15 @@ export default function MapPage() {
             userCount: userCount
           });
           setIsModalOpen(true);
-
-          // Fly to the marker's location
           map.flyTo({ center: [lng, lat], zoom: 16, essential: true });
         });
-
 
         // 7. Store the marker
         spotMarkersRef.current.push(marker);
      });
       // --- END CUSTOM SPOT MARKERS ---
-
-
-    }); // End map.on("load")
+      setIsMapLoaded(true);
+    });
 
 
     // Map click handler (This is the fixed version)
@@ -556,6 +511,7 @@ export default function MapPage() {
     // Cleanup function (Unchanged from last time, this is correct)
     return () => {
       if (watchIdRef.current) { navigator.geolocation.clearWatch(watchIdRef.current); }
+      spotMarkersRef.current = []; // Clear the markers array
       if (mapRef.current) { 
         mapRef.current.off('dragstart', onInteractionStart);
         mapRef.current.off('touchstart', onInteractionStart);
@@ -926,7 +882,7 @@ export default function MapPage() {
 //     });
 // }, [nearbyCounts, allSpotsBusyness]); // This hook runs every time data is updated
 
-// --- 3. Effect to RENDER NEARBY COUNTS AND ACTIVE STATUS ---
+// --- 3. Effect to RENDER NEARBY COUNTS AND ACTIVE STATUS (Clean Stack) ---
  useEffect(() => {
     if (!mapRef.current || spotMarkersRef.current.length === 0) return;
 
@@ -936,54 +892,80 @@ export default function MapPage() {
         const spotId = Number(markerEl.dataset.spotId);
         if (!spotId) return; 
 
-        // --- NEW: Visual Logic for Active Check-In ---
+        // 1. VISUAL: Active Check-In Border
         const innerEl = markerEl.querySelector('.spot-marker-image');
         const isActiveSpot = activeCheckIn?.location_id === spotId;
 
-        // Apply "Checked In" visual style (Green Border + Glow)
-        if (isActiveSpot) {
-            innerEl.style.border = "3px solid #22c55e"; 
-            innerEl.style.boxShadow = "0 0 15px rgba(34, 197, 94, 0.6)";
-        } else {
-            innerEl.style.border = ""; 
-            innerEl.style.boxShadow = ""; 
+        if (innerEl) {
+            if (isActiveSpot) {
+                innerEl.style.border = "3px solid #22c55e"; 
+                innerEl.style.boxShadow = "0 0 15px rgba(34, 197, 94, 0.6)";
+            } else {
+                innerEl.style.border = "3px solid #fff"; 
+                innerEl.style.boxShadow = "0 2px 4px rgba(0,0,0,0.3)"; 
+            }
         }
 
-        const count = nearbyCounts[spotId] || 0;
+        // 2. DATA
+        const nearbyCount = nearbyCounts[spotId] || 0;
         const busynessData = allSpotsBusyness?.[spotId];
         const busynessLevel = busynessData?.avgBusyness || null;
         const checkInCount = busynessData?.activeCount || 0;
-        const colorInfo = getBusynessColor(busynessLevel);
+        
+        // Color for Check-in Stats (Dynamic based on busyness)
+        let statColor = 'gray';
+        try {
+            const colorInfo = getBusynessColor(busynessLevel);
+            statColor = colorInfo.color || 'gray';
+        } catch(e) {}
+
+        // 3. RENDER STACK
         const countEl = markerEl.querySelector('.spot-marker-count');
 
         if (countEl) {
-            let contentHtml = '';
-            
-            if (isActiveSpot) {
-                 contentHtml = `
-                    <div style="background-color: #22c55e; color: white; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 4px; width: 100%; height: 100%; justify-content: center;">
-                        <span>✓ You are here</span>
-                    </div>`;
-            } else if (checkInCount > 0) {
-                contentHtml = `
-                    <div style="background-color: ${colorInfo.color}; color: white; padding: 4px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.3); display: flex; align-items: center; gap: 4px; width: 100%; height: 100%; justify-content: center;">
-                        <span style="font-size: 13px;">${busynessLevel ? busynessLevel.toFixed(1) : '-'}</span>
-                        <span style="opacity: 0.9;">• ${checkInCount} check-in${checkInCount !== 1 ? 's' : ''}</span>
-                    </div>`;
-            } else {
-                countEl.innerText = `${count} user${count !== 1 ? 's' : ''} nearby`;
-                countEl.style.backgroundColor = ''; countEl.style.color = ''; countEl.style.padding = ''; countEl.style.border = ''; countEl.style.background = ''; countEl.style.width = ''; countEl.style.height = '';
+            let htmlContent = '';
+
+            // --- TOP: Check-in Stats (Only if > 0) ---
+            if (checkInCount > 0) {
+                htmlContent += `
+                    <div style="
+                        background-color: ${statColor}; 
+                        color: white; 
+                        padding: 4px 8px; 
+                        border-radius: 12px; 
+                        font-size: 11px; 
+                        font-weight: bold; 
+                        box-shadow: 0 2px 4px rgba(0,0,0,0.3); 
+                        display: flex; align-items: center; justify-content: center; white-space: nowrap;
+                    ">
+                        <span style="font-size: 13px;">${busynessLevel ? Number(busynessLevel).toFixed(1) : '-'}</span>
+                        <span style="opacity: 0.9; margin-left: 4px;">• ${checkInCount} check-in${checkInCount !== 1 ? 's' : ''}</span>
+                    </div>
+                `;
             }
 
-            if (contentHtml) {
-                countEl.innerHTML = contentHtml;
-                countEl.style.padding = '0'; countEl.style.border = 'none'; countEl.style.background = 'none';
+            // --- MIDDLE: Nearby Users (Always shown) ---
+            // Uses the new CSS class for Dark Mode support
+            htmlContent += `
+                <div class="spot-bubble-nearby">
+                    ${nearbyCount} user${nearbyCount !== 1 ? 's' : ''} nearby
+                </div>
+            `;
+
+            // --- BOTTOM: "You are here" (Only if active) ---
+            // Uses the new CSS class
+            if (isActiveSpot) {
+                htmlContent += `
+                    <div class="spot-bubble-active">
+                        ✓ Checked in here
+                    </div>
+                `;
             }
-            countEl.style.display = 'flex';
+
+            countEl.innerHTML = htmlContent;
         }
     });
-  }, [nearbyCounts, allSpotsBusyness, activeCheckIn]);
-
+  }, [nearbyCounts, allSpotsBusyness, activeCheckIn, isMapLoaded]);
 
 
   // --- ALL SEARCH FUNCTIONS (CORRECTED) ---
@@ -1149,7 +1131,7 @@ export default function MapPage() {
     // 1. Check limit
     if (activeCheckIn && activeCheckIn.location_id !== locationId) {
         showErrorMessage("You are already checked in elsewhere! Please check out first.");
-        return;
+        return false; // <--- CHANGE: Return false to signal failure to the modal
     }
 
     const { data, error } = await supabase
@@ -1164,6 +1146,7 @@ export default function MapPage() {
 
     if (error) {
       showErrorMessage("Failed to check in.");
+      return false; // <--- CHANGE: Return false on DB error
     } else {
       setActiveCheckIn(data); // Set state immediately
       fetchAndDisplayCounts(); 
@@ -1174,6 +1157,7 @@ export default function MapPage() {
           setToastMessage("Pop-up hidden. You are still checked in!");
           setTimeout(() => setToastMessage(null), 4000); // Hide toast after 4s
       }, 10000);
+      return true; // <--- CHANGE: Return true on success
     }
   };
 
@@ -1200,7 +1184,7 @@ export default function MapPage() {
   };
 
   return (
-    <div style={{ position: "relative", height: "100%", width: "100%" }}>
+    <div style={{ position: "relative", height: "100%", width: "100%", overflow: "hidden" }}>
       {/* Sidebar (Corrected) */}
       <div className="sidebar">
         

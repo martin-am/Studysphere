@@ -54,8 +54,15 @@ const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut,
     setErrorMessage('');
 
     try {
-      // Call the onCheckIn callback (optimistic UI)
-      await onCheckIn(location.id);
+      // Call the onCheckIn callback and wait for the result
+      const success = await onCheckIn(location.id);
+
+      // If MapPage returned false (because we are checked in elsewhere), close modal
+      if (success === false) {
+        setCheckInState('idle'); // Stop animation
+        onClose(); // Close the modal so we can see the error message on the map
+        return;
+      }
 
       // Success! Set checked-in state
       setCheckInState('checked-in');

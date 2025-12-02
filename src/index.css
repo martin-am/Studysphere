@@ -129,47 +129,80 @@ html, body {
   transition: transform 0.1s ease-in-out;
 }
 
-/* --- Count Bubble Position (Floats above image) --- */
+/* --- Count Bubble Wrapper (Invisible Stack Container) --- */
 .spot-marker-count {
   position: absolute;
-  top: -12px; /* Moves it UP above the marker */
-  /* Left positioning is based on centering: 50% minus 50% of its own width */
-  left: 50%; 
-  transform: translateX(-50%); /* Centers the bubble horizontally */
+  bottom: 60px; /* Moved up to sit nicely above the pin */
+  left: 50%;
+  transform: translateX(-50%);
   
-  background-color: rgba(255, 255, 255, 0.9); /* White background with slight transparency */
-  color: #333; /* Dark text color */
-  font-size: 11px;
-  font-weight: 600; /* Bold text */
-  border-radius: 12px; /* Pill shape */
-  border: 1px solid #ccc; /* Light border */
-  height: 20px;
-  padding: 0 8px; /* Padding around the text */
-  white-space: nowrap; /* Prevents text from wrapping */
-  box-shadow: 0 1px 3px rgba(0,0,0,0.15); /* Adds a subtle shadow */
-  
-  /* Ensures it floats above other elements and centers text */
+  /* Flex Column to stack items vertically */
   display: flex;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
-  z-index: 10; 
+  gap: 3px; /* Space between the stacked bubbles */
+  
+  /* CRITICAL: Reset specific styles so it's not a "rectangle" anymore */
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  height: auto !important;
+  width: max-content !important; /* Grow to fit text */
+  padding: 0 !important;
+  
+  z-index: 10;
+  pointer-events: none;
 }
 
+/* Clear the dark mode override for the wrapper itself */
 html.dark-mode .spot-marker-count {
-  /* Change background to dark grey/black with transparency */
-  background-color: rgba(30, 30, 30, 0.85) !important; 
-  
-  /* Change text to white */
-  color: #ffffff !important;
-  
-  /* Change border to dark grey so it doesn't look like a bright halo */
-  border: 1px solid #555 !important;
-  
-  /* Optional: Make the shadow slightly subtler or darker */
-  box-shadow: 0 2px 4px rgba(0,0,0,0.5) !important;
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 /* --- CRITICAL FIX: HIDE DEFAULT MAPLIBRE CONTAINER --- */
+
+/* --- New Bubble Styles --- */
+
+/* 1. Nearby Count Bubble (White in Light, Dark in Dark) */
+.spot-bubble-nearby {
+  background-color: white;
+  color: #333;
+  border: 1px solid #ddd;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: bold;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+html.dark-mode .spot-bubble-nearby {
+  background-color: #2d2d2d !important;
+  color: #f0f0f0 !important;
+  border-color: #555 !important;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.5) !important;
+}
+
+/* 2. Active Bubble (Always Green) */
+.spot-bubble-active {
+  background-color: #22c55e;
+  color: white;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: bold;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  /* No dark mode override needed, green is always green */
+}
 
 /* Target the container wrapper (which creates the ugly space/gap) */
 .maplibregl-popup {
