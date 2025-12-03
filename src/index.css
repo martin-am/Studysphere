@@ -1073,3 +1073,51 @@ html.dark-mode .feed-filter-btn.active {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
 }
+
+/* --- Vote Buttons Styling --- */
+.vote-btn {
+  background: transparent; /* Default transparent */
+  border: none;
+  cursor: pointer;
+  font-size: 0.9rem;
+  padding: 6px 10px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 0.2s ease, color 0.2s ease;
+  color: var(--text-primary);
+  position: relative;
+}
+
+/* Hover State (Light Mode) */
+.vote-btn:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+/* Active Upvote (Light Mode) */
+.vote-btn.up-active {
+  background-color: #e7f3ff;
+  color: #0066cc;
+}
+
+/* Active Downvote (Light Mode) */
+.vote-btn.down-active {
+  background-color: #ffeef0;
+  color: #dc3545;
+}
+
+/* --- Dark Mode Overrides --- */
+html.dark-mode .vote-btn:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+html.dark-mode .vote-btn.up-active {
+  background-color: rgba(0, 102, 204, 0.3); /* Darker blue background */
+  color: #66b2ff; /* Lighter blue text */
+}
+
+html.dark-mode .vote-btn.down-active {
+  background-color: rgba(220, 53, 69, 0.3); /* Darker red background */
+  color: #ff6b6b; /* Lighter red text */
+}

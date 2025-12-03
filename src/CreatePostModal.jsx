@@ -188,6 +188,7 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }) {
         {
           text: cleanedText,
           post_type: postType,
+          user_id: clientId,
         },
       ]);
 
@@ -197,6 +198,7 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }) {
           const retryResult = await supabase.from("feed_posts").insert([
             {
               text: cleanedText,
+              user_id: clientId,
             },
           ]);
 

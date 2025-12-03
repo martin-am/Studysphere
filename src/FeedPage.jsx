@@ -47,51 +47,89 @@ export default function FeedPage({ refreshTrigger = 0 }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeFilter, setActiveFilter] = useState('latest'); // 'latest', 'hot', 'events', 'study_groups'
+  const [anonClientUUID, setAnonClientUUID] = useState(null);
+
+  useEffect(() => {
+    let uuid = localStorage.getItem('anon_client_uuid');
+    setAnonClientUUID(uuid);
+  }, []);
 
   // Fetch posts from Supabase
-  useEffect(() => {
-    const fetchPosts = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const { data, error: fetchError } = await supabase
-          .from('feed_posts')
-          .select('*')
-          .order('created_at', { ascending: false });
+  const fetchPosts = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const { data, error: fetchError } = await supabase
+        .from('feed_posts')
+        .select('*')
+        .order('created_at', { ascending: false });
 
-        if (fetchError) {
-          throw fetchError;
-        }
-
-        // Transform posts to include vote counts from post_votes table
-        const postsWithVotes = await Promise.all(
-          (data || []).map(async (post) => {
-            const { data: votes, error: votesError } = await supabase
-              .from('post_votes')
-              .select('vote_type')
-              .eq('post_id', post.id);
-
-            if (!votesError && votes) {
-              const upvotes = votes.filter((v) => v.vote_type === 'up').length;
-              const downvotes = votes.filter((v) => v.vote_type === 'down').length;
-              return { ...post, upvotes, downvotes };
-            }
-
-            return { ...post, upvotes: 0, downvotes: 0 };
-          })
-        );
-
-        setPosts(postsWithVotes);
-      } catch (err) {
-        setError(err.message);
-        console.error('Error fetching posts:', err);
-      } finally {
-        setIsLoading(false);
+      if (fetchError) {
+        throw fetchError;
       }
-    };
 
-    fetchPosts();
-  }, [refreshTrigger]);
+      // Transform posts to include vote counts AND comment counts
+      const postsWithVotes = await Promise.all(
+        (data || []).map(async (post) => {
+          // 1. Fetch Vote Data (Existing)
+          const { data: myVoteData } = await supabase
+            .from('post_votes')
+            .select('vote_type')
+            .eq('post_id', post.id)
+            .eq('client_id', anonClientUUID) // Ensure this matches your column name (client_id vs anon_client_uuid)
+            .maybeSingle();
+
+          const { data: votes, error: votesError } = await supabase
+            .from('post_votes')
+            .select('vote_type')
+            .eq('post_id', post.id);
+
+          // 2. NEW: Fetch Comment Count
+          // { count: 'exact', head: true } asks Supabase for just the number, not the actual data
+          const { count: commentCount, error: commentError } = await supabase
+            .from('post_comments')
+            .select('*', { count: 'exact', head: true })
+            .eq('post_id', post.id);
+
+          // 3. Construct the Post Object
+          if (!votesError && votes) {
+            const upvotes = votes.filter((v) => v.vote_type === 'up').length;
+            const downvotes = votes.filter((v) => v.vote_type === 'down').length;
+            return { 
+              ...post, 
+              upvotes, 
+              downvotes,
+              myVote: myVoteData ? myVoteData.vote_type : null,
+              comment_count: commentCount || 0 // Add this property
+            };
+          }
+
+          return { 
+            ...post, 
+            upvotes: 0, 
+            downvotes: 0, 
+            myVote: null,
+            comment_count: commentCount || 0 // Add this property
+          };
+        })
+      );
+
+      setPosts(postsWithVotes);
+    } catch (err) {
+      setError(err.message);
+      console.error('Error fetching posts:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // NEW: useEffect to run fetchPosts when the component mounts or dependencies change
+  useEffect(() => {
+    // Only fetch posts if we have the client UUID, or if it's not needed (for initial load)
+    if (anonClientUUID) { 
+        fetchPosts(); 
+    }
+  }, [refreshTrigger, anonClientUUID]); // Rerun fetch when UUID is available or refresh is triggered
 
   // Helper function to detect post type from text content
   const getPostTypeFromText = (text) => {
@@ -128,17 +166,66 @@ export default function FeedPage({ refreshTrigger = 0 }) {
     setFilteredPosts(filtered);
   }, [posts, activeFilter]);
 
-  const handleVoteChange = (postId, voteType) => {
-    // Update local state with vote counts
-    setPosts((prevPosts) =>
-      prevPosts.map((post) => {
-        if (post.id === postId) {
-          // This is a simplified approach - in production, you might want to fetch from DB
-          return { ...post };
+  // NEW: Function to handle the vote change by updating the database
+  const handleVoteChange = async (postId, voteType) => {
+    if (!anonClientUUID) return; // Cannot vote without an ID
+
+    try {
+      // 1. Check if the client has already voted on this post
+      const { data: existingVote, error: checkError } = await supabase
+        .from('post_votes')
+        .select('vote_type')
+        .eq('post_id', postId)
+        .eq('anon_client_uuid', anonClientUUID)
+        .single();
+
+      if (checkError && checkError.code !== 'PGRST116') { // PGRST116 means 'no rows found'
+        throw checkError;
+      }
+
+      let newVoteType = voteType;
+
+      if (existingVote) {
+        if (existingVote.vote_type === voteType) {
+          // Case 1: Client is clicking the same vote again -> DELETE the vote
+          const { error: deleteError } = await supabase
+            .from('post_votes')
+            .delete()
+            .eq('post_id', postId)
+            .eq('anon_client_uuid', anonClientUUID);
+          
+          if (deleteError) throw deleteError;
+          newVoteType = null; // Mark as vote removed
+        } else {
+          // Case 2: Client is switching the vote (up to down, or down to up) -> UPDATE the vote
+          const { error: updateError } = await supabase
+            .from('post_votes')
+            .update({ vote_type: voteType })
+            .eq('post_id', postId)
+            .eq('anon_client_uuid', anonClientUUID);
+
+          if (updateError) throw updateError;
         }
-        return post;
-      })
-    );
+      } else {
+        // Case 3: Client is casting a new vote -> INSERT the vote
+        const { error: insertError } = await supabase
+          .from('post_votes')
+          .insert([
+            { post_id: postId, anon_client_uuid: anonClientUUID, vote_type: voteType }
+          ]);
+          
+        if (insertError) throw insertError;
+      }
+      
+      // 2. Refetch the updated vote counts for *all* posts (or just the changed one)
+      // For simplicity and immediate visual update, we refetch everything.
+      // In a real app, you would optimize this.
+      await fetchPosts(); // We need a way to call the fetchPosts from the useEffect
+
+    } catch (err) {
+      console.error('Error handling vote change:', err);
+      // You might want to show an error message to the user here
+    }
   };
 
   const handleCommentAdded = (postId) => {

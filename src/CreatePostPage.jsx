@@ -300,6 +300,7 @@ export default function CreatePostPage() {
 
     setIsLoading(true);
     setError("");
+    const clientId = localStorage.getItem('anon_client_uuid');
 
     try {
       // Build post content
@@ -341,6 +342,7 @@ export default function CreatePostPage() {
             {
               text: postContent,
               post_type: postType,
+              user_id: clientId,
             },
           ])
           .select();
@@ -353,6 +355,7 @@ export default function CreatePostPage() {
               .insert([
                 {
                   text: postContent,
+                  user_id: clientId,
                 },
               ])
               .select();
@@ -375,6 +378,7 @@ export default function CreatePostPage() {
             .insert([
               {
                 text: postContent,
+                user_id: clientId,
               },
             ])
             .select();
