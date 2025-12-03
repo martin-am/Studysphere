@@ -26,23 +26,6 @@ const styles = {
     overflowX: 'auto',
     paddingBottom: '8px',
   },
-  filterButton: {
-    padding: '8px 16px',
-    border: '1px solid var(--border-color)',
-    borderRadius: '20px',
-    backgroundColor: 'var(--bg-secondary)',
-    color: 'var(--text-primary)',
-    cursor: 'pointer',
-    fontSize: '0.9rem',
-    fontWeight: '600',
-    whiteSpace: 'nowrap',
-    transition: 'all 0.2s ease',
-  },
-  filterButtonActive: {
-    backgroundColor: '#007bff',
-    color: 'white',
-    borderColor: '#007bff',
-  },
   noPosts: {
     color: 'var(--text-secondary)',
     textAlign: 'center',
@@ -204,21 +187,8 @@ export default function FeedPage({ refreshTrigger = 0 }) {
         ].map((filter) => (
           <button
             key={filter.id}
-            style={{
-              ...styles.filterButton,
-              ...(activeFilter === filter.id ? styles.filterButtonActive : {}),
-            }}
+            className={`feed-filter-btn ${activeFilter === filter.id ? 'active' : ''}`}
             onClick={() => setActiveFilter(filter.id)}
-            onMouseOver={(e) => {
-              if (activeFilter !== filter.id) {
-                e.target.style.backgroundColor = '#f0f0f0';
-              }
-            }}
-            onMouseOut={(e) => {
-              if (activeFilter !== filter.id) {
-                e.target.style.backgroundColor = 'white';
-              }
-            }}
           >
             {filter.label}
           </button>

@@ -982,6 +982,44 @@ html.dark-mode .checkin-checkmark-check {
   max-width: 280px;
 }
 
+/* --- Feed Filter Buttons --- */
+.feed-filter-btn {
+  padding: 8px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Hover State (Light Mode) */
+.feed-filter-btn:hover {
+  background-color: #e6e6e6; /* Slightly darker than white */
+}
+
+/* Hover State (Dark Mode) */
+html.dark-mode .feed-filter-btn:hover {
+  background-color: #3d3d3d; /* Lighter grey highlight */
+  color: #fff;
+}
+
+/* Active State (Selected Button) */
+.feed-filter-btn.active {
+  background-color: #007bff;
+  color: white;
+  border-color: #007bff;
+}
+
+/* Dark Mode Active State Adjustment */
+html.dark-mode .feed-filter-btn.active {
+  background-color: #0056b3;
+  border-color: #0056b3;
+}
+
 /* Tablet and larger screens */
 /* --- Tablet and Desktop Screens (Centered Modal) --- */
 @media (min-width: 768px) {
