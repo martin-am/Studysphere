@@ -1,6 +1,7 @@
 // src/components/FeedCard.jsx
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
+import { checkProfanity } from '../utils/profanityFilter';
 
 export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const [showComments, setShowComments] = useState(false);
@@ -17,6 +18,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
   const [reportMessage, setReportMessage] = useState('');
   const clientId = localStorage.getItem('anon_client_uuid');
+  const [commentCount, setCommentCount] = useState(post.comment_count || 0);
 
   const styles = {
     card: {
@@ -237,102 +239,78 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
       return;
     }
 
-    try {
-      let newVote = userVote === voteType ? null : voteType;
+    // Determine the new vote state (toggle off if clicking same type)
+    const newVote = userVote === voteType ? null : voteType;
 
-      // Update vote counts for animation FIRST (optimistic update)
-      if (newVote === voteType) {
-        // User is voting
-        setVoteCount({
-          ...voteCount,
-          [voteType]: voteCount[voteType] + 1,
-        });
-        setVoteAnimation(voteType);
-        setTimeout(() => setVoteAnimation(null), 1000);
-      } else if (userVote === voteType) {
-        // User is removing their vote
-        setVoteCount({
-          ...voteCount,
-          [voteType]: Math.max(0, voteCount[voteType] - 1),
-        });
+    // 1. Optimistic UI Update (The Math Fix)
+    setVoteCount((prevCounts) => {
+      let newCounts = { ...prevCounts };
+
+      if (userVote === voteType) {
+        // Case A: Removing a vote (e.g. clicking 'up' when already upvoted)
+        newCounts[voteType] = Math.max(0, newCounts[voteType] - 1);
+      } else if (userVote && userVote !== voteType) {
+        // Case B: Switching votes (e.g. going from 'up' to 'down')
+        // We must decrement the OLD vote AND increment the NEW vote
+        newCounts[userVote] = Math.max(0, newCounts[userVote] - 1);
+        newCounts[voteType] = newCounts[voteType] + 1;
+      } else {
+        // Case C: Fresh vote (e.g. going from null to 'up')
+        newCounts[voteType] = newCounts[voteType] + 1;
       }
+      return newCounts;
+    });
 
-      // Check if user already voted
+    // Trigger animation
+    if (newVote) {
+      setVoteAnimation(newVote);
+      setTimeout(() => setVoteAnimation(null), 1000);
+    }
+    
+    // Update local state immediately
+    setUserVote(newVote);
+    setCommentError('');
+
+    // 2. Database Update
+    try {
       const { data: existingVote, error: fetchError } = await supabase
         .from('post_votes')
         .select('id')
         .eq('post_id', post.id)
         .eq('client_id', clientId);
 
-      // Handle any errors
-      if (fetchError) {
-        // Check if it's a "relation does not exist" error (table not created)
-        if (fetchError.message && fetchError.message.includes('relation') && fetchError.message.includes('does not exist')) {
-          setCommentError('⚠️ Voting not set up yet. Please create the post_votes table in Supabase using SUPABASE_SETUP.md');
-          console.error('post_votes table does not exist. Please create it using SUPABASE_SETUP.md');
-          return;
-        }
-        throw fetchError;
-      }
+      if (fetchError && fetchError.code !== 'PGRST116') throw fetchError;
 
-      // Check if vote exists
       const existingVoteRecord = existingVote && existingVote.length > 0 ? existingVote[0] : null;
 
       if (existingVoteRecord) {
-        // Update or delete existing vote
         if (newVote === null) {
-          // Remove vote
-          const { error: deleteError } = await supabase
-            .from('post_votes')
-            .delete()
-            .eq('id', existingVoteRecord.id);
-          if (deleteError) throw deleteError;
+          // Delete vote
+          await supabase.from('post_votes').delete().eq('id', existingVoteRecord.id);
         } else {
-          // Change vote
-          const { error: updateError } = await supabase
-            .from('post_votes')
-            .update({ vote_type: newVote })
-            .eq('id', existingVoteRecord.id);
-          if (updateError) throw updateError;
+          // Update vote (Switch)
+          await supabase.from('post_votes').update({ vote_type: newVote }).eq('id', existingVoteRecord.id);
         }
       } else if (newVote !== null) {
-        // Create new vote
-        const { error: insertError } = await supabase
-          .from('post_votes')
-          .insert([
-            {
-              post_id: post.id,
-              client_id: clientId,
-              vote_type: newVote,
-            },
-          ]);
-        if (insertError) throw insertError;
+        // Insert new vote
+        await supabase.from('post_votes').insert([
+          { post_id: post.id, client_id: clientId, vote_type: newVote },
+        ]);
       }
 
-      setUserVote(newVote);
-      setCommentError(''); // Clear any previous errors
       if (onVoteChange) {
         onVoteChange(post.id, newVote);
       }
     } catch (err) {
       console.error('Vote failed:', err);
-
-      // Provide specific error messages
-      let errorMessage = 'Failed to save vote.';
-      if (err.message) {
-        if (err.message.includes('relation') && err.message.includes('does not exist')) {
-          errorMessage = '⚠️ Voting not set up. Create post_votes table in Supabase (see SUPABASE_SETUP.md)';
-        } else if (err.message.includes('UNIQUE constraint')) {
-          errorMessage = 'You already voted on this post';
-        } else {
-          errorMessage = `Vote error: ${err.message}`;
-        }
-      }
-
-      setCommentError(errorMessage);
-      console.error('Full error:', err);
+      // Revert optimistic update if DB fails (optional but good practice)
+      // setVoteCount(...) // You could revert state here
     }
   };
+
+  useEffect(() => {
+    setCommentCount(post.comment_count || 0);
+  }, [post.comment_count]);
 
   const handleAddComment = async () => {
     if (!newComment.trim()) {
@@ -340,8 +318,21 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
       return;
     }
 
-    if (!clientId) {
-      setCommentError('Unable to comment: user ID not found');
+    const { isHarmful } = checkProfanity(newComment);
+    
+    if (isHarmful) {
+      setCommentError('Your comment contains inappropriate language. Please revise and try again.');
+      return;
+    }
+
+    
+
+    // 1. REMOVED: The check for clientId (anonymous ID)
+    // 2. ADDED: Check for real authenticated user
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      setCommentError('🔒 You must be signed in to leave a comment.');
       return;
     }
 
@@ -354,7 +345,8 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
         .insert([
           {
             post_id: post.id,
-            client_id: clientId,
+            user_id: user.id,      // <--- Now using the Real Auth ID
+            user_email: user.email, // <--- Now sending the Email (fixes the NULL error)
             text: newComment,
           },
         ])
@@ -362,24 +354,19 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
 
       if (error) {
         console.error('Insert error:', error);
-        // Check if it's a "relation does not exist" error (table not created)
-        if (error.message && error.message.includes('relation') && error.message.includes('does not exist')) {
-          setCommentError('⚠️ Comments not set up yet. Please create the post_comments table in Supabase using SUPABASE_SETUP.md');
-          console.error('post_comments table does not exist. Please create it using SUPABASE_SETUP.md');
-          setIsLoadingComments(false);
-          return;
-        }
         throw error;
       }
 
       setNewComment('');
       await loadComments();
+      setCommentCount((prev) => prev + 1);
+      
       if (onCommentAdded) {
         onCommentAdded(post.id);
       }
     } catch (err) {
       console.error('Comment failed:', err);
-      setCommentError(err.message || 'Failed to post comment. Check console for details.');
+      setCommentError(err.message || 'Failed to post comment.');
     } finally {
       setIsLoadingComments(false);
     }
@@ -403,6 +390,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
         throw error;
       }
       setComments(data || []);
+      setCommentCount(data.length);
     } catch (err) {
       console.error('Load comments failed:', err);
       setCommentError('Could not load comments. Check console for details.');
@@ -500,16 +488,10 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
       <div style={styles.timestamp}>{formatTimeAgo(post.created_at)}</div>
 
       <div style={styles.actions}>
+        {/* Upvote Button */}
         <button
-          style={{
-            ...styles.voteButton,
-            ...(userVote === 'up' ? styles.voteButtonActive : {}),
-          }}
+          className={`vote-btn ${userVote === 'up' ? 'up-active' : ''}`}
           onClick={() => handleVote('up')}
-          onMouseOver={(e) => (e.target.style.backgroundColor = '#f0f0f0')}
-          onMouseOut={(e) => {
-            e.target.style.backgroundColor = userVote === 'up' ? '#e7f3ff' : 'transparent';
-          }}
           title={userVote === 'up' ? 'Remove upvote' : 'Upvote'}
         >
           👍
@@ -526,23 +508,22 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
             minWidth: '50px',
             fontWeight: '700',
             fontSize: '0.95rem',
-            color: voteCount.up - voteCount.down > 0 ? '#28a745' : voteCount.up - voteCount.down < 0 ? '#dc3545' : '#666',
+            // Color logic: Green if positive, Red if negative, Grey if 0
+            color: voteCount.up - voteCount.down > 0 
+              ? '#28a745' 
+              : voteCount.up - voteCount.down < 0 
+                ? '#dc3545' 
+                : 'var(--text-secondary)',
           }}
         >
           {voteCount.up - voteCount.down > 0 && '+'}
           {voteCount.up - voteCount.down}
         </div>
 
+        {/* Downvote Button */}
         <button
-          style={{
-            ...styles.voteButton,
-            ...(userVote === 'down' ? styles.voteButtonActive : {}),
-          }}
+          className={`vote-btn ${userVote === 'down' ? 'down-active' : ''}`}
           onClick={() => handleVote('down')}
-          onMouseOver={(e) => (e.target.style.backgroundColor = '#f0f0f0')}
-          onMouseOut={(e) => {
-            e.target.style.backgroundColor = userVote === 'down' ? '#e7f3ff' : 'transparent';
-          }}
           title={userVote === 'down' ? 'Remove downvote' : 'Downvote'}
         >
           👎
@@ -556,7 +537,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
           onMouseOut={(e) => (e.target.style.backgroundColor = 'transparent')}
           title={showComments ? 'Hide comments' : 'Show comments'}
         >
-          💬 <span style={{ fontWeight: '600' }}>{comments.length}</span>
+          💬 <span style={{ fontWeight: '600' }}>{commentCount}</span>
         </button>
 
         <button

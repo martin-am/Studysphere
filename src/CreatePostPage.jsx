@@ -3,6 +3,7 @@ import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "./supabaseClient";
 import { checkProfanity } from "./utils/profanityFilter";
+const { data: { user } } = await supabase.auth.getUser();
 
 export default function CreatePostPage() {
   const navigate = useNavigate();
@@ -300,6 +301,7 @@ export default function CreatePostPage() {
 
     setIsLoading(true);
     setError("");
+    const clientId = localStorage.getItem('anon_client_uuid');
 
     try {
       // Build post content
@@ -341,6 +343,8 @@ export default function CreatePostPage() {
             {
               text: postContent,
               post_type: postType,
+              user_id: user ? user.id : null,
+              client_id: clientId,
             },
           ])
           .select();
@@ -353,6 +357,7 @@ export default function CreatePostPage() {
               .insert([
                 {
                   text: postContent,
+                  user_id: clientId,
                 },
               ])
               .select();
@@ -375,6 +380,7 @@ export default function CreatePostPage() {
             .insert([
               {
                 text: postContent,
+                user_id: clientId,
               },
             ])
             .select();

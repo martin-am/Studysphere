@@ -982,6 +982,44 @@ html.dark-mode .checkin-checkmark-check {
   max-width: 280px;
 }
 
+/* --- Feed Filter Buttons --- */
+.feed-filter-btn {
+  padding: 8px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Hover State (Light Mode) */
+.feed-filter-btn:hover {
+  background-color: #e6e6e6; /* Slightly darker than white */
+}
+
+/* Hover State (Dark Mode) */
+html.dark-mode .feed-filter-btn:hover {
+  background-color: #3d3d3d; /* Lighter grey highlight */
+  color: #fff;
+}
+
+/* Active State (Selected Button) */
+.feed-filter-btn.active {
+  background-color: #007bff;
+  color: white;
+  border-color: #007bff;
+}
+
+/* Dark Mode Active State Adjustment */
+html.dark-mode .feed-filter-btn.active {
+  background-color: #0056b3;
+  border-color: #0056b3;
+}
+
 /* Tablet and larger screens */
 /* --- Tablet and Desktop Screens (Centered Modal) --- */
 @media (min-width: 768px) {
@@ -1034,4 +1072,52 @@ html.dark-mode .checkin-checkmark-check {
 .checkin-modal-content {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+}
+
+/* --- Vote Buttons Styling --- */
+.vote-btn {
+  background: transparent; /* Default transparent */
+  border: none;
+  cursor: pointer;
+  font-size: 0.9rem;
+  padding: 6px 10px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 0.2s ease, color 0.2s ease;
+  color: var(--text-primary);
+  position: relative;
+}
+
+/* Hover State (Light Mode) */
+.vote-btn:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+/* Active Upvote (Light Mode) */
+.vote-btn.up-active {
+  background-color: #e7f3ff;
+  color: #0066cc;
+}
+
+/* Active Downvote (Light Mode) */
+.vote-btn.down-active {
+  background-color: #ffeef0;
+  color: #dc3545;
+}
+
+/* --- Dark Mode Overrides --- */
+html.dark-mode .vote-btn:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+html.dark-mode .vote-btn.up-active {
+  background-color: rgba(0, 102, 204, 0.3); /* Darker blue background */
+  color: #66b2ff; /* Lighter blue text */
+}
+
+html.dark-mode .vote-btn.down-active {
+  background-color: rgba(220, 53, 69, 0.3); /* Darker red background */
+  color: #ff6b6b; /* Lighter red text */
 }
