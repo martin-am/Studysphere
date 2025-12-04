@@ -188,7 +188,8 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }) {
         {
           text: cleanedText,
           post_type: postType,
-          user_id: clientId,
+          user_id: null, // Keep this null for anonymous posts
+          client_id: clientId,
         },
       ]);
 
