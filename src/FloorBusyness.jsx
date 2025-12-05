@@ -175,7 +175,11 @@ export default function FloorBusyness() {
 
                 <div style={styles.floorList}>
                     {floors.map((floor) => (
-                        <div key={floor.name} style={styles.floorCard}>
+                        <div
+                            key={floor.name}
+                            style={{ ...styles.floorCard, cursor: 'pointer', transition: 'transform 0.2s', ':hover': { transform: 'scale(1.02)' } }}
+                            onClick={() => navigate(`/spots/${buildingId}/floors/${buildingId}_${floor.name.replace(/\s+/g, '')}`)}
+                        >
                             <div style={styles.floorInfo}>
                                 <div style={styles.floorName}>{floor.name}</div>
                                 <div style={styles.floorStatus}>{floor.capacity}</div>

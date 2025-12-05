@@ -6,6 +6,7 @@ import FeedPage from "./FeedPage";
 import SpotsPage from "./SpotsPage";
 import SpotDetailPage from "./SpotDetailPage";
 import FloorBusyness from "./FloorBusyness"; // <-- NEW: Import
+import FloorDetailPage from "./FloorDetailPage"; // <-- NEW: Import
 import ProfilePage from "./ProfilePage";
 import CreatePostPage from "./CreatePostPage";
 import { RoutingProvider, useRouting } from "./RoutingContext"; // <-- 1. IMPORT
@@ -127,6 +128,7 @@ function AppLayout() {
           <Route path="/feed" element={<FeedPage refreshTrigger={feedRefreshTrigger} />} />
           <Route path="/spots" element={<SpotsPage />} />
           <Route path="/spots/:buildingId" element={<FloorBusyness />} />
+          <Route path="/spots/:spotId/floors/:floorId" element={<FloorDetailPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/create" element={<CreatePostPage />} />
         </Routes>

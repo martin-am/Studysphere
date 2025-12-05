@@ -6,6 +6,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import "./index.css";
 import { studySpots } from './studySpotsData';
 import { supabase } from './supabaseClient';
+import { getCurrentUser } from './services/authService';
 import { useCheckIns } from './hooks/useCheckIns';
 import { getBusynessColor } from './components/BusynessIndicator';
 import CheckInModal from './CheckInModal';
@@ -48,6 +49,15 @@ export default function MapPage() {
   const watchIdRef = useRef(null);
   const [errorMessage, setErrorMessage] = useState("");
   const isNavigatingRef = useRef(false);
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    getCurrentUser().then(setUser);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
+      setUser(session?.user ?? null);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [geoPermissionStatus, setGeoPermissionStatus] = useState(null);
 
@@ -1134,7 +1144,7 @@ export default function MapPage() {
   };
 
   // --- Check-in Modal Functions ---
-  const handleCheckIn = async (locationId, durationMinutes = null) => {
+  const handleCheckIn = async (locationId, durationMinutes = null, contactEmail = null) => {
     if (!anonClientId) return;
 
     // 1. CHECK: Does this user already have a row in the table?
@@ -1166,7 +1176,9 @@ export default function MapPage() {
         .update({
           location_id: locationId,
           checked_out_at: null, // Make them active again
-          duration_minutes: durationMinutes
+          duration_minutes: durationMinutes,
+          user_id: user?.id || null,
+          contact_email: contactEmail
         })
         .eq('id', rowId)
         .select()
@@ -1189,7 +1201,9 @@ export default function MapPage() {
           location_id: locationId,
           client_id: anonClientId,
           checked_out_at: null,
-          duration_minutes: durationMinutes
+          duration_minutes: durationMinutes,
+          user_id: user?.id || null,
+          contact_email: contactEmail
         })
         .select()
         .single();
@@ -1321,6 +1335,7 @@ export default function MapPage() {
         onCheckIn={handleCheckIn}
         onCheckOut={handleCheckOut}
         onClose={handleModalClose}
+        user={user}
       />
     </div>
   );
