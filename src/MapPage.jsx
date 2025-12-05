@@ -13,16 +13,16 @@ import { useTheme } from './ThemeContext';
 
 // Function to generate a standards-compliant UUID or retrieve the existing one.
 function getAnonClientId() {
-    const key = 'anon_client_uuid';
-    let clientId = localStorage.getItem(key);
-    
-    if (!clientId) {
-        // Safely generate UUID using browser's crypto API
-        // This is safe because it only runs once per browser/device
-        clientId = crypto.randomUUID(); 
-        localStorage.setItem(key, clientId);
-    }
-    return clientId;
+  const key = 'anon_client_uuid';
+  let clientId = localStorage.getItem(key);
+
+  if (!clientId) {
+    // Safely generate UUID using browser's crypto API
+    // This is safe because it only runs once per browser/device
+    clientId = crypto.randomUUID();
+    localStorage.setItem(key, clientId);
+  }
+  return clientId;
 }
 
 const MAPTILER_KEY = "kFU6mZVWkRPSa2mW4N5l";
@@ -52,20 +52,20 @@ export default function MapPage() {
   const [geoPermissionStatus, setGeoPermissionStatus] = useState(null);
 
   // --- ADD THESE NEW STATES/REFS/CONSTS ---
-    const [anonClientId] = useState(getAnonClientId()); // The persistent anonymous ID (UUID string)
-    const [nearbyCounts, setNearbyCounts] = useState({}); // { spotId: count, ... }
-    const [checkInCounts, setCheckInCounts] = useState({}); // Stores live check-in totals
+  const [anonClientId] = useState(getAnonClientId()); // The persistent anonymous ID (UUID string)
+  const [nearbyCounts, setNearbyCounts] = useState({}); // { spotId: count, ... }
+  const [checkInCounts, setCheckInCounts] = useState({}); // Stores live check-in totals
 
-    const pingerIntervalRef = useRef(null); 
-    const updaterIntervalRef = useRef(null); // <-- FIX: Declared here
-    
-    const COUNT_RADIUS_M = 100; 
-    const PING_FREQUENCY_MS = 10000; 
-    const DISPLAY_UPDATE_MS = 5000;
+  const pingerIntervalRef = useRef(null);
+  const updaterIntervalRef = useRef(null); // <-- FIX: Declared here
 
-    const [activeCheckIn, setActiveCheckIn] = useState(null); // Stores current check-in data
-    const [toastMessage, setToastMessage] = useState(null); // Notifications
-    // --- END NEW STATES/REFS/CONSTS ---
+  const COUNT_RADIUS_M = 100;
+  const PING_FREQUENCY_MS = 10000;
+  const DISPLAY_UPDATE_MS = 5000;
+
+  const [activeCheckIn, setActiveCheckIn] = useState(null); // Stores current check-in data
+  const [toastMessage, setToastMessage] = useState(null); // Notifications
+  // --- END NEW STATES/REFS/CONSTS ---
 
   const isUserInteractingRef = useRef(false);
   const [showRecenterButton, setShowRecenterButton] = useState(false);
@@ -113,8 +113,8 @@ export default function MapPage() {
 
     const subtitleHtml = hasValidSubtitle
       ? `<div style="font-size:12px;color:#333;${hasValidTitle ? 'margin-top:2px;' : ''}">${escapeHtml(subtitle)}</div>`
-      : ""; 
-    
+      : "";
+
     // 4. Combined HTML structure with close button
     const html = `<div class="custom-spot-popup custom-click-popup">
                     <div class="popup-html">
@@ -131,11 +131,11 @@ export default function MapPage() {
 
     // 6. Fix close handler to recognize the custom X button
     popup.on("open", () => {
-        // Since we are using MapLibre's default popup, the close button is inside its DOM
-        const closeBtn = popup.getElement().querySelector('.custom-popup-close-button');
-        if (closeBtn) {
-            closeBtn.onclick = () => popup.remove();
-        }
+      // Since we are using MapLibre's default popup, the close button is inside its DOM
+      const closeBtn = popup.getElement().querySelector('.custom-popup-close-button');
+      if (closeBtn) {
+        closeBtn.onclick = () => popup.remove();
+      }
     });
 
     popup.on("close", () => {
@@ -152,68 +152,68 @@ export default function MapPage() {
 
   // Function to send the user's location to Supabase
   const sendLocationPing = (lng, lat) => {
-      // Convert standard JS coordinates to WKT format for PostGIS/GEOGRAPHY type
-      const locationWKT = `POINT(${lng} ${lat})`; 
-      
-      supabase.from('live_location_pings')
-          .upsert({
-              client_id: anonClientId, 
-              current_location: locationWKT,
-              last_ping_at: new Date().toISOString()
-          })
-          .then(({ error }) => {
-              if (error) console.error('Database Ping Error:', error);
-          });
+    // Convert standard JS coordinates to WKT format for PostGIS/GEOGRAPHY type
+    const locationWKT = `POINT(${lng} ${lat})`;
+
+    supabase.from('live_location_pings')
+      .upsert({
+        client_id: anonClientId,
+        current_location: locationWKT,
+        last_ping_at: new Date().toISOString()
+      })
+      .then(({ error }) => {
+        if (error) console.error('Database Ping Error:', error);
+      });
   };
 
   // Function to delete the user's live ping from the database
   const deleteLocationPing = () => {
-      if (!anonClientId) return;
+    if (!anonClientId) return;
 
-      supabase.from('live_location_pings')
-          .delete()
-          .eq('client_id', anonClientId)
-          .then(({ error }) => {
-              if (error) console.error('Database Delete Ping Error:', error);
-          });
+    supabase.from('live_location_pings')
+      .delete()
+      .eq('client_id', anonClientId)
+      .then(({ error }) => {
+        if (error) console.error('Database Delete Ping Error:', error);
+      });
   };
 
   // Function to fetch the latest counts from the database
   const fetchAndDisplayCounts = async () => {
-      // Call the PostgreSQL function
-      const { data, error } = await supabase.rpc('get_nearby_counts', { 
-          radius_meters: COUNT_RADIUS_M 
-      });
+    // Call the PostgreSQL function
+    const { data, error } = await supabase.rpc('get_nearby_counts', {
+      radius_meters: COUNT_RADIUS_M
+    });
 
-      if (error) {
-          console.error("Error fetching counts:", error);
-          return;
-      }
+    if (error) {
+      console.error("Error fetching counts:", error);
+      return;
+    }
 
-      if (data) {
-          // Convert the array into an object for easy lookup: { spotId: count, ... }
-          const counts = data.reduce((acc, item) => {
-              acc[item.spot_id_out] = item.nearby_count;
-              return acc;
-          }, {});
-          setNearbyCounts(counts); // Update state to trigger re-render of markers
-      }
+    if (data) {
+      // Convert the array into an object for easy lookup: { spotId: count, ... }
+      const counts = data.reduce((acc, item) => {
+        acc[item.spot_id_out] = item.nearby_count;
+        return acc;
+      }, {});
+      setNearbyCounts(counts); // Update state to trigger re-render of markers
+    }
   };
 
   // Function to display check ins
   const fetchCheckInCounts = async () => {
-      const { data, error } = await supabase.rpc('get_all_active_checkins');
-      
-      if (error) console.error("Error fetching check-ins:", error);
+    const { data, error } = await supabase.rpc('get_all_active_checkins');
 
-      if (data) {
-          // Convert array to object: { location_id: count }
-          const counts = data.reduce((acc, item) => {
-              acc[item.location_id] = item.active_count;
-              return acc;
-          }, {});
-          setCheckInCounts(counts);
-      }
+    if (error) console.error("Error fetching check-ins:", error);
+
+    if (data) {
+      // Convert array to object: { location_id: count }
+      const counts = data.reduce((acc, item) => {
+        acc[item.location_id] = item.active_count;
+        return acc;
+      }, {});
+      setCheckInCounts(counts);
+    }
   };
 
   // Function to start the location pinger
@@ -231,7 +231,7 @@ export default function MapPage() {
   //             (error) => {
   //                 // ERROR: Location access failed. This often means permission was revoked.
   //                 console.warn("Pinger: Failed to get location.", error);
-                  
+
   //                 if (error.code === error.PERMISSION_DENIED || error.code === error.POSITION_UNAVAILABLE) {
   //                     deleteLocationPing();
   //                 }
@@ -239,32 +239,32 @@ export default function MapPage() {
   //             { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
   //         );
   //     };
-      
+
   //     pingerIntervalRef.current = setInterval(pinger, PING_FREQUENCY_MS);
   //     pinger(); // Run once immediately
   // };
 
   // Function to start the location pinger (RESTORED OLD VERSION)
   const startPinger = () => {
-      if (pingerIntervalRef.current) return; 
+    if (pingerIntervalRef.current) return;
 
-      const pinger = () => {
-          // 1. Get the last known location from our "Ear" (the Blue Dot watcher)
-          // This is INSTANT because it reads from memory, it doesn't ask the GPS.
-          const lastKnownLocation = userLocationRef.current;
+    const pinger = () => {
+      // 1. Get the last known location from our "Ear" (the Blue Dot watcher)
+      // This is INSTANT because it reads from memory, it doesn't ask the GPS.
+      const lastKnownLocation = userLocationRef.current;
 
-          // 2. If the "Ear" hasn't found a location yet, just wait.
-          if (!lastKnownLocation) {
-              console.log("Pinger: Waiting for first location fix...");
-              return;
-          }
+      // 2. If the "Ear" hasn't found a location yet, just wait.
+      if (!lastKnownLocation) {
+        console.log("Pinger: Waiting for first location fix...");
+        return;
+      }
 
-          // 3. Send the ping instantly
-          sendLocationPing(lastKnownLocation.longitude, lastKnownLocation.latitude);
-      };
-      
-      pingerIntervalRef.current = setInterval(pinger, PING_FREQUENCY_MS);
-      pinger(); // Run once immediately
+      // 3. Send the ping instantly
+      sendLocationPing(lastKnownLocation.longitude, lastKnownLocation.latitude);
+    };
+
+    pingerIntervalRef.current = setInterval(pinger, PING_FREQUENCY_MS);
+    pinger(); // Run once immediately
   };
   // --- END OF ADDED FUNCTIONS ---
 
@@ -273,18 +273,18 @@ export default function MapPage() {
   useEffect(() => {
     if (!anonClientId) return;
     const checkActiveCheckIn = async () => {
-        const { data } = await supabase
-            .from('check_ins')
-            .select('*')
-            .eq('client_id', anonClientId)
-            .is('checked_out_at', null)
-            .maybeSingle();
-        if (data) setActiveCheckIn(data);
+      const { data } = await supabase
+        .from('check_ins')
+        .select('*')
+        .eq('client_id', anonClientId)
+        .is('checked_out_at', null)
+        .maybeSingle();
+      if (data) setActiveCheckIn(data);
     };
     checkActiveCheckIn();
   }, [anonClientId]);
 
-// --- NEW: Switch Map Style when Theme Changes ---
+  // --- NEW: Switch Map Style when Theme Changes ---
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -295,27 +295,27 @@ export default function MapPage() {
 
     // 2. Restore the blue route line (MapLibre clears layers on style change)
     map.once('styledata', () => {
-        if (!map.getSource('route')) {
-            map.addSource('route', {
-                'type': 'geojson',
-                'data': {
-                    'type': 'Feature',
-                    'properties': {},
-                    'geometry': { 'type': 'LineString', 'coordinates': [] }
-                }
-            });
-            map.addLayer({
-                'id': 'route',
-                'type': 'line',
-                'source': 'route',
-                'layout': { 'line-join': 'round', 'line-cap': 'round' },
-                'paint': {
-                    'line-color': '#007bff',
-                    'line-width': 7,
-                    'line-opacity': 0.8
-                }
-            });
-        }
+      if (!map.getSource('route')) {
+        map.addSource('route', {
+          'type': 'geojson',
+          'data': {
+            'type': 'Feature',
+            'properties': {},
+            'geometry': { 'type': 'LineString', 'coordinates': [] }
+          }
+        });
+        map.addLayer({
+          'id': 'route',
+          'type': 'line',
+          'source': 'route',
+          'layout': { 'line-join': 'round', 'line-cap': 'round' },
+          'paint': {
+            'line-color': '#007bff',
+            'line-width': 7,
+            'line-opacity': 0.8
+          }
+        });
+      }
     });
   }, [theme]); // Run whenever 'theme' changes
 
@@ -375,9 +375,9 @@ export default function MapPage() {
     map.on('moveend', () => {
       updateRecenterButtonVisibility();
     });
-    
+
     map.on("load", async () => {
-      try { map.resize(); } catch (e) {}
+      try { map.resize(); } catch (e) { }
       setGeoPermissionStatus('prompt');
 
       // ... (Route source/layer code remains the same) ...
@@ -405,7 +405,7 @@ export default function MapPage() {
         innerEl.className = 'spot-marker-image';
         innerEl.style.backgroundImage = `url(${spot.imageUrl})`;
         // Set Default Border immediately so it's not invisible
-        innerEl.style.border = "3px solid #fff"; 
+        innerEl.style.border = "3px solid #fff";
         innerEl.style.boxShadow = "0 2px 4px rgba(0,0,0,0.3)";
         el.appendChild(innerEl);
 
@@ -420,7 +420,7 @@ export default function MapPage() {
                 0 users nearby
             </div>
         `;
-        el.appendChild(countDisplay); 
+        el.appendChild(countDisplay);
 
         // 4. Popup
         const customPopupEl = document.createElement('div');
@@ -463,7 +463,7 @@ export default function MapPage() {
 
         // 7. Store the marker
         spotMarkersRef.current.push(marker);
-     });
+      });
       // --- END CUSTOM SPOT MARKERS ---
       setIsMapLoaded(true);
     });
@@ -496,21 +496,21 @@ export default function MapPage() {
         });
       }
       // --- END OF ADDED BLOCK ---
-      
+
       // Clear any previous 'click' marker or popup
-      if (popupRef.current) { popupRef.current.remove(); popupRef.current = null; } 
+      if (popupRef.current) { popupRef.current.remove(); popupRef.current = null; }
       if (clickMarkerRef.current) { clickMarkerRef.current.remove(); clickMarkerRef.current = null; }
 
       // --- Geocoding logic (unchanged) ---
-      let nameFromMap = ""; try { const queryPx = 5; const bbox = [ [e.point.x - queryPx, e.point.y - queryPx], [e.point.x + queryPx, e.point.y + queryPx] ]; const features = map.queryRenderedFeatures(bbox); let namedFeature = features.find(f => f.layer.type === 'symbol' && f.properties.name); if (!namedFeature) namedFeature = features.find(f => f.layer.type === 'fill' && f.properties.name); if (namedFeature) nameFromMap = namedFeature.properties.name; } catch (queryErr) { console.warn("queryRenderedFeatures error:", queryErr); }
+      let nameFromMap = ""; try { const queryPx = 5; const bbox = [[e.point.x - queryPx, e.point.y - queryPx], [e.point.x + queryPx, e.point.y + queryPx]]; const features = map.queryRenderedFeatures(bbox); let namedFeature = features.find(f => f.layer.type === 'symbol' && f.properties.name); if (!namedFeature) namedFeature = features.find(f => f.layer.type === 'fill' && f.properties.name); if (namedFeature) nameFromMap = namedFeature.properties.name; } catch (queryErr) { console.warn("queryRenderedFeatures error:", queryErr); }
       const fallbackCoords = `Coords: ${lat.toFixed(5)}, ${lng.toFixed(5)}`; let address = fallbackCoords; let nameFromAPI = ""; const addrUrl = `https://api.maptiler.com/geocoding/${lng},${lat}.json?key=${MAPTILER_KEY}`; const poiUrl = `https://api.maptiler.com/geocoding/${lng},${lat}.json?key=${MAPTILER_KEY}&types=poi&limit=1`; try { const [addrResponse, poiResponse] = await Promise.all([fetch(addrUrl), fetch(poiUrl)]); if (addrResponse.ok) { const addrData = await addrResponse.json(); address = addrData?.features?.[0]?.place_name || fallbackCoords; } if (poiResponse.ok) { const poiData = await poiResponse.json(); nameFromAPI = poiData?.features?.[0]?.text || ""; } } catch (err) { console.error("Reverse geocode error:", err); }
       const buildingName = nameFromAPI || nameFromMap; const title = buildingName ? escapeHtml(buildingName) : escapeHtml(address); const subtitle = buildingName ? escapeHtml(address) : "";
       // --- End Geocoding logic ---
 
       // Use the createPopup helper (it has the close listener built in)
       popupRef.current = createPopup(lng, lat, title, subtitle);
-      popupRef.current.addTo(map); 
-      
+      popupRef.current.addTo(map);
+
       // --- 6. CREATE THE CUSTOM PAW MARKER ---
       const el = document.createElement('div');
       el.className = 'custom-click-marker'; // Use the class we defined in index.css
@@ -518,8 +518,8 @@ export default function MapPage() {
       // Create the marker using the element and add to map
       const pawMarker = new maplibregl.Marker({ element: el })
         .setLngLat([lng, lat])
-        .addTo(map); 
-      
+        .addTo(map);
+
       // Add the popup to the map
       clickMarkerRef.current = pawMarker;
     }); // End map.on("click")
@@ -529,36 +529,36 @@ export default function MapPage() {
     return () => {
       if (watchIdRef.current) { navigator.geolocation.clearWatch(watchIdRef.current); }
       spotMarkersRef.current = []; // Clear the markers array
-      if (mapRef.current) { 
+      if (mapRef.current) {
         mapRef.current.off('dragstart', onInteractionStart);
         mapRef.current.off('touchstart', onInteractionStart);
         mapRef.current.off('dragend', onInteractionEnd);
         mapRef.current.off('touchend', onInteractionEnd);
-        mapRef.current.off('moveend', updateRecenterButtonVisibility); 
-        mapRef.current.remove(); 
-        mapRef.current = null; }
+        mapRef.current.off('moveend', updateRecenterButtonVisibility);
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
     };
 
-  }, []);  
+  }, []);
 
   // --- NEW EFFECT TO START GEOLOCATION (THE BLUE DOT) ---
   useEffect(() => {
     // 1. Wait for map to load before starting
     if (!isMapLoaded) return;
-
     const startWatching = () => {
       if (watchIdRef.current) return;
-      
+
       watchIdRef.current = navigator.geolocation.watchPosition(
         async (position) => {
           // --- CRITICAL FIX: Update status without restarting the watcher ---
           // We set this to 'granted' so the Pinger knows it can start.
-          setGeoPermissionStatus('granted'); 
-          
-          const { longitude, latitude } = position.coords; 
-          const map = mapRef.current; if (!map) return; 
+          setGeoPermissionStatus('granted');
+
+          const { longitude, latitude } = position.coords;
+          const map = mapRef.current; if (!map) return;
           const userCoords = [longitude, latitude];
-          
+
           // Update the Ref so the Pinger can read it
           userLocationRef.current = { longitude, latitude };
 
@@ -566,10 +566,10 @@ export default function MapPage() {
           const fallbackAddress = `Coords: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
           let address = fallbackAddress;
           let nameFromAPI = "";
-          
+
           const addrUrl = `https://api.maptiler.com/geocoding/${longitude},${latitude}.json?key=${MAPTILER_KEY}`;
           const poiUrl = `https://api.maptiler.com/geocoding/${longitude},${latitude}.json?key=${MAPTILER_KEY}&types=poi&limit=1`;
-          
+
           try {
             const [addrResponse, poiResponse] = await Promise.all([fetch(addrUrl), fetch(poiUrl)]);
             if (addrResponse.ok) {
@@ -578,7 +578,7 @@ export default function MapPage() {
             }
             if (poiResponse.ok) {
               const poiData = await poiResponse.json();
-              nameFromAPI = poiData?.features?.[0]?.text || ""; 
+              nameFromAPI = poiData?.features?.[0]?.text || "";
             }
           } catch (err) {
             console.warn("User location reverse geocode error:", err);
@@ -594,48 +594,48 @@ export default function MapPage() {
                                 <button class="custom-popup-close-button maplibregl-popup-close-button">&times;</button>
                              </div>`;
 
-          if (!userLocationMarkerRef.current) { 
+          if (!userLocationMarkerRef.current) {
             const el = document.createElement('div');
             const innerEl = document.createElement('div');
-            innerEl.className = 'custom-user-marker'; 
+            innerEl.className = 'custom-user-marker';
             el.appendChild(innerEl);
 
-            const userPopup = new maplibregl.Popup({ offset: 25, closeButton: false }).setHTML(popupHtml); 
+            const userPopup = new maplibregl.Popup({ offset: 25, closeButton: false }).setHTML(popupHtml);
 
             userPopup.on("open", () => {
               const closeBtn = userPopup.getElement().querySelector('.custom-popup-close-button');
               if (closeBtn) closeBtn.onclick = () => userPopup.remove();
             });
 
-            userLocationMarkerRef.current = new maplibregl.Marker({ element: el, anchor: 'bottom' }) 
-                .setLngLat(userCoords)
-                .setPopup(userPopup)
-                .addTo(map);
-            
+            userLocationMarkerRef.current = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+              .setLngLat(userCoords)
+              .setPopup(userPopup)
+              .addTo(map);
+
             if (isAutoPanEnabledRef.current && !location.state?.id) {
               map.flyTo({ center: userCoords, zoom: 17, essential: true });
             }
-          } else { 
-            userLocationMarkerRef.current.setLngLat(userCoords); 
+          } else {
+            userLocationMarkerRef.current.setLngLat(userCoords);
             const userPopup = userLocationMarkerRef.current.getPopup();
             if (userPopup) {
               userPopup.setHTML(popupHtml);
               userPopup.once("open", () => {
-                  const closeBtn = userPopup.getElement().querySelector('.custom-popup-close-button');
-                  if (closeBtn) closeBtn.onclick = () => userPopup.remove();
+                const closeBtn = userPopup.getElement().querySelector('.custom-popup-close-button');
+                if (closeBtn) closeBtn.onclick = () => userPopup.remove();
               });
-              userPopup.setLngLat(userCoords); 
+              userPopup.setLngLat(userCoords);
             }
           }
-          
+
           if (isAutoPanEnabledRef.current && !isUserInteractingRef.current) {
             map.panTo(userCoords);
           }
           updateRecenterButtonVisibility();
         },
-        (error) => { 
-             console.warn(`watchPosition error: ${error.message}`);
-             if (error.code === 1) setGeoPermissionStatus('denied');
+        (error) => {
+          console.warn(`watchPosition error: ${error.message}`);
+          if (error.code === 1) setGeoPermissionStatus('denied');
         },
         { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
       );
@@ -643,13 +643,13 @@ export default function MapPage() {
 
     // 2. Start immediately if browser supports it
     if (navigator.geolocation) {
-         startWatching();
+      startWatching();
     }
 
     return () => {
       if (watchIdRef.current) { navigator.geolocation.clearWatch(watchIdRef.current); }
     };
-    
+
     // --- DEPENDENCY CHANGE ---
     // We REMOVED 'geoPermissionStatus' from here. 
     // This ensures the watcher doesn't reset when we grant permission.
@@ -658,36 +658,36 @@ export default function MapPage() {
   // --- NEW EFFECT TO HANDLE SPOT NAVIGATION (WITH OPENROUTESERVICE) ---
   useEffect(() => {
     const map = mapRef.current;
-    
+
     // Wait for map, loaded status, permission status, and a spot to be found
-  	if (!map || !isMapLoaded || !geoPermissionStatus || !location.state?.spotToFind) {
+    if (!map || !isMapLoaded || !geoPermissionStatus || !location.state?.spotToFind) {
       return;
     }
 
     // 1. Clear any existing route from the map
-  	const routeSource = map.getSource('route');
-  	if (routeSource) {
+    const routeSource = map.getSource('route');
+    if (routeSource) {
       routeSource.setData({
         'type': 'Feature', 'properties': {},
         'geometry': { 'type': 'LineString', 'coordinates': [] }
       });
-  	}
+    }
 
-  	// 2. Get spot data
-  	const { name, coords } = location.state.spotToFind;
-  	const [spotLng, spotLat] = coords;
-  	
-  	setIsAutoPanEnabled(false); // Stop auto-pan
-  	isNavigatingRef.current = true; // Set flag to prevent click
+    // 2. Get spot data
+    const { name, coords } = location.state.spotToFind;
+    const [spotLng, spotLat] = coords;
 
-  	// 3. Get user location
-  	const userMarker = userLocationMarkerRef.current;
+    setIsAutoPanEnabled(false); // Stop auto-pan
+    isNavigatingRef.current = true; // Set flag to prevent click
 
-  	// 4. Define function to show popup (used by both paths)
-  	const showSpotPopup = () => {
+    // 3. Get user location
+    const userMarker = userLocationMarkerRef.current;
+
+    // 4. Define function to show popup (used by both paths)
+    const showSpotPopup = () => {
       let address = `Coords: ${spotLat.toFixed(5)}, ${spotLng.toFixed(5)}`;
       const addrUrl = `https://api.maptiler.com/geocoding/${spotLng},${spotLat}.json?key=${MAPTILER_KEY}`;
-      
+
       fetch(addrUrl)
         .then(response => response.json())
         .then(data => { address = data?.features?.[0]?.place_name || address; })
@@ -695,286 +695,286 @@ export default function MapPage() {
         .finally(() => {
           if (popupRef.current) popupRef.current.remove();
           if (clickMarkerRef.current) clickMarkerRef.current.remove();
-  	       popupRef.current = createPopup(spotLng, spotLat, name, address);
+          popupRef.current = createPopup(spotLng, spotLat, name, address);
           popupRef.current.addTo(map);
         });
-  	};
-  	
-  	// 5. Define the "Spot Only" fallback function
-  	const showSpotOnly = (message) => {
-  	  if (message) showErrorMessage(message);
-  	  map.flyTo({ center: coords, zoom: 16, essential: true });
-  	  showSpotPopup(); // Show the popup
-  	  map.once('moveend', () => { isNavigatingRef.current = false; });
-  	};
+    };
 
-  	// 6. Define the "Draw Route" function
-  	const fetchAndDrawRoute = (userLng, userLat) => {
+    // 5. Define the "Spot Only" fallback function
+    const showSpotOnly = (message) => {
+      if (message) showErrorMessage(message);
+      map.flyTo({ center: coords, zoom: 16, essential: true });
+      showSpotPopup(); // Show the popup
+      map.once('moveend', () => { isNavigatingRef.current = false; });
+    };
+
+    // 6. Define the "Draw Route" function
+    const fetchAndDrawRoute = (userLng, userLat) => {
       const url = `https://api.openrouteservice.org/v2/directions/cycling-regular/geojson`; //Drawing cycling-regular line
       const body = JSON.stringify({
-        "coordinates": [ [userLng, userLat], [spotLng, spotLat] ]
+        "coordinates": [[userLng, userLat], [spotLng, spotLat]]
       });
 
       fetch(url, {
         method: 'POST',
         headers: {
-  	       'Accept': 'application/json, application/geo+json, application/gpx+xml, img/png; charset=utf-8',
-  	       'Content-Type': 'application/json',
-  	       'Authorization': OPENROUTE_KEY
-  	     },
+          'Accept': 'application/json, application/geo+json, application/gpx+xml, img/png; charset=utf-8',
+          'Content-Type': 'application/json',
+          'Authorization': OPENROUTE_KEY
+        },
         body: body
       })
-  	   .then(response => {
-  	 	  if (!response.ok) throw new Error("Route not found");
-  	 	  return response.json();
-  	 	})
-      .then(data => {
-        if (data.features && data.features.length > 0) {
-          const geometry = data.features[0].geometry; // The line data
-  	       map.getSource('route').setData(geometry); // Draw line
+        .then(response => {
+          if (!response.ok) throw new Error("Route not found");
+          return response.json();
+        })
+        .then(data => {
+          if (data.features && data.features.length > 0) {
+            const geometry = data.features[0].geometry; // The line data
+            map.getSource('route').setData(geometry); // Draw line
 
-  	       // Fit map to route
-  	       const bounds = new maplibregl.LngLatBounds();
-  	       geometry.coordinates.forEach(coord => bounds.extend(coord));
-  	       map.fitBounds(bounds, {
-  	     	  padding: { top: 150, bottom: 100, left: 100, right: 100 },
-  	     	  essential: true
-  	       });
-        } else {
-  	       throw new Error("No routes in response");
-       }
-      })
-  	  .catch(err => {
-  	 	  console.error("Routing error:", err);
-  	 	  // Fallback to spot-only view if routing fails
-  	 	  showSpotOnly("Could not fetch route. Showing spot only.");
-  	 	})
-  	  .finally(() => {
-  	 	  // Whether route succeeded or failed, show the spot popup
-  	 	  showSpotPopup(); 
-  	 	  map.once('moveend', () => { isNavigatingRef.current = false; });
-      });
-  	};
+            // Fit map to route
+            const bounds = new maplibregl.LngLatBounds();
+            geometry.coordinates.forEach(coord => bounds.extend(coord));
+            map.fitBounds(bounds, {
+              padding: { top: 150, bottom: 100, left: 100, right: 100 },
+              essential: true
+            });
+          } else {
+            throw new Error("No routes in response");
+          }
+        })
+        .catch(err => {
+          console.error("Routing error:", err);
+          // Fallback to spot-only view if routing fails
+          showSpotOnly("Could not fetch route. Showing spot only.");
+        })
+        .finally(() => {
+          // Whether route succeeded or failed, show the spot popup
+          showSpotPopup();
+          map.once('moveend', () => { isNavigatingRef.current = false; });
+        });
+    };
 
-  	// 7. MAIN LOGIC
-  	if (geoPermissionStatus === 'denied' || geoPermissionStatus === 'unsupported') {
-  	  // User has blocked location, just show the spot
-  	  // showSpotOnly("Location disabled. Showing spot only."); //Comment for showing spot only
-  	} else if (geoPermissionStatus === 'granted' || geoPermissionStatus === 'prompt') {
-  	  // User has *either* already granted, or will be prompted now.
-  	  // We use getCurrentPosition() because it's a one-time request that
-  	  // will also trigger the permission prompt if needed.
-  	  navigator.geolocation.getCurrentPosition(
-  	 	  (position) => {
-    	 	  // SUCCESS: We have the user's location
-  	   	   const { longitude, latitude } = position.coords;
-  	   	   fetchAndDrawRoute(longitude, latitude);
-  	   	},
-  	 	  (error) => {
-  	 	 	  // ERROR: User clicked "Block" or GPS failed
-  	 	 	  console.warn(`Geolocation error (${error.code}): ${error.message}`);
-  	 	 	  showSpotOnly("Location denied or unavailable. Showing spot only.");
-  	 	 	},
-  	 	  { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 } // 10 sec timeout
-   	 );
-  	}
+    // 7. MAIN LOGIC
+    if (geoPermissionStatus === 'denied' || geoPermissionStatus === 'unsupported') {
+      // User has blocked location, just show the spot
+      // showSpotOnly("Location disabled. Showing spot only."); //Comment for showing spot only
+    } else if (geoPermissionStatus === 'granted' || geoPermissionStatus === 'prompt') {
+      // User has *either* already granted, or will be prompted now.
+      // We use getCurrentPosition() because it's a one-time request that
+      // will also trigger the permission prompt if needed.
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          // SUCCESS: We have the user's location
+          const { longitude, latitude } = position.coords;
+          fetchAndDrawRoute(longitude, latitude);
+        },
+        (error) => {
+          // ERROR: User clicked "Block" or GPS failed
+          console.warn(`Geolocation error (${error.code}): ${error.message}`);
+          showSpotOnly("Location denied or unavailable. Showing spot only.");
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 } // 10 sec timeout
+      );
+    }
   }, [location.state?.id, navigate, isMapLoaded, geoPermissionStatus]); // <-- Add geoPermissionStatus
 
   // --- 1. Effect to START/STOP the Location Pinger ---
   useEffect(() => {
-      // Logic: Once map is loaded AND we have confirmed permission (from Fix 2), start the interval.
-      if (isMapLoaded && geoPermissionStatus === 'granted' && anonClientId) { 
-          startPinger();
-      } else {
-          if (pingerIntervalRef.current) {
-              clearInterval(pingerIntervalRef.current);
-              pingerIntervalRef.current = null;
-          }
+    // Logic: Once map is loaded AND we have confirmed permission (from Fix 2), start the interval.
+    if (isMapLoaded && geoPermissionStatus === 'granted' && anonClientId) {
+      startPinger();
+    } else {
+      if (pingerIntervalRef.current) {
+        clearInterval(pingerIntervalRef.current);
+        pingerIntervalRef.current = null;
       }
-      
-      return () => {
-          if (pingerIntervalRef.current) {
-              clearInterval(pingerIntervalRef.current);
-          }
-      };
+    }
+
+    return () => {
+      if (pingerIntervalRef.current) {
+        clearInterval(pingerIntervalRef.current);
+      }
+    };
   }, [isMapLoaded, geoPermissionStatus, anonClientId]);
 
 
   // --- 2. Effect to START/STOP the Count Updater ---
   useEffect(() => {
-      if (isMapLoaded) {
-          // Define a wrapper to call both
-          const updateAll = () => {
-              fetchAndDisplayCounts(); // Nearby (Blue dots)
-              fetchCheckInCounts();    // Check-ins (Database)
-          };
-
-          updaterIntervalRef.current = setInterval(updateAll, DISPLAY_UPDATE_MS);
-          
-          // Run immediately
-          updateAll();
-      }
-      
-      return () => {
-          if (updaterIntervalRef.current) {
-              clearInterval(updaterIntervalRef.current);
-          }
+    if (isMapLoaded) {
+      // Define a wrapper to call both
+      const updateAll = () => {
+        fetchAndDisplayCounts(); // Nearby (Blue dots)
+        fetchCheckInCounts();    // Check-ins (Database)
       };
+
+      updaterIntervalRef.current = setInterval(updateAll, DISPLAY_UPDATE_MS);
+
+      // Run immediately
+      updateAll();
+    }
+
+    return () => {
+      if (updaterIntervalRef.current) {
+        clearInterval(updaterIntervalRef.current);
+      }
+    };
   }, [isMapLoaded]);
 
 
-//  // --- 3. Effect to RENDER NEARBY COUNTS AND BUSYNESS (ENHANCED) ---
-// useEffect(() => {
-//     // Wait for the map and markers to be ready
-//     if (!mapRef.current || spotMarkersRef.current.length === 0) return;
+  //  // --- 3. Effect to RENDER NEARBY COUNTS AND BUSYNESS (ENHANCED) ---
+  // useEffect(() => {
+  //     // Wait for the map and markers to be ready
+  //     if (!mapRef.current || spotMarkersRef.current.length === 0) return;
 
-//     // Loop through the markers we saved in our ref
-//     spotMarkersRef.current.forEach(marker => {
-//         // Get the marker's HTML element
-//         const markerEl = marker.getElement();
-//         if (!markerEl) return;
+  //     // Loop through the markers we saved in our ref
+  //     spotMarkersRef.current.forEach(marker => {
+  //         // Get the marker's HTML element
+  //         const markerEl = marker.getElement();
+  //         if (!markerEl) return;
 
-//         // 1. Get the spot ID directly from the dataset attribute we set during creation
-//         const spotId = Number(markerEl.dataset.spotId);
-//         if (!spotId) return; // Skip if the ID wasn't set
+  //         // 1. Get the spot ID directly from the dataset attribute we set during creation
+  //         const spotId = Number(markerEl.dataset.spotId);
+  //         if (!spotId) return; // Skip if the ID wasn't set
 
-//         // 2. Get the count from state (default to 0)
-//         const count = nearbyCounts[spotId] || 0;
+  //         // 2. Get the count from state (default to 0)
+  //         const count = nearbyCounts[spotId] || 0;
 
-//         // 3. Get busyness data for this spot (from check-ins)
-//         const busynessData = allSpotsBusyness?.[spotId];
-//         const busynessLevel = busynessData?.avgBusyness || null;
-//         const checkInCount = busynessData?.activeCount || 0;
+  //         // 3. Get busyness data for this spot (from check-ins)
+  //         const busynessData = allSpotsBusyness?.[spotId];
+  //         const busynessLevel = busynessData?.avgBusyness || null;
+  //         const checkInCount = busynessData?.activeCount || 0;
 
-//         // 4. Get color based on busyness level
-//         const colorInfo = getBusynessColor(busynessLevel);
+  //         // 4. Get color based on busyness level
+  //         const colorInfo = getBusynessColor(busynessLevel);
 
-//         // 5. Find the count display element *inside* this specific marker
-//         const countEl = markerEl.querySelector('.spot-marker-count');
+  //         // 5. Find the count display element *inside* this specific marker
+  //         const countEl = markerEl.querySelector('.spot-marker-count');
 
-//         if (countEl) {
-//             // SCENARIO A: There are explicit check-ins (Friend's Logic)
-//             if (checkInCount > 0) {
-//                 countEl.innerHTML = `
-//                     <div style="
-//                         background-color: ${colorInfo.color};
-//                         color: white;
-//                         padding: 4px 8px;
-//                         border-radius: 12px;
-//                         font-size: 11px;
-//                         font-weight: bold;
-//                         box-shadow: 0 2px 4px rgba(0,0,0,0.3);
-//                         display: flex;
-//                         align-items: center;
-//                         gap: 4px;
-//                         width: 100%;
-//                         height: 100%;
-//                         justify-content: center;
-//                     ">
-//                         <span style="font-size: 13px;">${busynessLevel ? busynessLevel.toFixed(1) : '-'}</span>
-//                         <span style="opacity: 0.9;">• ${checkInCount} check-in${checkInCount !== 1 ? 's' : ''}</span>
-//                     </div>
-//                 `;
-//                 // Ensure the parent container doesn't conflict with the inner HTML styles
-//                 countEl.style.padding = '0';
-//                 countEl.style.border = 'none';
-//                 countEl.style.background = 'none';
-//             } 
-//             // SCENARIO B: No check-ins, just nearby users (Your Logic + Dark Mode Support)
-//             else {
-//                 // 1. Set the text
-//                 countEl.innerText = `${count} user${count !== 1 ? 's' : ''} nearby`;
-                
-//                 // 2. CRITICAL: Clear all inline styles. 
-//                 // This allows 'src/index.css' to take over.
-//                 // In Light Mode -> CSS makes it White.
-//                 // In Dark Mode -> CSS makes it Dark/Transparent.
-//                 countEl.style.backgroundColor = '';
-//                 countEl.style.color = '';
-//                 countEl.style.padding = '';
-//                 countEl.style.border = '';
-//                 countEl.style.background = ''; // Clear shorthand
-//                 countEl.style.width = '';
-//                 countEl.style.height = '';
-//             }
+  //         if (countEl) {
+  //             // SCENARIO A: There are explicit check-ins (Friend's Logic)
+  //             if (checkInCount > 0) {
+  //                 countEl.innerHTML = `
+  //                     <div style="
+  //                         background-color: ${colorInfo.color};
+  //                         color: white;
+  //                         padding: 4px 8px;
+  //                         border-radius: 12px;
+  //                         font-size: 11px;
+  //                         font-weight: bold;
+  //                         box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  //                         display: flex;
+  //                         align-items: center;
+  //                         gap: 4px;
+  //                         width: 100%;
+  //                         height: 100%;
+  //                         justify-content: center;
+  //                     ">
+  //                         <span style="font-size: 13px;">${busynessLevel ? busynessLevel.toFixed(1) : '-'}</span>
+  //                         <span style="opacity: 0.9;">• ${checkInCount} check-in${checkInCount !== 1 ? 's' : ''}</span>
+  //                     </div>
+  //                 `;
+  //                 // Ensure the parent container doesn't conflict with the inner HTML styles
+  //                 countEl.style.padding = '0';
+  //                 countEl.style.border = 'none';
+  //                 countEl.style.background = 'none';
+  //             } 
+  //             // SCENARIO B: No check-ins, just nearby users (Your Logic + Dark Mode Support)
+  //             else {
+  //                 // 1. Set the text
+  //                 countEl.innerText = `${count} user${count !== 1 ? 's' : ''} nearby`;
 
-//             // Always show the bubble
-//             countEl.style.display = 'flex';
-//         }
-//     });
-// }, [nearbyCounts, allSpotsBusyness]); // This hook runs every time data is updated
+  //                 // 2. CRITICAL: Clear all inline styles. 
+  //                 // This allows 'src/index.css' to take over.
+  //                 // In Light Mode -> CSS makes it White.
+  //                 // In Dark Mode -> CSS makes it Dark/Transparent.
+  //                 countEl.style.backgroundColor = '';
+  //                 countEl.style.color = '';
+  //                 countEl.style.padding = '';
+  //                 countEl.style.border = '';
+  //                 countEl.style.background = ''; // Clear shorthand
+  //                 countEl.style.width = '';
+  //                 countEl.style.height = '';
+  //             }
 
-// --- 3. Effect to RENDER NEARBY COUNTS AND ACTIVE STATUS (Combined Stack) ---
-useEffect(() => {
+  //             // Always show the bubble
+  //             countEl.style.display = 'flex';
+  //         }
+  //     });
+  // }, [nearbyCounts, allSpotsBusyness]); // This hook runs every time data is updated
+
+  // --- 3. Effect to RENDER NEARBY COUNTS AND ACTIVE STATUS (Combined Stack) ---
+  useEffect(() => {
     if (!mapRef.current || spotMarkersRef.current.length === 0) return;
 
     spotMarkersRef.current.forEach(marker => {
-        const markerEl = marker.getElement();
-        if (!markerEl) return;
-        const spotId = Number(markerEl.dataset.spotId);
-        if (!spotId) return; 
+      const markerEl = marker.getElement();
+      if (!markerEl) return;
+      const spotId = Number(markerEl.dataset.spotId);
+      if (!spotId) return;
 
-        // 1. VISUAL: Active Check-In Border (Pulse/Glow for current user)
-        const innerEl = markerEl.querySelector('.spot-marker-image');
-        const isActiveSpot = activeCheckIn?.location_id === spotId;
+      // 1. VISUAL: Active Check-In Border (Pulse/Glow for current user)
+      const innerEl = markerEl.querySelector('.spot-marker-image');
+      const isActiveSpot = activeCheckIn?.location_id === spotId;
 
-        if (innerEl) {
-            if (isActiveSpot) {
-                innerEl.style.border = "3px solid #22c55e"; 
-                innerEl.style.boxShadow = "0 0 15px rgba(34, 197, 94, 0.6)";
-            } else {
-                innerEl.style.border = "3px solid #fff"; 
-                innerEl.style.boxShadow = "0 2px 4px rgba(0,0,0,0.3)"; 
-            }
+      if (innerEl) {
+        if (isActiveSpot) {
+          innerEl.style.border = "3px solid #22c55e";
+          innerEl.style.boxShadow = "0 0 15px rgba(34, 197, 94, 0.6)";
+        } else {
+          innerEl.style.border = "3px solid #fff";
+          innerEl.style.boxShadow = "0 2px 4px rgba(0,0,0,0.3)";
         }
+      }
 
-        // 2. DATA
-        const nearbyCount = nearbyCounts[spotId] || 0;
-        const liveCheckInCount = checkInCounts[spotId] || 0; // From your new Supabase function
+      // 2. DATA
+      const nearbyCount = nearbyCounts[spotId] || 0;
+      const liveCheckInCount = checkInCounts[spotId] || 0; // From your new Supabase function
 
-        // 3. RENDER STACK
-        const countEl = markerEl.querySelector('.spot-marker-count');
+      // 3. RENDER STACK
+      const countEl = markerEl.querySelector('.spot-marker-count');
 
-        if (countEl) {
-            let htmlContent = '';
-            let bubbleContent = '';
-            let bubbleStyle = '';
+      if (countEl) {
+        let htmlContent = '';
+        let bubbleContent = '';
+        let bubbleStyle = '';
 
-            // --- LOGIC: Combine Check-ins and Nearby into ONE bubble ---
-            if (liveCheckInCount > 0) {
-                // Case A: People are checked in -> Show Green Border & Combined Text
-                bubbleStyle = 'border: 2px solid #22c55e; font-weight: 600;';
-                
-                bubbleContent = `
+        // --- LOGIC: Combine Check-ins and Nearby into ONE bubble ---
+        if (liveCheckInCount > 0) {
+          // Case A: People are checked in -> Show Green Border & Combined Text
+          bubbleStyle = 'border: 2px solid #22c55e; font-weight: 600;';
+
+          bubbleContent = `
                     <span style="color: #15803d; font-weight: 800;">${liveCheckInCount} checked in</span>
                     <span style="margin: 0 5px; color: #ccc;">|</span>
                     <span>${nearbyCount} nearby</span>
                 `;
-            } else {
-                // Case B: No one checked in -> Standard Grey/White style
-                bubbleContent = `${nearbyCount} user${nearbyCount !== 1 ? 's' : ''} nearby`;
-            }
+        } else {
+          // Case B: No one checked in -> Standard Grey/White style
+          bubbleContent = `${nearbyCount} user${nearbyCount !== 1 ? 's' : ''} nearby`;
+        }
 
-            // Render the single combined bubble
-            htmlContent += `
+        // Render the single combined bubble
+        htmlContent += `
                 <div class="spot-bubble-nearby" style="${bubbleStyle}">
                     ${bubbleContent}
                 </div>
             `;
 
-            // --- BOTTOM: "You are here" (Only if YOU are checked in) ---
-            if (isActiveSpot) {
-                htmlContent += `
+        // --- BOTTOM: "You are here" (Only if YOU are checked in) ---
+        if (isActiveSpot) {
+          htmlContent += `
                     <div class="spot-bubble-active">
                         ✓ Checked in here
                     </div>
                 `;
-            }
-
-            countEl.innerHTML = htmlContent;
         }
+
+        countEl.innerHTML = htmlContent;
+      }
     });
-}, [nearbyCounts, checkInCounts, activeCheckIn, isMapLoaded]);
+  }, [nearbyCounts, checkInCounts, activeCheckIn, isMapLoaded]);
 
 
   // --- ALL SEARCH FUNCTIONS (CORRECTED) ---
@@ -1001,7 +1001,7 @@ useEffect(() => {
   };
 
   const handleSearch = async (e) => {
-    e?.preventDefault?.(); 
+    e?.preventDefault?.();
     const q = query.trim();
 
     // --- THIS IS THE FIX ---
@@ -1013,74 +1013,74 @@ useEffect(() => {
     }
     // --- END OF FIX ---
 
-    if (clickMarkerRef.current) { clickMarkerRef.current.remove(); clickMarkerRef.current = null; } 
+    if (clickMarkerRef.current) { clickMarkerRef.current.remove(); clickMarkerRef.current = null; }
     if (popupRef.current) { popupRef.current.remove(); popupRef.current = null; }
-    
-    const bboxParam = UCONN_BBOX.join(","); 
-    const proximityParam = UCONN_CENTER.join(","); 
-    const typesParam = "poi,address"; 
+
+    const bboxParam = UCONN_BBOX.join(",");
+    const proximityParam = UCONN_CENTER.join(",");
+    const typesParam = "poi,address";
     const url = `https://api.maptiler.com/geocoding/${encodeURIComponent(q)}.json?key=${MAPTILER_KEY}&limit=8&bbox=${bboxParam}&proximity=${proximityParam}&types=${typesParam}`;
-    
+
     try {
-      const resp = await fetch(url); 
+      const resp = await fetch(url);
       if (!resp.ok) throw new Error(`Geocoding error ${resp.status}`);
-      const data = await resp.json(); 
+      const data = await resp.json();
       const feats = (data.features || []).slice(0, 8);
-      
-      setResults(feats); 
-      clearResultMarkers(); 
-      const map = mapRef.current; 
+
+      setResults(feats);
+      clearResultMarkers();
+      const map = mapRef.current;
       if (!map) return;
-      
+
       feats.forEach((f, idx) => {
-        const [lon, lat] = f.geometry.coordinates; 
-        const placeName = f.text || "Result"; 
+        const [lon, lat] = f.geometry.coordinates;
+        const placeName = f.text || "Result";
         const fullAddress = f.place_name || "";
         const popup = createPopup(lon, lat, placeName, fullAddress);
-        const marker = new maplibregl.Marker({ color: "#007bff" }).setLngLat([lon, lat]).setPopup(popup).addTo(map); 
+        const marker = new maplibregl.Marker({ color: "#007bff" }).setLngLat([lon, lat]).setPopup(popup).addTo(map);
         resultMarkersRef.current.push(marker);
       });
-      
-      if (feats.length > 0) { 
-        const [lon, lat] = feats[0].geometry.coordinates; 
+
+      if (feats.length > 0) {
+        const [lon, lat] = feats[0].geometry.coordinates;
         // Using zoom: 17 here to match your other zooms
-        map.flyTo({ center: [lon, lat], zoom: 17, essential: true }); 
-        if (resultMarkersRef.current[0]) { 
-          resultMarkersRef.current[0].togglePopup(); 
-          popupRef.current = resultMarkersRef.current[0].getPopup(); 
-        } 
+        map.flyTo({ center: [lon, lat], zoom: 17, essential: true });
+        if (resultMarkersRef.current[0]) {
+          resultMarkersRef.current[0].togglePopup();
+          popupRef.current = resultMarkersRef.current[0].getPopup();
+        }
       }
-    } catch (err) { 
-      console.error("Search error:", err); 
-      setResults([]); 
+    } catch (err) {
+      console.error("Search error:", err);
+      setResults([]);
     }
   };
 
   const handleResultClick = (feature) => {
-    const map = mapRef.current; 
-    if (!map) return; 
+    const map = mapRef.current;
+    if (!map) return;
     const [lon, lat] = feature.geometry.coordinates;
 
     setIsAutoPanEnabled(false);
-    
-    if (clickMarkerRef.current) { clickMarkerRef.current.remove(); clickMarkerRef.current = null; } 
-    
+
+    if (clickMarkerRef.current) { clickMarkerRef.current.remove(); clickMarkerRef.current = null; }
+
     // Using zoom: 17 here to match your other zooms
     map.flyTo({ center: [lon, lat], zoom: 17, essential: true });
-    
-    const markerIndex = results.findIndex(r => r.id === feature.id); 
+
+    const markerIndex = results.findIndex(r => r.id === feature.id);
     const targetMarker = markerIndex !== -1 ? resultMarkersRef.current[markerIndex] : null;
-    
-    if (targetMarker) { 
-      if (popupRef.current) popupRef.current.remove(); 
-      targetMarker.togglePopup(); 
-      popupRef.current = targetMarker.getPopup(); 
-    } else { 
-      if (popupRef.current) popupRef.current.remove(); 
-      const placeName = feature.text || "Result"; 
-      const fullAddress = feature.place_name || ""; 
-      popupRef.current = createPopup(lon, lat, placeName, fullAddress); 
-      popupRef.current.addTo(map); 
+
+    if (targetMarker) {
+      if (popupRef.current) popupRef.current.remove();
+      targetMarker.togglePopup();
+      popupRef.current = targetMarker.getPopup();
+    } else {
+      if (popupRef.current) popupRef.current.remove();
+      const placeName = feature.text || "Result";
+      const fullAddress = feature.place_name || "";
+      popupRef.current = createPopup(lon, lat, placeName, fullAddress);
+      popupRef.current.addTo(map);
     }
   };
   // --- END SEARCH FUNCTIONS ---
@@ -1117,13 +1117,13 @@ useEffect(() => {
       // --- END ADD ---
 
       const userCoords = userMarker.getLngLat();
-      
+
       // --- UPDATED FLYTO LINE ---
-      map.flyTo({ 
-          center: [userCoords.lng, userCoords.lat], 
-          zoom: 16,
-          bearing: 0, // Resets rotation (North is up)
-          pitch: 0    // Resets tilt (Top-down view)
+      map.flyTo({
+        center: [userCoords.lng, userCoords.lat],
+        zoom: 16,
+        bearing: 0, // Resets rotation (North is up)
+        pitch: 0    // Resets tilt (Top-down view)
       });
       // --------------------------
 
@@ -1134,7 +1134,7 @@ useEffect(() => {
   };
 
   // --- Check-in Modal Functions ---
-  const handleCheckIn = async (locationId, rating = null) => {
+  const handleCheckIn = async (locationId, durationMinutes = null) => {
     if (!anonClientId) return;
 
     // 1. CHECK: Does this user already have a row in the table?
@@ -1145,34 +1145,42 @@ useEffect(() => {
       .limit(1);
 
     if (fetchError) {
-      console.error("Error checking existence:", fetchError);
+      console.error("❌ Error checking existence:", fetchError);
+      console.error("Full error details:", JSON.stringify(fetchError, null, 2));
       showErrorMessage("Network error. Please try again.");
       return false;
     }
 
     let data, error;
+    const now = new Date().toISOString();
 
     // 2. DECIDE: Update existing OR Insert new
     if (existingRows && existingRows.length > 0) {
       // REUSE: We found a row! Recycle it.
-      // We update the location_id to the NEW spot, reset created_at to NOW, 
+      // We update the location_id to the NEW spot, reset created_at to NOW,
       // and ensure checked_out_at is NULL (so they count as active).
       const rowId = existingRows[0].id;
-      
+
       const response = await supabase
         .from('check_ins')
         .update({
           location_id: locationId,
-          created_at: new Date().toISOString(), // Reset the clock
-          checked_out_at: null // Make them active again
+          checked_out_at: null, // Make them active again
+          duration_minutes: durationMinutes
         })
         .eq('id', rowId)
         .select()
         .single();
-        
+
       data = response.data;
       error = response.error;
-      
+
+      if (error) {
+        console.error("❌ UPDATE Error:", error);
+        console.error("UPDATE Error Details:", JSON.stringify(error, null, 2));
+        console.error("Attempted to update with:", { locationId, anonClientId, durationMinutes });
+      }
+
     } else {
       // CREATE: This is a brand new user (first time ever check-in)
       const response = await supabase
@@ -1180,34 +1188,46 @@ useEffect(() => {
         .insert({
           location_id: locationId,
           client_id: anonClientId,
-          created_at: new Date().toISOString(),
-          checked_out_at: null
+          checked_out_at: null,
+          duration_minutes: durationMinutes
         })
         .select()
         .single();
 
       data = response.data;
       error = response.error;
+
+      if (error) {
+        console.error("❌ INSERT Error:", error);
+        console.error("INSERT Error Details:", JSON.stringify(error, null, 2));
+        console.error("Attempted to insert:", {
+          location_id: locationId,
+          client_id: anonClientId,
+          duration_minutes: durationMinutes,
+          expected_checkout_time: expectedCheckoutTime
+        });
+      }
     }
 
     // 3. HANDLE RESULT
     if (error) {
-      showErrorMessage("Failed to check in.");
-      return false; 
+      console.error("❌ CHECK-IN FAILED - See details above");
+      showErrorMessage("Failed to check in. Check console for details.");
+      return false;
     } else {
-      setActiveCheckIn(data); 
+      setActiveCheckIn(data);
       fetchAndDisplayCounts(); // Refresh the map bubbles
       fetchCheckInCounts();    // Refresh the check-in count
-      
+
       // Note: No setTimeout here (per your previous request)
-      
-      return true; 
+
+      return true;
     }
   };
 
   const handleCheckOut = async (locationId) => {
     if (!anonClientId) return;
-    
+
     // Update the user's row to set checked_out_at to NOW.
     // This removes them from the "Active" count but keeps the row for later recycling.
     const { error } = await supabase
@@ -1236,43 +1256,43 @@ useEffect(() => {
     <div style={{ position: "relative", height: "100%", width: "100%", overflow: "hidden" }}>
       {/* Sidebar (Corrected) */}
       <div className="sidebar">
-        
+
         {/* Your new search form with the clear button */}
         <form onSubmit={handleSearch} className="search-form">
           <div className="input-wrapper">
-            <input 
-              className="search-input" 
-              value={query} 
-              onChange={(e) => setQuery(e.target.value)} 
-              placeholder="Search campus (library, coffee...)" 
+            <input
+              className="search-input"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search campus (library, coffee...)"
             />
             {query && (
-              <button 
-                type="button" 
-                className="clear-search-button" 
+              <button
+                type="button"
+                className="clear-search-button"
                 onClick={handleClearSearch}
               >
-                &times; 
+                &times;
               </button>
             )}
           </div>
-          <button className="search-button" type="submit">Search</button> 
+          <button className="search-button" type="submit">Search</button>
         </form>
-        
+
         {/* Your results container */}
-        <div className="results-container"> 
-          {results.length === 0 ? ( 
-            <div className="no-results">No results yet. Search the campus or click the map.</div> 
-          ) : ( 
-            <ul className="results-list"> 
-              {results.map((r, i) => ( 
-                <li key={r.id || i} className="search-result-item" onClick={() => handleResultClick(r)}> 
-                  <div className="result-title">{r.text}</div> 
-                  <div className="result-sub">{r.place_name}</div> 
-                </li> 
-              ))} 
-            </ul> 
-          )} 
+        <div className="results-container">
+          {results.length === 0 ? (
+            <div className="no-results">No results yet. Search the campus or click the map.</div>
+          ) : (
+            <ul className="results-list">
+              {results.map((r, i) => (
+                <li key={r.id || i} className="search-result-item" onClick={() => handleResultClick(r)}>
+                  <div className="result-title">{r.text}</div>
+                  <div className="result-sub">{r.place_name}</div>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {/* --- THIS IS THE MISSING LINE --- */}
