@@ -1,7 +1,9 @@
 /* src/index.css */
 :root {
-  --nav-bar-height: 70px; /* Define the height here */
-  --header-height: 60px; /* NEW: Define header height */
+  --nav-bar-height: 70px;
+  /* Define the height here */
+  --header-height: 60px;
+  /* NEW: Define header height */
 
   /* Light mode colors */
   --bg-primary: #ffffff;
@@ -54,12 +56,14 @@ html.dark-mode button:has(+ span) {
 }
 
 /* --- Global Resets & Base Styles --- */
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
   height: 100%;
   width: 100%;
-  overflow-x: hidden; /* Prevent horizontal scroll */
+  overflow-x: hidden;
+  /* Prevent horizontal scroll */
   box-sizing: border-box;
   font-family: Arial, sans-serif;
   background-color: var(--bg-primary);
@@ -67,7 +71,9 @@ html, body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-*, *:before, *:after {
+*,
+*:before,
+*:after {
   box-sizing: inherit;
 }
 
@@ -80,10 +86,12 @@ html, body {
 .map-container {
   position: absolute;
   top: 0;
-  left: 0; /* Make sure it starts at the left edge */
+  left: 0;
+  /* Make sure it starts at the left edge */
   bottom: 0;
   width: 100%;
-  height: 100%; /* Ensure map fills the container */
+  height: 100%;
+  /* Ensure map fills the container */
 }
 
 .maplibregl-canvas {
@@ -105,9 +113,11 @@ html, body {
   /* margin: 30px; */
   max-width: 250px;
 }
+
 .maplibregl-popup-tip {
   border-top-color: #fff !important;
 }
+
 .popup-html {
   color: #000;
   overflow-wrap: break-word;
@@ -116,13 +126,14 @@ html, body {
 
 /* 2. The INNER div that holds the image (You may need to add this block if it was missing) */
 .spot-marker-image {
-  width: 50px; /* Use the size you want (e.g., 50px) */
+  width: 50px;
+  /* Use the size you want (e.g., 50px) */
   height: 50px;
   border-radius: 50%;
   background-size: cover;
   background-position: center;
   border: 3px solid #fff;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 
   /* Set the default transform state */
   transform: scale(1);
@@ -132,24 +143,27 @@ html, body {
 /* --- Count Bubble Wrapper (Invisible Stack Container) --- */
 .spot-marker-count {
   position: absolute;
-  bottom: 60px; /* Moved up to sit nicely above the pin */
+  bottom: 60px;
+  /* Moved up to sit nicely above the pin */
   left: 50%;
   transform: translateX(-50%);
-  
+
   /* Flex Column to stack items vertically */
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px; /* Space between the stacked bubbles */
-  
+  gap: 3px;
+  /* Space between the stacked bubbles */
+
   /* CRITICAL: Reset specific styles so it's not a "rectangle" anymore */
   background: none !important;
   border: none !important;
   box-shadow: none !important;
   height: auto !important;
-  width: max-content !important; /* Grow to fit text */
+  width: max-content !important;
+  /* Grow to fit text */
   padding: 0 !important;
-  
+
   z-index: 10;
   pointer-events: none;
 }
@@ -174,7 +188,7 @@ html.dark-mode .spot-marker-count {
   border-radius: 12px;
   font-size: 11px;
   font-weight: bold;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -185,7 +199,7 @@ html.dark-mode .spot-bubble-nearby {
   background-color: #2d2d2d !important;
   color: #f0f0f0 !important;
   border-color: #555 !important;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.5) !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5) !important;
 }
 
 /* 2. Active Bubble (Always Green) */
@@ -196,7 +210,7 @@ html.dark-mode .spot-bubble-nearby {
   border-radius: 12px;
   font-size: 11px;
   font-weight: bold;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -209,17 +223,18 @@ html.dark-mode .spot-bubble-nearby {
   background-color: white;
   color: #333;
   /* Green border to distinguish it as 'Check-in' related */
-  border: 1px solid #22c55e; 
+  border: 1px solid #22c55e;
   padding: 4px 8px;
   border-radius: 12px;
   font-size: 11px;
   font-weight: bold;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
   display: flex;
   align-items: center;
   justify-content: center;
   white-space: nowrap;
-  margin-bottom: 2px; /* Tiny gap between this and the nearby bubble */
+  margin-bottom: 2px;
+  /* Tiny gap between this and the nearby bubble */
 }
 
 /* Dark Mode Support for the new bubble */
@@ -227,26 +242,27 @@ html.dark-mode .spot-bubble-checkin-count {
   background-color: #2d2d2d !important;
   color: #f0f0f0 !important;
   border-color: #22c55e !important;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.5) !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5) !important;
 }
 
 /* Target the container wrapper (which creates the ugly space/gap) */
 .maplibregl-popup {
-    /* Ensure no visual styles leak from the default container */
-    background: none !important;
-    box-shadow: none !important;
+  /* Ensure no visual styles leak from the default container */
+  background: none !important;
+  box-shadow: none !important;
 }
 
 /* Hide the default triangle arrow (the ugly white tail/tip) */
 .maplibregl-popup-tip {
-    visibility: hidden;
-    display: none;
+  visibility: hidden;
+  display: none;
 }
 
 /* --- Sidebar & Search --- */
 .sidebar {
   position: absolute;
-  top: 20px; /* Increased top offset slightly */
+  top: 20px;
+  /* Increased top offset slightly */
   left: 12px;
   z-index: 1500;
   background: var(--bg-secondary);
@@ -254,7 +270,7 @@ html.dark-mode .spot-bubble-checkin-count {
   border-radius: 8px;
   width: 90%;
   max-width: 320px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
   font-family: Arial, sans-serif;
   box-sizing: border-box;
   color: var(--text-primary);
@@ -264,6 +280,7 @@ html.dark-mode .spot-bubble-checkin-count {
   display: flex;
   gap: 8px;
 }
+
 .search-input {
   flex: 1;
   padding: 8px 30px 8px 10px;
@@ -274,6 +291,7 @@ html.dark-mode .spot-bubble-checkin-count {
   background-color: var(--bg-primary);
   color: var(--text-primary);
 }
+
 .search-button {
   padding: 8px 10px;
   border-radius: 6px;
@@ -282,6 +300,7 @@ html.dark-mode .spot-bubble-checkin-count {
   color: white;
   cursor: pointer;
 }
+
 .search-button:hover {
   background: #0056b3;
 }
@@ -293,15 +312,18 @@ html.dark-mode .spot-bubble-checkin-count {
   overflow-y: auto;
   overflow-x: hidden;
 }
+
 .no-results {
   color: var(--text-primary);
   font-size: 14px;
 }
+
 .results-list {
   list-style: none;
   padding: 0;
   margin: 0;
 }
+
 .search-result-item {
   background: var(--bg-secondary);
   color: var(--text-primary);
@@ -315,9 +337,11 @@ html.dark-mode .spot-bubble-checkin-count {
   word-wrap: break-word;
   word-break: break-word;
 }
+
 .search-result-item:hover {
   background: var(--bg-primary);
 }
+
 .result-title {
   font-weight: 700;
   color: var(--text-primary);
@@ -325,6 +349,7 @@ html.dark-mode .spot-bubble-checkin-count {
   word-wrap: break-word;
   word-break: break-word;
 }
+
 .result-sub {
   font-size: 12px;
   color: var(--text-secondary);
@@ -332,6 +357,7 @@ html.dark-mode .spot-bubble-checkin-count {
   word-wrap: break-word;
   word-break: break-word;
 }
+
 .results-note {
   margin-top: 8px;
   font-size: 12px;
@@ -349,7 +375,7 @@ html.dark-mode .spot-bubble-checkin-count {
   color: white;
   padding: 12px 20px;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
   font-family: Arial, sans-serif;
   font-size: 1rem;
   text-align: center;
@@ -358,8 +384,10 @@ html.dark-mode .spot-bubble-checkin-count {
 /* --- Recenter Button Styles --- */
 .recenter-button {
   position: absolute;
-  bottom: 20px; /* 20px from the bottom of the map container */
-  right: 40px;  /* I'm setting this back to a standard 12px, adjust if you like */
+  bottom: 20px;
+  /* 20px from the bottom of the map container */
+  right: 40px;
+  /* I'm setting this back to a standard 12px, adjust if you like */
   z-index: 1600;
   background: white;
   color: #333;
@@ -372,7 +400,7 @@ html.dark-mode .spot-bubble-checkin-count {
   justify-content: center;
   align-items: center;
   gap: 6px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
   cursor: pointer;
   font-size: 0.9rem;
   font-weight: 600;
@@ -385,26 +413,36 @@ html.dark-mode .spot-bubble-checkin-count {
   height: 18px;
   flex-shrink: 0;
 }
+
 .recenter-button span {
   line-height: 1;
 }
+
 .recenter-button:hover {
   background: #f0f0f0;
 }
+
 /* Keep this rule for when the DirectionsBar might be showing */
 body:has(div[style*="background-color: rgb(0, 0, 0)"]) .recenter-button {
-  bottom: 80px; /* Keep original spacing or adjust based on DirectionsBar */
+  bottom: 80px;
+  /* Keep original spacing or adjust based on DirectionsBar */
 }
+
 /* --- DARK MODE OVERRIDE for Recenter Button --- */
 html.dark-mode .recenter-button {
-  background-color: #2d2d2d; /* Dark grey background */
-  color: #f0f0f0;            /* White text */
-  border-color: #444;        /* Dark border */
+  background-color: #2d2d2d;
+  /* Dark grey background */
+  color: #f0f0f0;
+  /* White text */
+  border-color: #444;
+  /* Dark border */
 }
 
 html.dark-mode .recenter-button:hover {
-  background-color: #3d3d3d; /* Slightly lighter grey on hover */
+  background-color: #3d3d3d;
+  /* Slightly lighter grey on hover */
 }
+
 /* --- Bottom Nav Responsive Text --- */
 
 /* 1. Mobile First (Default): Hide the text */
@@ -416,23 +454,29 @@ html.dark-mode .recenter-button:hover {
 /* --- New styles for search clear button --- */
 .input-wrapper {
   position: relative;
-  flex: 1; /* Makes the wrapper grow to fill space */
-  display: flex; /* Helps align input */
+  flex: 1;
+  /* Makes the wrapper grow to fill space */
+  display: flex;
+  /* Helps align input */
 }
 
 .clear-search-button {
   position: absolute;
-  right: 5px; /* Position 5px from the right edge */
+  right: 5px;
+  /* Position 5px from the right edge */
   top: 50%;
-  transform: translateY(-50%); /* Vertically centers it */
+  transform: translateY(-50%);
+  /* Vertically centers it */
   background: transparent;
   border: none;
-  font-size: 1.4rem; /* Makes the 'X' larger */
+  font-size: 1.4rem;
+  /* Makes the 'X' larger */
   color: #888;
   cursor: pointer;
   padding: 0 5px;
   line-height: 1;
-  z-index: 2; /* Ensures it's above the input */
+  z-index: 2;
+  /* Ensures it's above the input */
 }
 
 .clear-search-button:hover {
@@ -442,85 +486,97 @@ html.dark-mode .recenter-button:hover {
 /* --- Custom Spot Marker --- */
 .spot-marker {
   cursor: pointer;
-  position: relative; 
+  position: relative;
 }
 
 /* 2. Desktop (Web): Show the text on screens wider than 768px */
 @media (min-width: 768px) {
   .nav-text {
-    display: inline; /* Or 'block' if you prefer */
+    display: inline;
+    /* Or 'block' if you prefer */
   }
 }
 
 /* --- Custom Spot Popup Bubble (FINAL POSITIONING) --- */
 .custom-spot-popup {
-    position: absolute;
-    bottom: calc(100% + 32px); 
-    left: 50%;
-    transform: translateX(-50%); /* Center horizontally */
-    
-    background-color: #fcfcfc;
-    border-radius: 12px;
-    padding: 10px 15px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.2), 0 0 0 1px rgba(0,0,0,0.05); 
-    max-width: 250px; 
-    min-width: 150px; 
-    text-align: center; /* Text alignment fixed for readability */
-    font-size: 14px;
-    line-height: 1.4;
-    color: #333;
-    z-index: 15; 
+  position: absolute;
+  bottom: calc(100% + 32px);
+  left: 50%;
+  transform: translateX(-50%);
+  /* Center horizontally */
+
+  background-color: #fcfcfc;
+  border-radius: 12px;
+  padding: 10px 15px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.05);
+  max-width: 250px;
+  min-width: 150px;
+  text-align: center;
+  /* Text alignment fixed for readability */
+  font-size: 14px;
+  line-height: 1.4;
+  color: #333;
+  z-index: 15;
 }
 
 /* Pointer/tail for the bubble */
 .custom-spot-popup::after {
-    content: '';
-    position: absolute;
-    bottom: -8px; /* Lift tail slightly to meet the marker */
-    left: 50%;
-    transform: translateX(-50%) rotate(45deg); 
-    width: 16px;
-    height: 16px;
-    background-color: #fcfcfc; /* Tail color matches bubble color */
-    border-radius: 3px;
-    box-shadow: 1px 1px 3px rgba(0,0,0,0.1);
-    z-index: -1; 
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  /* Lift tail slightly to meet the marker */
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 16px;
+  height: 16px;
+  background-color: #fcfcfc;
+  /* Tail color matches bubble color */
+  border-radius: 3px;
+  box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
+  z-index: -1;
 }
 
 
 .custom-spot-popup .popup-html {
-    margin-bottom: 5px; /* Spacing for the close button */
+  margin-bottom: 5px;
+  /* Spacing for the close button */
 }
 
 /* --- DARK MODE OVERRIDE for Custom Spot Popup --- */
 
 /* 1. The Bubble Container */
 html.dark-mode .custom-spot-popup {
-  background-color: #2d2d2d !important; /* Dark background */
+  background-color: #2d2d2d !important;
+  /* Dark background */
   border: 1px solid #444 !important;
 }
 
 /* 2. The Tail/Arrow */
 html.dark-mode .custom-spot-popup::after {
-  background-color: #2d2d2d !important; /* Match bubble background */
-  box-shadow: 1px 1px 3px rgba(0,0,0,0.5) !important; /* Darker shadow */
+  background-color: #2d2d2d !important;
+  /* Match bubble background */
+  box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5) !important;
+  /* Darker shadow */
 }
 
 /* 3. The Text Content (CRITICAL FIX) */
 /* This targets everything inside the popup to override the inline 'color: #333' */
 html.dark-mode .custom-spot-popup * {
-  color: #d0d0d0 !important; /* Light grey text */
+  color: #d0d0d0 !important;
+  /* Light grey text */
 }
 
 /* 4. The Title (Make it stand out) */
 html.dark-mode .custom-spot-popup strong {
-  color: #ffffff !important; /* Pure white title */
+  color: #ffffff !important;
+  /* Pure white title */
 }
 
 /* 5. The Close Button */
 html.dark-mode .custom-popup-close-button {
   color: #aaa !important;
 }
+
 html.dark-mode .custom-popup-close-button:hover {
   color: #fff !important;
 }
@@ -534,25 +590,25 @@ html.dark-mode .custom-popup-close-button:hover {
   background-repeat: no-repeat;
   background-position: center;
   cursor: pointer;
-  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.3));
-  transform: translateY(-50%); 
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
+  transform: translateY(-50%);
 }
 
 .custom-popup-close-button {
-    position: absolute;
-    top: 5px;
-    right: 5px;
-    background: none;
-    border: none;
-    font-size: 18px;
-    cursor: pointer;
-    color: #666;
-    padding: 0;
-    line-height: 1;
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  background: none;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  color: #666;
+  padding: 0;
+  line-height: 1;
 }
 
 .custom-popup-close-button:hover {
-    color: #333;
+  color: #333;
 }
 
 /* The animation definition is unchanged */
@@ -560,9 +616,12 @@ html.dark-mode .custom-popup-close-button:hover {
 
 /* The animation definition is unchanged */
 @keyframes live-ping-bob {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0);
   }
+
   50% {
     transform: translateY(-4px);
   }
@@ -590,24 +649,29 @@ html.dark-mode .custom-popup-close-button:hover {
 
 html.dark-mode .custom-user-marker {
   /* brightness(0) forces the image to become a solid black silhouette */
-  filter: brightness(0) !important; 
-  
+  filter: brightness(0) !important;
+
   /* Optional: Since the map is also dark, you might want a tiny white 
      border/shadow so the black pin is visible against the black map. 
      Uncomment the line below if you can't see the pin: */
-  filter: brightness(0) drop-shadow(0 0 1px rgba(255,255,255,0.7)) !important;
+  filter: brightness(0) drop-shadow(0 0 1px rgba(255, 255, 255, 0.7)) !important;
 }
 
 /* 1. This defines the "pulse" (expand and contract) animation. */
 @keyframes spot-click-pulse {
   0% {
-    transform: scale(1); /* Normal size */
+    transform: scale(1);
+    /* Normal size */
   }
+
   50% {
-    transform: scale(1.15); /* Expand to 115% size */
+    transform: scale(1.15);
+    /* Expand to 115% size */
   }
+
   100% {
-    transform: scale(1); /* Contract back to normal */
+    transform: scale(1);
+    /* Contract back to normal */
   }
 }
 
@@ -615,7 +679,8 @@ html.dark-mode .custom-user-marker {
      It plays the animation just ONE time, quickly.
 */
 .pulse-animation {
-  animation: spot-click-pulse 0.25s ease-out 1; /* Slightly longer, smoother */
+  animation: spot-click-pulse 0.25s ease-out 1;
+  /* Slightly longer, smoother */
 }
 
 /* --- Check-In Modal Styles --- */
@@ -715,9 +780,12 @@ html.dark-mode .custom-user-marker {
 }
 
 @keyframes pulse-dot {
-  0%, 100% {
+
+  0%,
+  100% {
     opacity: 1;
   }
+
   50% {
     opacity: 0.6;
   }
@@ -760,35 +828,44 @@ html.dark-mode .custom-user-marker {
 
 /* 1. Modal Container */
 html.dark-mode .checkin-modal {
-  background-color: #1f2937 !important; /* Dark Grey */
-  border-top: 1px solid #374151;       /* Subtle top border */
-  box-shadow: 0 -4px 25px rgba(0, 0, 0, 0.5); /* Stronger shadow */
+  background-color: #1f2937 !important;
+  /* Dark Grey */
+  border-top: 1px solid #374151;
+  /* Subtle top border */
+  box-shadow: 0 -4px 25px rgba(0, 0, 0, 0.5);
+  /* Stronger shadow */
 }
 
 /* 2. Typography (Headings & Messages) */
 html.dark-mode .checkin-modal-title {
-  color: #f3f4f6 !important; /* White title */
+  color: #f3f4f6 !important;
+  /* White title */
 }
 
 html.dark-mode .checkin-success-message {
-  color: #e5e7eb !important; /* Light grey success text */
+  color: #e5e7eb !important;
+  /* Light grey success text */
 }
 
 html.dark-mode .checkin-loading-text {
-  color: #9ca3af !important; /* Muted grey loading text */
+  color: #9ca3af !important;
+  /* Muted grey loading text */
 }
 
 /* 3. Drag Handle */
 html.dark-mode .checkin-modal-handle {
-  background-color: #4b5563 !important; /* Darker handle */
+  background-color: #4b5563 !important;
+  /* Darker handle */
 }
 
 /* 4. Secondary Backgrounds (Busyness Pill & Timer) */
 /* These currently use #f3f4f6 (very light gray), we need them dark */
 html.dark-mode .checkin-busyness-indicator,
 html.dark-mode .checkin-timer {
-  background-color: #374151 !important; /* Dark grey container */
-  color: #e5e7eb !important;             /* Light text */
+  background-color: #374151 !important;
+  /* Dark grey container */
+  color: #e5e7eb !important;
+  /* Light text */
 }
 
 html.dark-mode .checkin-busyness-label {
@@ -805,14 +882,16 @@ html.dark-mode .checkin-spinner {
   /* Change the faint grey track to a dark grey track */
   border-color: #374151 !important;
   /* Keep the blue spinner top color */
-  border-top-color: #3b82f6 !important; 
+  border-top-color: #3b82f6 !important;
 }
 
 /* 6. Success Checkmark */
 html.dark-mode .checkin-checkmark {
-  stroke: #34d399 !important; /* Brighter green for dark mode contrast */
+  stroke: #34d399 !important;
+  /* Brighter green for dark mode contrast */
 }
-html.dark-mode .checkin-checkmark-circle, 
+
+html.dark-mode .checkin-checkmark-circle,
 html.dark-mode .checkin-checkmark-check {
   stroke: #34d399 !important;
 }
@@ -838,6 +917,248 @@ html.dark-mode .checkin-checkmark-check {
 .retry-button:hover {
   background: linear-gradient(135deg, #4b5563 0%, #374151 100%);
   box-shadow: 0 6px 16px rgba(107, 114, 128, 0.4);
+}
+
+/* ============================================
+   Duration Selection Component
+   ============================================ */
+
+.checkin-duration-section {
+  width: 100%;
+  padding: 16px;
+  background-color: #f9fafb;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  position: relative;
+}
+
+.checkin-duration-header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.checkin-duration-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.checkin-duration-subtitle {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  font-style: italic;
+}
+
+.checkin-duration-presets {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.checkin-duration-preset {
+  flex: 1;
+  padding: 10px 16px;
+  background-color: #ffffff;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #4b5563;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  touch-action: manipulation;
+}
+
+.checkin-duration-preset:active {
+  transform: scale(0.97);
+}
+
+.checkin-duration-preset.active {
+  background-color: #dbeafe;
+  border-color: #3b82f6;
+  color: #1e40af;
+}
+
+.checkin-duration-custom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  flex-wrap: wrap;
+}
+
+.checkin-duration-custom label {
+  font-size: 0.875rem;
+  color: #6b7280;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.checkin-duration-input {
+  width: 65px;
+  padding: 8px 10px;
+  border: 2px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  text-align: center;
+  background-color: #ffffff;
+  color: #1f2937;
+  flex-shrink: 0;
+}
+
+.checkin-duration-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+}
+
+.checkin-duration-input::placeholder {
+  color: #9ca3af;
+}
+
+.checkin-duration-unit {
+  font-size: 0.8125rem;
+  color: #6b7280;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.checkin-duration-clear {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: #9ca3af;
+  font-size: 1.25rem;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+  transition: color 0.2s ease;
+}
+
+.checkin-duration-clear:hover {
+  color: #ef4444;
+}
+
+/* Duration Alert */
+.checkin-duration-alert {
+  width: 100%;
+  margin-bottom: 16px;
+  animation: slideInAlert 0.3s ease-out;
+}
+
+@keyframes slideInAlert {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.checkin-duration-alert-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border: 2px solid #f59e0b;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.2);
+}
+
+.checkin-duration-alert-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.checkin-duration-alert-text {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #92400e;
+  line-height: 1.3;
+}
+
+/* Timer Label */
+.checkin-timer-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.checkin-timer-label {
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin-top: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+/* Dark Mode */
+html.dark-mode .checkin-duration-section {
+  background-color: #374151;
+}
+
+html.dark-mode .checkin-duration-title {
+  color: #f3f4f6;
+}
+
+html.dark-mode .checkin-duration-subtitle {
+  color: #9ca3af;
+}
+
+html.dark-mode .checkin-duration-preset {
+  background-color: #1f2937;
+  border-color: #4b5563;
+  color: #e5e7eb;
+}
+
+html.dark-mode .checkin-duration-preset.active {
+  background-color: #1e3a8a;
+  border-color: #3b82f6;
+  color: #93c5fd;
+}
+
+html.dark-mode .checkin-duration-input {
+  background-color: #1f2937;
+  border-color: #4b5563;
+  color: #f3f4f6;
+}
+
+html.dark-mode .checkin-duration-input::placeholder {
+  color: #6b7280;
+}
+
+html.dark-mode .checkin-duration-custom label,
+html.dark-mode .checkin-duration-unit {
+  color: #9ca3af;
+}
+
+html.dark-mode .checkin-duration-clear {
+  color: #6b7280;
+}
+
+html.dark-mode .checkin-duration-clear:hover {
+  color: #f87171;
+}
+
+html.dark-mode .checkin-duration-alert-content {
+  background: linear-gradient(135deg, #422006 0%, #713f12 100%);
+  border-color: #f59e0b;
+}
+
+html.dark-mode .checkin-duration-alert-text {
+  color: #fde68a;
+}
+
+html.dark-mode .checkin-timer-label {
+  color: #9ca3af;
 }
 
 /* Loading state */
@@ -998,12 +1319,14 @@ html.dark-mode .checkin-checkmark-check {
 
 /* Hover State (Light Mode) */
 .feed-filter-btn:hover {
-  background-color: #e6e6e6; /* Slightly darker than white */
+  background-color: #e6e6e6;
+  /* Slightly darker than white */
 }
 
 /* Hover State (Dark Mode) */
 html.dark-mode .feed-filter-btn:hover {
-  background-color: #3d3d3d; /* Lighter grey highlight */
+  background-color: #3d3d3d;
+  /* Lighter grey highlight */
   color: #fff;
 }
 
@@ -1027,18 +1350,20 @@ html.dark-mode .feed-filter-btn.active {
     /* 1. Center Positioning */
     top: 50%;
     left: 50%;
-    bottom: auto; /* Remove the bottom anchor */
+    bottom: auto;
+    /* Remove the bottom anchor */
     right: auto;
-    
+
     /* 2. Style Adjustments */
-    border-radius: 24px; /* Round all corners */
+    border-radius: 24px;
+    /* Round all corners */
     max-width: 400px;
-    
+
     /* 3. Animation Start State (Closed) */
     /* Start slightly lower (-40%) and invisible */
-    transform: translate(-50%, -40%) scale(0.95); 
+    transform: translate(-50%, -40%) scale(0.95);
     opacity: 0;
-    
+
     /* Update transition to handle opacity smoothly */
     transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
   }
@@ -1051,7 +1376,8 @@ html.dark-mode .feed-filter-btn.active {
   }
 
   .checkin-modal-backdrop.open {
-    background-color: rgba(0, 0, 0, 0.6); /* Slightly darker backdrop on PC */
+    background-color: rgba(0, 0, 0, 0.6);
+    /* Slightly darker backdrop on PC */
   }
 
   /* 5. Hide the "Drag Handle" on PC (It looks weird in the center) */
@@ -1059,6 +1385,7 @@ html.dark-mode .feed-filter-btn.active {
     display: none;
   }
 }
+
 /* Prevent text selection on interactive elements */
 .checkin-button,
 .checkin-modal-handle {
@@ -1076,7 +1403,8 @@ html.dark-mode .feed-filter-btn.active {
 
 /* --- Vote Buttons Styling --- */
 .vote-btn {
-  background: transparent; /* Default transparent */
+  background: transparent;
+  /* Default transparent */
   border: none;
   cursor: pointer;
   font-size: 0.9rem;
@@ -1113,11 +1441,687 @@ html.dark-mode .vote-btn:hover {
 }
 
 html.dark-mode .vote-btn.up-active {
-  background-color: rgba(0, 102, 204, 0.3); /* Darker blue background */
-  color: #66b2ff; /* Lighter blue text */
+  background-color: rgba(0, 102, 204, 0.3);
+  /* Darker blue background */
+  color: #66b2ff;
+  /* Lighter blue text */
 }
 
 html.dark-mode .vote-btn.down-active {
-  background-color: rgba(220, 53, 69, 0.3); /* Darker red background */
-  color: #ff6b6b; /* Lighter red text */
+  background-color: rgba(220, 53, 69, 0.3);
+  /* Darker red background */
+  color: #ff6b6b;
+  /* Lighter red text */
+}
+
+/* =========================================
+   IMAGE UPLOAD COMPONENT STYLES
+   ========================================= */
+
+.image-upload-container {
+  margin-bottom: 16px;
+}
+
+/* Error message */
+.image-upload-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+  border: 1px solid #fca5a5;
+  border-radius: 10px;
+  color: #991b1b;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 12px;
+  animation: slideDown 0.3s ease;
+}
+
+.error-icon {
+  font-size: 16px;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Dropzone */
+.image-upload-dropzone {
+  border: 2px dashed var(--border-color);
+  border-radius: 16px;
+  padding: 32px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+}
+
+.image-upload-dropzone:hover {
+  border-color: #007bff;
+  background: linear-gradient(135deg, #e7f3ff 0%, #f0f7ff 100%);
+}
+
+.image-upload-dropzone.dragging {
+  border-color: #007bff;
+  background: linear-gradient(135deg, #dbeafe 0%, #e0f2fe 100%);
+  border-style: solid;
+  transform: scale(1.01);
+}
+
+.image-upload-dropzone.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+html.dark-mode .image-upload-dropzone:hover,
+html.dark-mode .image-upload-dropzone.dragging {
+  border-color: #60a5fa;
+  background: linear-gradient(135deg, #1e3a5f 0%, #1e293b 100%);
+}
+
+.dropzone-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.dropzone-icon {
+  color: #9ca3af;
+  transition: color 0.3s ease, transform 0.3s ease;
+}
+
+.image-upload-dropzone:hover .dropzone-icon,
+.image-upload-dropzone.dragging .dropzone-icon {
+  color: #007bff;
+  transform: scale(1.1);
+}
+
+.dropzone-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dropzone-primary {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.dropzone-secondary {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.dropzone-hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+  opacity: 0.8;
+}
+
+/* Image Preview Grid */
+.image-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 12px;
+}
+
+.image-preview-item {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 1;
+  background: var(--bg-secondary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.image-preview-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.image-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image-remove-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: white;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: bold;
+  transition: all 0.2s ease;
+  opacity: 0;
+}
+
+.image-preview-item:hover .image-remove-btn {
+  opacity: 1;
+}
+
+.image-remove-btn:hover {
+  background: #dc3545;
+  transform: scale(1.1);
+}
+
+.image-preview-info {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 4px 8px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+  color: white;
+  font-size: 11px;
+  text-align: center;
+}
+
+/* Add more button */
+.image-add-more-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 2px dashed var(--border-color);
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  aspect-ratio: 1;
+  color: var(--text-secondary);
+}
+
+.image-add-more-btn:hover {
+  border-color: #007bff;
+  color: #007bff;
+  background: rgba(0, 123, 255, 0.05);
+}
+
+.image-add-more-btn .add-icon {
+  font-size: 28px;
+  font-weight: 300;
+}
+
+.image-add-more-btn .add-text {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Image count indicator */
+.image-count-indicator {
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #0369a1;
+  text-align: center;
+}
+
+html.dark-mode .image-count-indicator {
+  background: linear-gradient(135deg, #1e3a5f 0%, #1e293b 100%);
+  color: #7dd3fc;
+}
+
+/* =========================================
+   IMAGE VIEWER (LIGHTBOX) STYLES
+   ========================================= */
+
+.image-viewer-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.95);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.image-viewer-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  z-index: 10;
+}
+
+.image-viewer-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: scale(1.1);
+}
+
+.image-viewer-counter {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.6);
+  color: white;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 500;
+  z-index: 10;
+}
+
+.image-viewer-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  z-index: 10;
+}
+
+.image-viewer-nav:hover {
+  background: rgba(255, 255, 255, 0.25);
+  transform: translateY(-50%) scale(1.1);
+}
+
+.image-viewer-prev {
+  left: 20px;
+}
+
+.image-viewer-next {
+  right: 20px;
+}
+
+.image-viewer-content {
+  max-width: 90vw;
+  max-height: 80vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.3s ease;
+}
+
+.image-viewer-content.zoomed {
+  max-width: none;
+  max-height: none;
+  overflow: auto;
+}
+
+.image-viewer-img {
+  max-width: 100%;
+  max-height: 80vh;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  animation: zoomIn 0.3s ease;
+}
+
+.image-viewer-content.zoomed .image-viewer-img {
+  max-width: none;
+  max-height: none;
+}
+
+@keyframes zoomIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.image-viewer-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(255, 255, 255, 0.2);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.image-viewer-thumbnails {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 12px;
+  z-index: 10;
+}
+
+.thumbnail-btn {
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  opacity: 0.6;
+}
+
+.thumbnail-btn:hover {
+  opacity: 0.9;
+}
+
+.thumbnail-btn.active {
+  border-color: white;
+  opacity: 1;
+}
+
+.thumbnail-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image-viewer-zoom-hint {
+  position: absolute;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.6);
+  color: rgba(255, 255, 255, 0.7);
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 12px;
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* =========================================
+   FEED IMAGE GRID STYLES
+   ========================================= */
+
+.feed-image-grid {
+  display: grid;
+  gap: 4px;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.feed-image-grid-1 {
+  grid-template-columns: 1fr;
+}
+
+.feed-image-grid-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.feed-image-grid-3 {
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.feed-image-grid-3 .feed-image-main {
+  grid-row: 1 / 3;
+}
+
+.feed-image-grid-4 {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.feed-image-item {
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+  background: var(--bg-secondary);
+  transition: opacity 0.2s ease;
+}
+
+.feed-image-item:hover {
+  opacity: 0.95;
+}
+
+.feed-image-grid-1 .feed-image-item {
+  aspect-ratio: 16 / 10;
+  max-height: 400px;
+}
+
+.feed-image-grid-2 .feed-image-item,
+.feed-image-grid-3 .feed-image-item,
+.feed-image-grid-4 .feed-image-item {
+  aspect-ratio: 1;
+}
+
+.feed-image-grid-3 .feed-image-main {
+  aspect-ratio: 1 / 2;
+}
+
+.feed-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.feed-image-item:hover .feed-image {
+  transform: scale(1.02);
+}
+
+.feed-image-more {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+/* Mobile responsiveness for thumbnails */
+@media (max-width: 480px) {
+  .image-viewer-thumbnails {
+    max-width: 90vw;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .thumbnail-btn {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+  }
+
+  .image-viewer-nav {
+    width: 44px;
+    height: 44px;
+  }
+
+  .image-viewer-prev {
+    left: 10px;
+  }
+
+  .image-viewer-next {
+    right: 10px;
+  }
+
+  .image-preview-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* --- Feed Image Carousel Styles --- */
+.carousel-wrapper {
+  position: relative;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: #f0f0f0;
+  margin-bottom: 12px;
+}
+
+.carousel-container {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.carousel-container::-webkit-scrollbar {
+  display: none;
+}
+
+.carousel-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  scroll-snap-align: center;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #000;
+}
+
+.carousel-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.carousel-dots {
+  position: absolute;
+  bottom: 0px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  background: transparent;
+}
+
+.carousel-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.5);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.carousel-dot.active {
+  background-color: white;
+  transform: scale(1.2);
+}
+
+.carousel-counter {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background-color: rgba(0, 0, 0, 0.6);
+  color: white;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.single-image-container {
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 12px;
+  cursor: pointer;
+  background-color: #f0f0f0;
+}
+
+.single-post-image {
+  width: 100%;
+  height: auto;
+  max-height: 500px;
+  display: block;
+  object-fit: cover;
+}
+
+html.dark-mode .carousel-wrapper,
+html.dark-mode .single-image-container {
+  background-color: #2d2d2d;
+  border: 1px solid var(--border-color);
 }

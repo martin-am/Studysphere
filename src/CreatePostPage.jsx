@@ -1,22 +1,20 @@
 // src/CreatePostPage.jsx
-import { useState, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "./supabaseClient";
 import { checkProfanity } from "./utils/profanityFilter";
-const { data: { user } } = await supabase.auth.getUser();
+import { compressImage, generateUniqueFilename, revokePreviewUrl } from "./utils/imageUtils";
+import ImageUpload from "./components/ImageUpload";
 
 export default function CreatePostPage() {
   const navigate = useNavigate();
   const [postType, setPostType] = useState("generic");
   const [content, setContent] = useState("");
   const [title, setTitle] = useState("");
-  const [images, setImages] = useState([]);
-  const [imagePreviews, setImagePreviews] = useState([]);
-  const [isSignedIn, setIsSignedIn] = useState(false);
+  const [images, setImages] = useState([]); // Array of { file, preview, id }
   const [isLoading, setIsLoading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState("");
-  const [showSignInModal, setShowSignInModal] = useState(false);
-  const fileInputRef = useRef(null);
 
   const [eventDetails, setEventDetails] = useState({
     date: "",
@@ -29,6 +27,13 @@ export default function CreatePostPage() {
     subject: "",
     maxMembers: 5,
   });
+
+  // Cleanup preview URLs on unmount
+  useEffect(() => {
+    return () => {
+      images.forEach(img => revokePreviewUrl(img.preview));
+    };
+  }, []);
 
   const styles = {
     container: {
@@ -106,67 +111,6 @@ export default function CreatePostPage() {
       backgroundColor: "var(--bg-primary)",
       color: "var(--text-primary)",
     },
-    fileInput: {
-      padding: "10px 12px",
-      border: "1px solid #ccc",
-      borderRadius: "6px",
-    },
-    imagePreviews: {
-      display: "grid",
-      gridTemplateColumns: "repeat(auto-fill, minmax(100px, 1fr))",
-      gap: "10px",
-      marginTop: "10px",
-    },
-    imagePreview: {
-      position: "relative",
-      width: "100%",
-      paddingBottom: "100%",
-      overflow: "hidden",
-      borderRadius: "6px",
-      backgroundColor: "#e0e0e0",
-    },
-    imagePreviewImg: {
-      position: "absolute",
-      top: 0,
-      left: 0,
-      width: "100%",
-      height: "100%",
-      objectFit: "cover",
-    },
-    removeImageButton: {
-      position: "absolute",
-      top: "4px",
-      right: "4px",
-      backgroundColor: "#dc3545",
-      color: "white",
-      border: "none",
-      borderRadius: "50%",
-      width: "24px",
-      height: "24px",
-      cursor: "pointer",
-      fontSize: "14px",
-      fontWeight: "bold",
-    },
-    signInMessage: {
-      backgroundColor: "#e7f3ff",
-      border: "1px solid #b3d9ff",
-      borderRadius: "6px",
-      padding: "12px",
-      color: "#004085",
-      fontSize: "14px",
-      marginBottom: "16px",
-    },
-    signInButton: {
-      padding: "10px 16px",
-      backgroundColor: "#0056b3",
-      color: "white",
-      border: "none",
-      borderRadius: "6px",
-      cursor: "pointer",
-      fontSize: "14px",
-      fontWeight: "600",
-      marginRight: "8px",
-    },
     buttonGroup: {
       display: "flex",
       gap: "10px",
@@ -208,64 +152,82 @@ export default function CreatePostPage() {
       borderRadius: "6px",
       marginBottom: "16px",
     },
-    successMessage: {
-      color: "#155724",
-      backgroundColor: "#d4edda",
-      border: "1px solid #c3e6cb",
-      padding: "12px",
-      borderRadius: "6px",
-      marginBottom: "16px",
-    },
     twoColumnLayout: {
       display: "grid",
       gridTemplateColumns: "1fr 1fr",
       gap: "12px",
     },
-    imageUploadButton: {
-      width: "60px",
-      height: "60px",
-      borderRadius: "50%",
+    progressBar: {
+      width: "100%",
+      height: "4px",
+      backgroundColor: "var(--border-color)",
+      borderRadius: "2px",
+      marginTop: "8px",
+      overflow: "hidden",
+    },
+    progressFill: {
+      height: "100%",
       backgroundColor: "#007bff",
-      color: "white",
-      border: "none",
-      cursor: "pointer",
-      fontSize: "28px",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      transition: "all 0.2s ease",
-      boxShadow: "0 2px 8px rgba(0, 123, 255, 0.3)",
-    },
-    hiddenFileInput: {
-      display: "none",
+      borderRadius: "2px",
+      transition: "width 0.3s ease",
     },
   };
 
-  const handleImageUploadClick = () => {
-    if (!isSignedIn) {
-      setShowSignInModal(true);
-      return;
+  /**
+   * Upload images to Supabase Storage
+   * @param {Array} imageFiles - Array of image objects with file property
+   * @returns {Promise<string[]>} Array of public URLs
+   */
+  const uploadImages = async (imageFiles) => {
+    const urls = [];
+    const totalImages = imageFiles.length;
+
+    for (let i = 0; i < imageFiles.length; i++) {
+      const imageObj = imageFiles[i];
+      const file = imageObj.file;
+
+      try {
+        // Compress image before upload
+        const compressedBlob = await compressImage(file, {
+          maxWidth: 1920,
+          maxHeight: 1920,
+          quality: 0.85
+        });
+
+        // Generate unique filename
+        const filename = generateUniqueFilename(file.name);
+        const filePath = `posts/${filename}`;
+
+        // Upload to Supabase Storage
+        const { data, error: uploadError } = await supabase.storage
+          .from('post_images')
+          .upload(filePath, compressedBlob, {
+            contentType: 'image/jpeg',
+            upsert: false
+          });
+
+        if (uploadError) {
+          console.error('Upload error:', uploadError);
+          throw uploadError;
+        }
+
+        // Get public URL
+        const { data: urlData } = supabase.storage
+          .from('post_images')
+          .getPublicUrl(filePath);
+
+        urls.push(urlData.publicUrl);
+
+        // Update progress
+        setUploadProgress(Math.round(((i + 1) / totalImages) * 100));
+
+      } catch (err) {
+        console.error(`Failed to upload image ${file.name}:`, err);
+        throw new Error(`Failed to upload ${file.name}`);
+      }
     }
-    // Trigger hidden file input
-    fileInputRef.current?.click();
-  };
 
-  const handleImageSelect = (e) => {
-    const files = Array.from(e.target.files);
-
-    files.forEach((file) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImages((prev) => [...prev, file]);
-        setImagePreviews((prev) => [...prev, reader.result]);
-      };
-      reader.readAsDataURL(file);
-    });
-  };
-
-  const handleRemoveImage = (index) => {
-    setImages((prev) => prev.filter((_, i) => i !== index));
-    setImagePreviews((prev) => prev.filter((_, i) => i !== index));
+    return urls;
   };
 
   const handleSubmit = async (e) => {
@@ -301,12 +263,13 @@ export default function CreatePostPage() {
 
     setIsLoading(true);
     setError("");
+    setUploadProgress(0);
+
     const clientId = localStorage.getItem('anon_client_uuid');
 
     try {
       // Build post content
       let postContent = content;
-      let postTitle = title;
 
       if (postType === "event") {
         postContent = `📅 EVENT: ${title}\n\nStart: ${eventDetails.date} at ${eventDetails.startTime}\nEnd: ${eventDetails.endTime || "TBD"}\nLocation: ${eventDetails.location || "TBD"}\n\n${content}`;
@@ -314,90 +277,84 @@ export default function CreatePostPage() {
         postContent = `👥 STUDY GROUP: ${title}\n\nSubject: ${studyGroupDetails.subject}\nMax Members: ${studyGroupDetails.maxMembers}\n\n${content}`;
       }
 
-      // Upload images if any (would require user to be signed in)
+      // Upload images if any
       let imageUrls = [];
-      if (images.length > 0 && !isSignedIn) {
-        setError("You must be signed in to upload images");
-        setIsLoading(false);
-        return;
+      if (images.length > 0) {
+        try {
+          imageUrls = await uploadImages(images);
+        } catch (uploadErr) {
+          // If upload fails, continue without images
+          console.error('Image upload failed:', uploadErr);
+          setError(`Some images couldn't be uploaded: ${uploadErr.message}. Post will be created without images.`);
+          // Clear error after 3 seconds and continue
+          setTimeout(() => setError(""), 3000);
+        }
       }
 
-      // For now, we'll just add image info to the post text
-      // In production, you'd upload to Supabase storage
-      if (images.length > 0) {
-        postContent += `\n\n[Contains ${images.length} image(s)]`;
+      // Get current user if authenticated
+      const { data: { user } } = await supabase.auth.getUser();
+
+      // Build post data
+      const postData = {
+        text: postContent,
+        post_type: postType,
+        user_id: user ? user.id : null,
+        client_id: clientId,
+      };
+
+      // Add images if any were uploaded
+      if (imageUrls.length > 0) {
+        postData.images = imageUrls;
       }
 
       // Insert post
-      // Build insert object - only include post_type if column exists
-      const postData = {
-        text: postContent,
-      };
+      const { data, error: insertError } = await supabase
+        .from("feed_posts")
+        .insert([postData])
+        .select();
 
-      // Try to include post_type if the column exists
-      // If column doesn't exist, it will be silently ignored
-      try {
-        const { data, error: insertError } = await supabase
-          .from("feed_posts")
-          .insert([
-            {
-              text: postContent,
-              post_type: postType,
-              user_id: user ? user.id : null,
-              client_id: clientId,
-            },
-          ])
-          .select();
+      if (insertError) {
+        // If we get a column error, try without the problematic column
+        if (insertError.message && insertError.message.includes("images")) {
+          // images column might not exist, try without it
+          const fallbackData = {
+            text: postContent + (imageUrls.length > 0 ? `\n\n[Images: ${imageUrls.join(', ')}]` : ''),
+            post_type: postType,
+            user_id: user ? user.id : null,
+            client_id: clientId,
+          };
 
-        if (insertError) {
-          // If we get a "column does not exist" error, try without post_type
-          if (insertError.message && insertError.message.includes("post_type")) {
-            const { data: data2, error: insertError2 } = await supabase
-              .from("feed_posts")
-              .insert([
-                {
-                  text: postContent,
-                  user_id: clientId,
-                },
-              ])
-              .select();
-
-            if (insertError2) {
-              throw insertError2;
-            }
-
-            // Show info message that post was created but post_type not available
-            console.info("Post created! Note: post_type column not yet in database. See SUPABASE_SETUP.md to add it.");
-          } else {
-            throw insertError;
-          }
-        }
-      } catch (err) {
-        // If first attempt failed and wasn't about post_type, try without it
-        if (err.message && err.message.includes("post_type")) {
-          const { data: data2, error: insertError2 } = await supabase
+          const { error: fallbackError } = await supabase
             .from("feed_posts")
-            .insert([
-              {
-                text: postContent,
-                user_id: clientId,
-              },
-            ])
+            .insert([fallbackData])
             .select();
 
-          if (insertError2) {
-            throw insertError2;
-          }
+          if (fallbackError) throw fallbackError;
+        } else if (insertError.message && insertError.message.includes("post_type")) {
+          // Try without post_type
+          const fallbackData = {
+            text: postContent + (imageUrls.length > 0 ? `\n\n[Images: ${imageUrls.join(', ')}]` : ''),
+            user_id: clientId,
+          };
+
+          const { error: fallbackError } = await supabase
+            .from("feed_posts")
+            .insert([fallbackData])
+            .select();
+
+          if (fallbackError) throw fallbackError;
         } else {
-          throw err;
+          throw insertError;
         }
       }
+
+      // Cleanup preview URLs
+      images.forEach(img => revokePreviewUrl(img.preview));
 
       // Reset form
       setContent("");
       setTitle("");
       setImages([]);
-      setImagePreviews([]);
       setPostType("generic");
       setEventDetails({ date: "", startTime: "", endTime: "", location: "" });
       setStudyGroupDetails({ subject: "", maxMembers: 5 });
@@ -409,7 +366,18 @@ export default function CreatePostPage() {
       console.error("Post creation error:", err);
     } finally {
       setIsLoading(false);
+      setUploadProgress(0);
     }
+  };
+
+  const handleImagesChange = (newImages) => {
+    // Revoke old preview URLs that are no longer in the new array
+    images.forEach(oldImg => {
+      if (!newImages.find(newImg => newImg.id === oldImg.id)) {
+        revokePreviewUrl(oldImg.preview);
+      }
+    });
+    setImages(newImages);
   };
 
   return (
@@ -443,91 +411,33 @@ export default function CreatePostPage() {
               }
             }}
           >
-            {type.label}
+            {type.emoji} {type.label}
           </button>
         ))}
       </div>
 
       {/* Chat Box */}
       <form onSubmit={handleSubmit} style={styles.chatBox}>
-        {/* Image Upload Button (Plus Sign Replaced) */}
-        {imagePreviews.length === 0 && (
-          <div style={{ marginBottom: "16px" }}>
-            <button
-              type="button"
-              style={styles.imageUploadButton}
-              onClick={handleImageUploadClick}
-              onMouseOver={(e) => {
-                e.target.style.backgroundColor = "#0056b3";
-                e.target.style.boxShadow = "0 4px 12px rgba(0, 123, 255, 0.5)";
-              }}
-              onMouseOut={(e) => {
-                e.target.style.backgroundColor = "#007bff";
-                e.target.style.boxShadow = "0 2px 8px rgba(0, 123, 255, 0.3)";
-              }}
-              title="Add image to your post"
-            >
-              <img 
-                src="https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PostIcon.png" 
-                alt="Add Image" 
-                style={{ width: "32px", height: "32px", objectFit: "contain" }} 
-              />
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              accept="image/*"
-              onChange={handleImageSelect}
-              style={styles.hiddenFileInput}
-            />
-          </div>
-        )}
+        {/* Image Upload Component */}
+        <ImageUpload
+          images={images}
+          onImagesChange={handleImagesChange}
+          disabled={isLoading}
+        />
 
-        {/* Image Previews */}
-        {imagePreviews.length > 0 && (
-          <div>
-            <div style={{ marginBottom: "12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <p style={{ color: "#666", fontSize: "14px", margin: 0 }}>{imagePreviews.length} image{imagePreviews.length > 1 ? "s" : ""} attached</p>
-              <button
-                type="button"
-                style={{
-                  ...styles.imageUploadButton,
-                  width: "40px",
-                  height: "40px",
-                  fontSize: "18px",
-                }}
-                onClick={handleImageUploadClick}
-                onMouseOver={(e) => {
-                  e.target.style.backgroundColor = "#0056b3";
-                  e.target.style.boxShadow = "0 4px 12px rgba(0, 123, 255, 0.5)";
-                }}
-                onMouseOut={(e) => {
-                  e.target.style.backgroundColor = "#007bff";
-                  e.target.style.boxShadow = "0 2px 8px rgba(0, 123, 255, 0.3)";
-                }}
-                title="Add more images"
-              >
-                <img 
-                  src="https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PostIcon.png" 
-                  alt="Add More" 
-                  style={{ width: "22px", height: "22px", objectFit: "contain" }} 
-                />
-              </button>
+        {/* Upload Progress */}
+        {isLoading && uploadProgress > 0 && (
+          <div style={styles.formGroup}>
+            <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '4px' }}>
+              Uploading images... {uploadProgress}%
             </div>
-            <div style={styles.imagePreviews}>
-              {imagePreviews.map((preview, index) => (
-                <div key={index} style={styles.imagePreview}>
-                  <img src={preview} alt="preview" style={styles.imagePreviewImg} />
-                  <button
-                    type="button"
-                    style={styles.removeImageButton}
-                    onClick={() => handleRemoveImage(index)}
-                  >
-                    ✕
-                  </button>
-                </div>
-              ))}
+            <div style={styles.progressBar}>
+              <div
+                style={{
+                  ...styles.progressFill,
+                  width: `${uploadProgress}%`
+                }}
+              />
             </div>
           </div>
         )}
@@ -655,8 +565,8 @@ export default function CreatePostPage() {
             {postType === "event"
               ? "Event Details & Description *"
               : postType === "study_group"
-              ? "About Your Study Group *"
-              : "What's on your mind? *"}
+                ? "About Your Study Group *"
+                : "What's on your mind? *"}
           </label>
           <textarea
             value={content}
@@ -684,7 +594,7 @@ export default function CreatePostPage() {
               e.target.style.backgroundColor = "#007bff";
             }}
           >
-            {isLoading ? "Posting..." : "Post"}
+            {isLoading ? (uploadProgress > 0 ? "Uploading..." : "Posting...") : "Post"}
           </button>
           <button
             type="button"
@@ -701,92 +611,6 @@ export default function CreatePostPage() {
           </button>
         </div>
       </form>
-
-      {/* Sign-In Required Modal */}
-      {showSignInModal && (
-        <div
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.5)",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            zIndex: 3000,
-            paddingTop: "60px",
-          }}
-          onClick={() => setShowSignInModal(false)}
-        >
-          <div
-            style={{
-              backgroundColor: "white",
-              borderRadius: "12px",
-              padding: "30px",
-              maxWidth: "400px",
-              width: "90%",
-              boxShadow: "0 10px 40px rgba(0, 0, 0, 0.3)",
-              textAlign: "center",
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 style={{ fontSize: "22px", fontWeight: "bold", color: "#333", marginBottom: "10px" }}>
-              Sign In Required
-            </h2>
-            <p style={{ fontSize: "14px", color: "#666", marginBottom: "20px", lineHeight: "1.6" }}>
-              You need to sign in to upload images with your posts.
-            </p>
-            <p style={{ fontSize: "13px", color: "#999", marginBottom: "25px" }}>
-              Image uploads are restricted to authenticated users for security and data management purposes.
-            </p>
-
-            <div style={{ display: "flex", gap: "10px" }}>
-              <button
-                onClick={() => setShowSignInModal(false)}
-                style={{
-                  flex: 1,
-                  padding: "12px",
-                  backgroundColor: "#6c757d",
-                  color: "white",
-                  border: "none",
-                  borderRadius: "6px",
-                  cursor: "pointer",
-                  fontSize: "14px",
-                  fontWeight: "600",
-                }}
-                onMouseOver={(e) => (e.target.style.backgroundColor = "#5a6268")}
-                onMouseOut={(e) => (e.target.style.backgroundColor = "#6c757d")}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => {
-                  setShowSignInModal(false);
-                  // In future, implement actual sign-in functionality
-                  alert("Sign-in functionality coming soon!");
-                }}
-                style={{
-                  flex: 1,
-                  padding: "12px",
-                  backgroundColor: "#007bff",
-                  color: "white",
-                  border: "none",
-                  borderRadius: "6px",
-                  cursor: "pointer",
-                  fontSize: "14px",
-                  fontWeight: "600",
-                }}
-                onMouseOver={(e) => (e.target.style.backgroundColor = "#0056b3")}
-                onMouseOut={(e) => (e.target.style.backgroundColor = "#007bff")}
-              >
-                Sign In
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
