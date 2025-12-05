@@ -28,6 +28,27 @@ export default function CreatePostPage() {
     maxMembers: 5,
   });
 
+  // NEW: Auth state
+  const [session, setSession] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+
+  // Check auth on mount
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setAuthLoading(false);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      setAuthLoading(false);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
   // Cleanup preview URLs on unmount
   useEffect(() => {
     return () => {
@@ -384,233 +405,269 @@ export default function CreatePostPage() {
     <div style={styles.container}>
       <h1 style={styles.title}>Create a Post</h1>
 
-      {error && <div style={styles.errorMessage}>{error}</div>}
-
-      {/* Post Type Selector */}
-      <div style={styles.postTypeSelector}>
-        {[
-          { id: "generic", label: "Post", emoji: "💬" },
-          { id: "event", label: "Event", emoji: "📅" },
-          { id: "study_group", label: "Study Group", emoji: "👥" },
-        ].map((type) => (
-          <button
-            key={type.id}
-            style={{
-              ...styles.postTypeButton,
-              ...(postType === type.id ? styles.postTypeButtonActive : {}),
-            }}
-            onClick={() => setPostType(type.id)}
-            onMouseOver={(e) => {
-              if (postType !== type.id) {
-                e.target.style.borderColor = "#007bff";
-              }
-            }}
-            onMouseOut={(e) => {
-              if (postType !== type.id) {
-                e.target.style.borderColor = "#ccc";
-              }
-            }}
-          >
-            {type.emoji} {type.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Chat Box */}
-      <form onSubmit={handleSubmit} style={styles.chatBox}>
-        {/* Image Upload Component */}
-        <ImageUpload
-          images={images}
-          onImagesChange={handleImagesChange}
-          disabled={isLoading}
-        />
-
-        {/* Upload Progress */}
-        {isLoading && uploadProgress > 0 && (
-          <div style={styles.formGroup}>
-            <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '4px' }}>
-              Uploading images... {uploadProgress}%
-            </div>
-            <div style={styles.progressBar}>
-              <div
-                style={{
-                  ...styles.progressFill,
-                  width: `${uploadProgress}%`
-                }}
-              />
-            </div>
+      {/* Auth Check UI */}
+      {authLoading ? (
+        <div style={{ textAlign: "center", padding: "40px 0", color: "var(--text-secondary)" }}>
+          Loading authentication status...
+        </div>
+      ) : !session ? (
+        <div style={{
+          textAlign: "center",
+          padding: "40px 20px",
+          backgroundColor: "var(--bg-secondary)",
+          borderRadius: "12px",
+          border: "1px solid var(--border-color)"
+        }}>
+          <h3>Authentication Required</h3>
+          <p style={{ marginBottom: "20px", color: "var(--text-secondary)" }}>
+            You must be signed in to create a post.
+          </p>
+          <div style={{ display: "flex", gap: "10px", justifyContent: "center" }}>
+            <button
+              onClick={() => navigate("/profile")} // Assuming profile page has login
+              style={styles.submitButton}
+            >
+              Go to Sign In
+            </button>
+            <button
+              onClick={() => navigate("/feed")}
+              style={{ ...styles.cancelButton, flex: "0 0 auto", width: "auto" }}
+            >
+              Back to Feed
+            </button>
           </div>
-        )}
+        </div>
+      ) : (
+        <>
+          {error && <div style={styles.errorMessage}>{error}</div>}
 
-        {/* Event Fields */}
-        {postType === "event" && (
-          <>
+          {/* Post Type Selector */}
+          <div style={styles.postTypeSelector}>
+            {[
+              { id: "generic", label: "Post", emoji: "💬" },
+              { id: "event", label: "Event", emoji: "📅" },
+              { id: "study_group", label: "Study Group", emoji: "👥" },
+            ].map((type) => (
+              <button
+                key={type.id}
+                style={{
+                  ...styles.postTypeButton,
+                  ...(postType === type.id ? styles.postTypeButtonActive : {}),
+                }}
+                onClick={() => setPostType(type.id)}
+                onMouseOver={(e) => {
+                  if (postType !== type.id) {
+                    e.target.style.borderColor = "#007bff";
+                  }
+                }}
+                onMouseOut={(e) => {
+                  if (postType !== type.id) {
+                    e.target.style.borderColor = "#ccc";
+                  }
+                }}
+              >
+                {type.emoji} {type.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Chat Box */}
+          <form onSubmit={handleSubmit} style={styles.chatBox}>
+            {/* Image Upload Component */}
+            <ImageUpload
+              images={images}
+              onImagesChange={handleImagesChange}
+              disabled={isLoading}
+            />
+
+            {/* Upload Progress */}
+            {isLoading && uploadProgress > 0 && (
+              <div style={styles.formGroup}>
+                <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '4px' }}>
+                  Uploading images... {uploadProgress}%
+                </div>
+                <div style={styles.progressBar}>
+                  <div
+                    style={{
+                      ...styles.progressFill,
+                      width: `${uploadProgress}%`
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Event Fields */}
+            {postType === "event" && (
+              <>
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>Event Title *</label>
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g., Study Session at Library"
+                    style={styles.input}
+                  />
+                </div>
+
+                <div style={styles.twoColumnLayout}>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>Date *</label>
+                    <input
+                      type="date"
+                      value={eventDetails.date}
+                      onChange={(e) =>
+                        setEventDetails({ ...eventDetails, date: e.target.value })
+                      }
+                      style={styles.input}
+                    />
+                  </div>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>Start Time *</label>
+                    <input
+                      type="time"
+                      value={eventDetails.startTime}
+                      onChange={(e) =>
+                        setEventDetails({ ...eventDetails, startTime: e.target.value })
+                      }
+                      style={styles.input}
+                    />
+                  </div>
+                </div>
+
+                <div style={styles.twoColumnLayout}>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>End Time</label>
+                    <input
+                      type="time"
+                      value={eventDetails.endTime}
+                      onChange={(e) =>
+                        setEventDetails({ ...eventDetails, endTime: e.target.value })
+                      }
+                      style={styles.input}
+                    />
+                  </div>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>Location</label>
+                    <input
+                      type="text"
+                      value={eventDetails.location}
+                      onChange={(e) =>
+                        setEventDetails({ ...eventDetails, location: e.target.value })
+                      }
+                      placeholder="e.g., Homer Babbidge Library Room 205"
+                      style={styles.input}
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Study Group Fields */}
+            {postType === "study_group" && (
+              <>
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>Group Name *</label>
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g., Calculus II Study Group"
+                    style={styles.input}
+                  />
+                </div>
+
+                <div style={styles.twoColumnLayout}>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>Subject/Topic *</label>
+                    <input
+                      type="text"
+                      value={studyGroupDetails.subject}
+                      onChange={(e) =>
+                        setStudyGroupDetails({
+                          ...studyGroupDetails,
+                          subject: e.target.value,
+                        })
+                      }
+                      placeholder="e.g., Calculus II"
+                      style={styles.input}
+                    />
+                  </div>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>Max Members</label>
+                    <input
+                      type="number"
+                      min="2"
+                      max="20"
+                      value={studyGroupDetails.maxMembers}
+                      onChange={(e) =>
+                        setStudyGroupDetails({
+                          ...studyGroupDetails,
+                          maxMembers: parseInt(e.target.value),
+                        })
+                      }
+                      style={styles.input}
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Content Textarea */}
             <div style={styles.formGroup}>
-              <label style={styles.label}>Event Title *</label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Study Session at Library"
-                style={styles.input}
+              <label style={styles.label}>
+                {postType === "event"
+                  ? "Event Details & Description *"
+                  : postType === "study_group"
+                    ? "About Your Study Group *"
+                    : "What's on your mind? *"}
+              </label>
+              <textarea
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder="Share your thoughts, details, or ask a question..."
+                style={styles.textarea}
               />
             </div>
 
-            <div style={styles.twoColumnLayout}>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Date *</label>
-                <input
-                  type="date"
-                  value={eventDetails.date}
-                  onChange={(e) =>
-                    setEventDetails({ ...eventDetails, date: e.target.value })
+            {/* Buttons */}
+            <div style={styles.buttonGroup}>
+              <button
+                type="submit"
+                style={{
+                  ...styles.submitButton,
+                  ...(content.trim() ? styles.submitButtonEnabled : {}),
+                }}
+                disabled={!content.trim() || isLoading}
+                onMouseOver={(e) => {
+                  if (content.trim() && !isLoading) {
+                    e.target.style.backgroundColor = "#0056b3";
                   }
-                  style={styles.input}
-                />
-              </div>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Start Time *</label>
-                <input
-                  type="time"
-                  value={eventDetails.startTime}
-                  onChange={(e) =>
-                    setEventDetails({ ...eventDetails, startTime: e.target.value })
-                  }
-                  style={styles.input}
-                />
-              </div>
+                }}
+                onMouseOut={(e) => {
+                  e.target.style.backgroundColor = "#007bff";
+                }}
+              >
+                {isLoading ? (uploadProgress > 0 ? "Uploading..." : "Posting...") : "Post"}
+              </button>
+              <button
+                type="button"
+                style={styles.cancelButton}
+                onClick={() => navigate("/feed")}
+                onMouseOver={(e) => {
+                  e.target.style.backgroundColor = "#5a6268";
+                }}
+                onMouseOut={(e) => {
+                  e.target.style.backgroundColor = "#6c757d";
+                }}
+              >
+                Cancel
+              </button>
             </div>
-
-            <div style={styles.twoColumnLayout}>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>End Time</label>
-                <input
-                  type="time"
-                  value={eventDetails.endTime}
-                  onChange={(e) =>
-                    setEventDetails({ ...eventDetails, endTime: e.target.value })
-                  }
-                  style={styles.input}
-                />
-              </div>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Location</label>
-                <input
-                  type="text"
-                  value={eventDetails.location}
-                  onChange={(e) =>
-                    setEventDetails({ ...eventDetails, location: e.target.value })
-                  }
-                  placeholder="e.g., Homer Babbidge Library Room 205"
-                  style={styles.input}
-                />
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* Study Group Fields */}
-        {postType === "study_group" && (
-          <>
-            <div style={styles.formGroup}>
-              <label style={styles.label}>Group Name *</label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Calculus II Study Group"
-                style={styles.input}
-              />
-            </div>
-
-            <div style={styles.twoColumnLayout}>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Subject/Topic *</label>
-                <input
-                  type="text"
-                  value={studyGroupDetails.subject}
-                  onChange={(e) =>
-                    setStudyGroupDetails({
-                      ...studyGroupDetails,
-                      subject: e.target.value,
-                    })
-                  }
-                  placeholder="e.g., Calculus II"
-                  style={styles.input}
-                />
-              </div>
-              <div style={styles.formGroup}>
-                <label style={styles.label}>Max Members</label>
-                <input
-                  type="number"
-                  min="2"
-                  max="20"
-                  value={studyGroupDetails.maxMembers}
-                  onChange={(e) =>
-                    setStudyGroupDetails({
-                      ...studyGroupDetails,
-                      maxMembers: parseInt(e.target.value),
-                    })
-                  }
-                  style={styles.input}
-                />
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* Content Textarea */}
-        <div style={styles.formGroup}>
-          <label style={styles.label}>
-            {postType === "event"
-              ? "Event Details & Description *"
-              : postType === "study_group"
-                ? "About Your Study Group *"
-                : "What's on your mind? *"}
-          </label>
-          <textarea
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder="Share your thoughts, details, or ask a question..."
-            style={styles.textarea}
-          />
-        </div>
-
-        {/* Buttons */}
-        <div style={styles.buttonGroup}>
-          <button
-            type="submit"
-            style={{
-              ...styles.submitButton,
-              ...(content.trim() ? styles.submitButtonEnabled : {}),
-            }}
-            disabled={!content.trim() || isLoading}
-            onMouseOver={(e) => {
-              if (content.trim() && !isLoading) {
-                e.target.style.backgroundColor = "#0056b3";
-              }
-            }}
-            onMouseOut={(e) => {
-              e.target.style.backgroundColor = "#007bff";
-            }}
-          >
-            {isLoading ? (uploadProgress > 0 ? "Uploading..." : "Posting...") : "Post"}
-          </button>
-          <button
-            type="button"
-            style={styles.cancelButton}
-            onClick={() => navigate("/feed")}
-            onMouseOver={(e) => {
-              e.target.style.backgroundColor = "#5a6268";
-            }}
-            onMouseOut={(e) => {
-              e.target.style.backgroundColor = "#6c757d";
-            }}
-          >
-            Cancel
-          </button>
-        </div>
-      </form>
+          </form>
+        </>
+      )}
     </div>
   );
 }
