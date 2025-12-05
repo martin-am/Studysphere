@@ -10,21 +10,13 @@ import { useState, useEffect, useRef } from 'react';
  * @param {Function} props.onCheckIn - Callback when user checks in (receives locationId)
  * @param {Function} props.onCheckOut - Callback when user checks out (receives locationId)
  * @param {Function} props.onClose - Callback to close the modal
- * @param {Object} props.user - Current authenticated user (optional)
  */
-const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut, onClose, user }) => {
-  const [checkInState, setCheckInState] = useState('idle'); // idle, checking-in, checked-in, error
+const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut, onClose }) => {  const [checkInState, setCheckInState] = useState('idle'); // idle, checking-in, checked-in, error
   const [checkInTime, setCheckInTime] = useState(null);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [errorMessage, setErrorMessage] = useState('');
   const [touchStart, setTouchStart] = useState(null);
   const [touchOffset, setTouchOffset] = useState(0);
-  const [selectedDuration, setSelectedDuration] = useState(null); // Minutes
-  const [customHours, setCustomHours] = useState(''); // String input for hours
-  const [customMinutes, setCustomMinutes] = useState(''); // String input for minutes
-  const [durationTimerId, setDurationTimerId] = useState(null); // setTimeout ID
-  const [notificationShown, setNotificationShown] = useState(false); // Prevent duplicates
-  const [email, setEmail] = useState(''); // Email for review link
   const modalRef = useRef(null);
   const timerRef = useRef(null);
 
@@ -62,13 +54,8 @@ const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut,
     setErrorMessage('');
 
     try {
-      // Request notification permission if duration was selected
-      if (selectedDuration) {
-        await requestNotificationPermission();
-      }
-
-      // Call the onCheckIn callback with location ID, optional duration, and email
-      const success = await onCheckIn(location.id, selectedDuration, email);
+      // Call the onCheckIn callback and wait for the result
+      const success = await onCheckIn(location.id);
 
       // If MapPage returned false (because we are checked in elsewhere), close modal
       if (success === false) {
@@ -81,12 +68,6 @@ const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut,
       setCheckInState('checked-in');
       setCheckInTime(Date.now());
       setElapsedTime(0);
-      setNotificationShown(false);
-
-      // Set up timer for duration expiration
-      if (selectedDuration) {
-        setupDurationTimer(selectedDuration);
-      }
     } catch (error) {
       // Handle error
       setCheckInState('error');
@@ -99,23 +80,13 @@ const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut,
     triggerHaptic();
     setCheckInState('checking-in'); // Show loading state
 
-    // Clear duration timer
-    if (durationTimerId) {
-      clearTimeout(durationTimerId);
-      setDurationTimerId(null);
-    }
-
     try {
       await onCheckOut(location.id);
 
-      // Reset all state after successful check-out
+      // Reset to idle state after successful check-out
       setCheckInState('idle');
       setCheckInTime(null);
       setElapsedTime(0);
-      setSelectedDuration(null);
-      setCustomHours('');
-      setCustomMinutes('');
-      setNotificationShown(false);
 
       // Close modal after brief delay
       setTimeout(() => {
@@ -132,97 +103,6 @@ const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut,
     triggerHaptic();
     setCheckInState('idle');
     setErrorMessage('');
-  };
-
-  // Handle preset duration selection
-  const handleDurationSelect = (minutes) => {
-    triggerHaptic();
-    setSelectedDuration(minutes);
-    setCustomHours('');
-    setCustomMinutes('');
-  };
-
-  // Handle custom hours input
-  const handleCustomHoursChange = (e) => {
-    const value = e.target.value;
-    setCustomHours(value);
-    calculateCustomDuration(value, customMinutes);
-  };
-
-  // Handle custom minutes input
-  const handleCustomMinutesChange = (e) => {
-    const value = e.target.value;
-    setCustomMinutes(value);
-    calculateCustomDuration(customHours, value);
-  };
-
-  // Calculate total duration in minutes from hours and minutes
-  const calculateCustomDuration = (hours, minutes) => {
-    const h = hours && !isNaN(hours) ? parseInt(hours) : 0;
-    const m = minutes && !isNaN(minutes) ? parseInt(minutes) : 0;
-    const totalMinutes = h * 60 + m;
-
-    if (totalMinutes > 0) {
-      setSelectedDuration(totalMinutes);
-    } else {
-      setSelectedDuration(null);
-    }
-  };
-
-  // Request notification permission
-  const requestNotificationPermission = async () => {
-    if ('Notification' in window && Notification.permission === 'default') {
-      try {
-        await Notification.requestPermission();
-      } catch (error) {
-        console.warn('Notification permission failed:', error);
-      }
-    }
-  };
-
-  // Set up timer for duration expiration
-  const setupDurationTimer = (durationMinutes) => {
-    if (durationTimerId) clearTimeout(durationTimerId);
-
-    const timerId = setTimeout(() => {
-      showDurationNotification(durationMinutes);
-    }, durationMinutes * 60 * 1000);
-
-    setDurationTimerId(timerId);
-  };
-
-  // Show notification when duration expires
-  const showDurationNotification = (durationMinutes) => {
-    if (notificationShown) return;
-    setNotificationShown(true);
-    triggerHaptic();
-
-    // Browser notification
-    if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification('Study Session Complete! 📚', {
-        body: `Your ${durationMinutes} minute study session at ${location.name} has ended.`,
-        icon: '/favicon.ico',
-        tag: 'study-duration',
-      });
-    }
-
-    // In-app alert (fallback)
-    const alertEl = document.createElement('div');
-    alertEl.className = 'checkin-duration-alert';
-    alertEl.innerHTML = `
-      <div class="checkin-duration-alert-content">
-        <span class="checkin-duration-alert-icon">⏰</span>
-        <span class="checkin-duration-alert-text">
-          Your ${durationMinutes} min study session is complete!
-        </span>
-      </div>
-    `;
-
-    const modalContent = document.querySelector('.checkin-modal-content');
-    if (modalContent) {
-      modalContent.insertBefore(alertEl, modalContent.firstChild);
-      setTimeout(() => alertEl.remove(), 5000);
-    }
   };
 
   // Timer for elapsed time when checked in
@@ -242,34 +122,14 @@ const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut,
       if (timerRef.current) {
         clearInterval(timerRef.current);
       }
-      if (durationTimerId) {
-        clearTimeout(durationTimerId);
-      }
     };
-  }, [checkInState, checkInTime, durationTimerId]);
+  }, [checkInState, checkInTime]);
 
   // Format elapsed time as MM:SS
   const formatElapsedTime = (seconds) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  // Format remaining time (or overtime if negative)
-  const formatRemainingTime = (durationMinutes, elapsedSeconds) => {
-    const durationSeconds = durationMinutes * 60;
-    const remainingSeconds = durationSeconds - elapsedSeconds;
-
-    if (remainingSeconds > 0) {
-      const mins = Math.floor(remainingSeconds / 60);
-      const secs = remainingSeconds % 60;
-      return `${mins}:${secs.toString().padStart(2, '0')}`;
-    } else {
-      const overtimeSeconds = Math.abs(remainingSeconds);
-      const mins = Math.floor(overtimeSeconds / 60);
-      const secs = overtimeSeconds % 60;
-      return `-${mins}:${secs.toString().padStart(2, '0')}`;
-    }
   };
 
   // Touch handlers for swipe-down gesture
@@ -330,32 +190,11 @@ const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut,
         // If we have an active check-in from Supabase, restore state
         setCheckInState('checked-in');
         setCheckInTime(new Date(currentCheckIn.created_at).getTime());
-
-        // Restore duration timer if it exists and hasn't expired yet
-        if (currentCheckIn.duration_minutes && currentCheckIn.expected_checkout_time) {
-          const expectedTime = new Date(currentCheckIn.expected_checkout_time).getTime();
-          const remainingMs = expectedTime - Date.now();
-
-          if (remainingMs > 0) {
-            // Timer still active - restore it
-            const remainingMinutes = Math.ceil(remainingMs / (60 * 1000));
-            setSelectedDuration(currentCheckIn.duration_minutes);
-            setupDurationTimer(remainingMinutes);
-          } else {
-            // Timer expired while page was closed - show notification now
-            setSelectedDuration(currentCheckIn.duration_minutes);
-            setNotificationShown(false);
-            showDurationNotification(currentCheckIn.duration_minutes);
-          }
-        }
       } else {
         // Otherwise reset to clean slate
         setCheckInState('idle');
         setCheckInTime(null);
         setElapsedTime(0);
-        setSelectedDuration(null);
-        setCustomHours('');
-        setCustomMinutes('');
       }
       setErrorMessage('');
       document.body.style.overflow = 'hidden';
@@ -363,12 +202,8 @@ const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut,
       document.body.style.overflow = '';
       // Delay reset slightly for animation
       setTimeout(() => {
-        setCheckInState('idle');
-        setCheckInTime(null);
-        if (durationTimerId) {
-          clearTimeout(durationTimerId);
-          setDurationTimerId(null);
-        }
+         setCheckInState('idle');
+         setCheckInTime(null);
       }, 300);
     }
   }, [isOpen, currentCheckIn]);
@@ -427,123 +262,14 @@ const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut,
             )}
           </div>
 
-          {/* Idle State - Show Duration Selector & Check In Button */}
+          {/* Idle State - Show Check In Button */}
           {checkInState === 'idle' && (
-            <>
-              <div className="checkin-duration-section">
-                <div className="checkin-duration-header">
-                  <span className="checkin-duration-title">Study Duration</span>
-                  <span className="checkin-duration-subtitle">(Optional)</span>
-                </div>
-
-                <div className="checkin-duration-presets">
-                  <button
-                    className={`checkin-duration-preset ${selectedDuration === 30 ? 'active' : ''}`}
-                    onClick={() => handleDurationSelect(30)}
-                    type="button"
-                  >
-                    30 min
-                  </button>
-                  <button
-                    className={`checkin-duration-preset ${selectedDuration === 60 ? 'active' : ''}`}
-                    onClick={() => handleDurationSelect(60)}
-                    type="button"
-                  >
-                    1 hour
-                  </button>
-                </div>
-
-                <div className="checkin-duration-custom">
-                  <label htmlFor="custom-hours">Custom:</label>
-                  <input
-                    id="custom-hours"
-                    type="number"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    min="0"
-                    max="12"
-                    placeholder="Hours"
-                    value={customHours}
-                    onChange={handleCustomHoursChange}
-                    className="checkin-duration-input"
-                  />
-                  <span className="checkin-duration-unit">hr</span>
-                  <input
-                    id="custom-minutes"
-                    type="number"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    min="0"
-                    max="59"
-                    placeholder="Mins"
-                    value={customMinutes}
-                    onChange={handleCustomMinutesChange}
-                    className="checkin-duration-input"
-                  />
-                  <span className="checkin-duration-unit">min</span>
-                </div>
-
-                {selectedDuration && (
-                  <button
-                    className="checkin-duration-clear"
-                    onClick={() => {
-                      setSelectedDuration(null);
-                      setCustomHours('');
-                      setCustomMinutes('');
-                    }}
-                    aria-label="Clear duration"
-                    type="button"
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-
-              {/* Email Input for Reviews (Only if not logged in) */}
-              {!user && (
-                <div style={{ marginBottom: '20px' }}>
-                  <label
-                    htmlFor="review-email"
-                    style={{
-                      display: 'block',
-                      fontSize: '14px',
-                      fontWeight: '600',
-                      marginBottom: '8px',
-                      color: 'var(--text-primary)'
-                    }}
-                  >
-                    Email for Receipt & Review (Optional)
-                  </label>
-                  <input
-                    id="review-email"
-                    type="email"
-                    placeholder="student@uconn.edu"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '12px',
-                      borderRadius: '8px',
-                      border: '1px solid var(--border-color)',
-                      backgroundColor: 'var(--bg-primary)',
-                      color: 'var(--text-primary)',
-                      fontSize: '16px'
-                    }}
-                  />
-                  <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                    We'll email you a link to leave a review when you check out.
-                  </p>
-                </div>
-              )}
-
-
-              <button
-                className="checkin-button"
-                onClick={handleCheckIn}
-              >
-                Check In
-              </button>
-            </>
+            <button
+              className="checkin-button"
+              onClick={handleCheckIn}
+            >
+              Check In
+            </button>
           )}
 
           {/* Checking In State - Show Loading */}
@@ -600,18 +326,9 @@ const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut,
                     d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
                   />
                 </svg>
-                <div className="checkin-timer-content">
-                  <span className="checkin-timer-text">
-                    {selectedDuration
-                      ? formatRemainingTime(selectedDuration, elapsedTime)
-                      : formatElapsedTime(elapsedTime)}
-                  </span>
-                  {selectedDuration && (
-                    <span className="checkin-timer-label">
-                      {(selectedDuration * 60 - elapsedTime) >= 0 ? 'remaining' : 'overtime'}
-                    </span>
-                  )}
-                </div>
+                <span className="checkin-timer-text">
+                  {formatElapsedTime(elapsedTime)}
+                </span>
               </div>
 
               {/* Check Out Button */}
