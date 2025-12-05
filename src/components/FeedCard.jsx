@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { checkProfanity } from '../utils/profanityFilter';
+import ImageGrid from './ImageGrid';
 
 export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const [showComments, setShowComments] = useState(false);
@@ -266,7 +267,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
       setVoteAnimation(newVote);
       setTimeout(() => setVoteAnimation(null), 1000);
     }
-    
+
     // Update local state immediately
     setUserVote(newVote);
     setCommentError('');
@@ -319,13 +320,13 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     }
 
     const { isHarmful } = checkProfanity(newComment);
-    
+
     if (isHarmful) {
       setCommentError('Your comment contains inappropriate language. Please revise and try again.');
       return;
     }
 
-    
+
 
     // 1. REMOVED: The check for clientId (anonymous ID)
     // 2. ADDED: Check for real authenticated user
@@ -360,7 +361,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
       setNewComment('');
       await loadComments();
       setCommentCount((prev) => prev + 1);
-      
+
       if (onCommentAdded) {
         onCommentAdded(post.id);
       }
@@ -485,6 +486,11 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
 
       <div style={styles.body}>{post.text}</div>
 
+      {/* Display images if post has any */}
+      {post.images && post.images.length > 0 && (
+        <ImageGrid images={post.images} />
+      )}
+
       <div style={styles.timestamp}>{formatTimeAgo(post.created_at)}</div>
 
       <div style={styles.actions}>
@@ -509,10 +515,10 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
             fontWeight: '700',
             fontSize: '0.95rem',
             // Color logic: Green if positive, Red if negative, Grey if 0
-            color: voteCount.up - voteCount.down > 0 
-              ? '#28a745' 
-              : voteCount.up - voteCount.down < 0 
-                ? '#dc3545' 
+            color: voteCount.up - voteCount.down > 0
+              ? '#28a745'
+              : voteCount.up - voteCount.down < 0
+                ? '#dc3545'
                 : 'var(--text-secondary)',
           }}
         >

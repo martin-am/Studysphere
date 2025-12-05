@@ -1,154 +1,91 @@
 # Photo Upload Feature for StudySphere
 
-## Overview
-This document outlines the implementation plan for adding photo upload capabilities to the StudySphere feed posts. Users will be able to upload images when creating posts (events, study groups, or generic posts).
+## ✅ Implementation Complete
 
-## Requirements
-
-### User Stories
-1. As a user, I want to **upload photos** when creating a post to make my content more engaging
-2. As a user, I want to **preview photos** before posting them
-3. As a user, I want to **view photos** in feed posts with a clean, responsive layout
-4. As a user, I want to **zoom/expand photos** to see them in full resolution
-
-### Technical Requirements
-- Support for common image formats (JPG, PNG, WEBP, GIF)
-- Image size limit: 5MB per image
-- Maximum 4 images per post
-- Image compression/optimization before upload
-- Secure storage using Supabase Storage
-- Responsive image display in feed
+This document describes the photo upload feature implementation for StudySphere feed posts.
 
 ---
 
-## Implementation Plan
+## Quick Start
 
-### 1. Supabase Storage Setup
+### 1. Database Setup (Required)
 
-#### Create Storage Bucket
-You need to create a storage bucket in Supabase for post images:
-
-1. Go to Supabase Dashboard → Storage
-2. Create a new bucket named `post-images`
-3. Set the bucket to **public** (for easy image access)
-4. Configure policies:
-   - **Insert**: Allow authenticated and anonymous users to upload
-   - **Select**: Allow public read access
-   - **Delete**: Allow users to delete their own images
-
-#### Storage Policies (SQL)
-```sql
--- Allow anyone to upload images
-CREATE POLICY "Allow public uploads"
-ON storage.objects FOR INSERT
-TO public
-WITH CHECK (bucket_id = 'post-images');
-
--- Allow public read access
-CREATE POLICY "Allow public downloads"
-ON storage.objects FOR SELECT
-TO public
-USING (bucket_id = 'post-images');
-
--- Allow users to delete their own images
-CREATE POLICY "Allow users to delete own images"
-ON storage.objects FOR DELETE
-TO public
-USING (bucket_id = 'post-images');
-```
-
----
-
-### 2. Database Schema Changes
-
-Update the `feed_posts` table to include an `images` column:
+Run this SQL in your Supabase SQL Editor to add the `images` column:
 
 ```sql
 -- Add images column to feed_posts table
 ALTER TABLE feed_posts 
-ADD COLUMN images TEXT[];
+ADD COLUMN IF NOT EXISTS images TEXT[];
+```
 
--- The images column will store an array of image URLs
+### 2. Storage Bucket Setup (Required)
+
+1. Go to **Supabase Dashboard → Storage**
+2. Create a new bucket named **`post_images`**
+3. Set the bucket to **Public** (for easy image access)
+4. Add these storage policies in **Storage → Policies**:
+
+```sql
+-- Allow public uploads
+CREATE POLICY "Allow public uploads"
+ON storage.objects FOR INSERT
+TO public
+WITH CHECK (bucket_id = 'post_images');
+
+-- Allow public downloads  
+CREATE POLICY "Allow public downloads"
+ON storage.objects FOR SELECT
+TO public
+USING (bucket_id = 'post_images');
+
+-- Allow delete (optional)
+CREATE POLICY "Allow public deletes"
+ON storage.objects FOR DELETE
+TO public
+USING (bucket_id = 'post_images');
 ```
 
 ---
 
-### 3. Frontend Components
+## Features Implemented
 
-#### 3.1 Image Upload Component
-Create a new component for handling image uploads with preview.
+### ✅ Image Upload Component (`ImageUpload.jsx`)
+- **Drag & drop** support for easy image selection
+- **Click to browse** files from device
+- **Live preview** thumbnails with file size info
+- **Remove images** before posting
+- **Validation**: Max 4 images, 5MB each, JPG/PNG/WebP/GIF
+- **Error feedback** with animated alerts
 
-**File**: `src/components/ImageUpload.jsx`
+### ✅ Image Compression (`imageUtils.js`)
+- Automatic **client-side compression** before upload
+- Reduces bandwidth and storage costs
+- Maximum dimensions: 1920x1920
+- JPEG quality: 85%
 
-Features:
-- Drag & drop support
-- Click to upload
-- Image preview with thumbnails
-- Remove uploaded images
-- Validation (file type, size, count)
+### ✅ Image Viewer/Lightbox (`ImageViewer.jsx`)
+- **Full-screen** image viewing
+- **Keyboard navigation** (arrow keys, Escape)
+- **Zoom in/out** on click
+- **Thumbnail strip** for multi-image posts
+- **Loading spinner** for large images
+- **Mobile-friendly** touch support
 
-#### 3.2 Update CreatePostModal
-Integrate the ImageUpload component into the existing `CreatePostModal.jsx`:
-- Add image upload section
-- Handle image state
-- Upload images to Supabase Storage
-- Store image URLs in database with post
+### ✅ Image Grid Display (`ImageGrid.jsx`)
+- **Responsive layouts** for 1-4 images
+- **Instagram-style** grid arrangements
+- **Hover effects** with subtle zoom
+- **"+N more"** indicator for posts with 5+ images
 
-#### 3.3 Update FeedCard Component
-Update `FeedCard.jsx` to display images:
-- Image grid layout (1-4 images)
-- Responsive design
-- Click to expand/zoom
-- Lazy loading for performance
+### ✅ Supabase Storage Integration
+- Images uploaded to `post-images` bucket
+- **Unique filenames** with timestamps
+- **Public URLs** stored in database
+- **Progress tracking** during upload
 
-#### 3.4 Image Viewer Modal
-Create a lightbox/modal for viewing full-size images:
-- Full-screen view
-- Navigation between images
-- Zoom controls
-- Close on background click
-
----
-
-### 4. Implementation Steps
-
-#### Step 1: Setup Supabase Storage
-- [ ] Create `post-images` bucket in Supabase
-- [ ] Configure storage policies
-- [ ] Test upload/download permissions
-
-#### Step 2: Update Database Schema
-- [ ] Add `images` column to `feed_posts` table
-- [ ] Test with sample data
-
-#### Step 3: Create Image Upload Component
-- [ ] Build `ImageUpload.jsx` component
-- [ ] Implement drag & drop
-- [ ] Add image preview
-- [ ] Add validation logic
-
-#### Step 4: Update CreatePostModal
-- [ ] Integrate ImageUpload component
-- [ ] Add image upload to Supabase Storage
-- [ ] Store image URLs in database
-- [ ] Handle upload errors
-
-#### Step 5: Update FeedCard Display
-- [ ] Add image grid layout
-- [ ] Make images responsive
-- [ ] Add click handlers
-
-#### Step 6: Create Image Viewer
-- [ ] Build ImageViewer modal component
-- [ ] Add navigation controls
-- [ ] Test on mobile and desktop
-
-#### Step 7: Testing
-- [ ] Test image upload flow
-- [ ] Test different image counts (1, 2, 3, 4)
-- [ ] Test file validation
-- [ ] Test on mobile devices
-- [ ] Test image display in feed
+### ✅ Dark Mode Support
+- All components fully themed for dark mode
+- Smooth transitions between themes
 
 ---
 
@@ -157,61 +94,116 @@ Create a lightbox/modal for viewing full-size images:
 ```
 src/
 ├── components/
-│   ├── ImageUpload.jsx          (NEW - Image upload with preview)
-│   ├── ImageViewer.jsx           (NEW - Lightbox/modal for images)
-│   └── FeedCard.jsx              (UPDATE - Display images)
-├── CreatePostModal.jsx           (UPDATE - Add image upload)
+│   ├── ImageUpload.jsx          ✅ NEW - Drag & drop upload
+│   ├── ImageViewer.jsx          ✅ NEW - Lightbox/modal
+│   ├── ImageGrid.jsx            ✅ NEW - Feed image display
+│   └── FeedCard.jsx             ✅ UPDATED - Now shows images
 ├── utils/
-│   └── imageUtils.js             (NEW - Image compression, validation)
-└── supabaseClient.js             (EXISTING)
+│   ├── imageUtils.js            ✅ NEW - Compression, validation
+│   └── profanityFilter.js       (existing)
+├── CreatePostPage.jsx           ✅ UPDATED - Full image upload flow
+├── index.css                    ✅ UPDATED - Image component styles
+└── supabaseClient.js            (existing)
 ```
 
 ---
 
-## Image Upload Flow
+## How It Works
 
-1. **User selects/drops images** → `ImageUpload.jsx` validates files
-2. **Images are previewed** → User can remove unwanted images
-3. **User submits post** → Images are compressed (if needed)
-4. **Upload to Supabase Storage** → Get public URLs
-5. **Create post in database** → Store URLs in `images` array
-6. **Post appears in feed** → Images displayed in `FeedCard`
+### Upload Flow
+1. User drags/drops or clicks to select images
+2. Images are validated (type, size, count)
+3. Previews are shown with file sizes
+4. On post submit:
+   - Images are compressed client-side
+   - Uploaded to Supabase Storage
+   - Public URLs stored in `feed_posts.images` array
+5. Post appears in feed with images
+
+### Display Flow
+1. `FeedPage` fetches posts from `feed_posts`
+2. Posts with `images` array are passed to `FeedCard`
+3. `FeedCard` renders `ImageGrid` component
+4. Clicking an image opens `ImageViewer` lightbox
 
 ---
 
-## Security Considerations
+## Technical Details
 
-1. **File Type Validation**: Only allow image formats
-2. **File Size Limits**: Max 5MB per image
-3. **Content Moderation**: Consider adding image moderation for inappropriate content
-4. **Anonymous Users**: Track uploads by `anon_client_uuid` to prevent abuse
-5. **Rate Limiting**: Limit number of uploads per user/hour
+### Image Limits
+- **Max images per post**: 4
+- **Max file size**: 5MB per image
+- **Allowed formats**: JPG, PNG, WebP, GIF
+
+### Compression Settings
+- **Max dimensions**: 1920 × 1920 pixels
+- **Output format**: JPEG
+- **Quality**: 85%
+
+### Storage Path
+Images are stored at: `post_images/posts/{timestamp}-{random}.jpg`
 
 ---
 
-## Performance Optimization
+## CSS Classes Reference
 
-1. **Image Compression**: Compress images before upload using browser APIs
-2. **Lazy Loading**: Only load images when they enter viewport
-3. **Thumbnail Generation**: Consider generating thumbnails for faster loading
-4. **CDN**: Supabase Storage includes CDN for fast delivery
+### ImageUpload
+- `.image-upload-container` - Main wrapper
+- `.image-upload-dropzone` - Drag & drop area
+- `.image-upload-dropzone.dragging` - Active drag state
+- `.image-preview-grid` - Preview thumbnails grid
+- `.image-preview-item` - Individual preview
+- `.image-remove-btn` - Delete button
+- `.image-count-indicator` - "X/4 images" badge
+
+### ImageViewer
+- `.image-viewer-overlay` - Full-screen backdrop
+- `.image-viewer-img` - Main displayed image
+- `.image-viewer-nav` - Previous/Next buttons
+- `.image-viewer-thumbnails` - Bottom thumbnail strip
+- `.thumbnail-btn.active` - Current thumbnail
+
+### ImageGrid (Feed)
+- `.feed-image-grid` - Container with layouts
+- `.feed-image-grid-1` through `.feed-image-grid-4` - Layout variants
+- `.feed-image-item` - Individual image wrapper
+- `.feed-image-more` - "+N more" overlay
+
+---
+
+## Fallback Handling
+
+If the `images` column doesn't exist in the database:
+- The app stores image URLs in the post text as fallback
+- Posts will still be created successfully
+- Images appear as URLs until the column is added
 
 ---
 
 ## Future Enhancements
 
-- [ ] Multiple image selection at once
-- [ ] Image cropping/editing tools
-- [ ] GIF support with preview
+- [ ] Image cropping/editing before upload
+- [ ] Video upload support
 - [ ] Image captions
-- [ ] Image search/filter in feed
-- [ ] Image download functionality
-- [ ] Share image directly
+- [ ] Download functionality
+- [ ] Share individual images
+- [ ] Image search in feed
 
 ---
 
-## Resources
+## Troubleshooting
 
-- [Supabase Storage Documentation](https://supabase.com/docs/guides/storage)
-- [React File Upload Best Practices](https://react.dev/)
-- [Image Optimization Guide](https://web.dev/fast/)
+### Images not uploading?
+1. Check that `post-images` bucket exists in Supabase
+2. Verify storage policies are set correctly
+3. Check browser console for specific errors
+
+### Images not displaying?
+1. Run the ALTER TABLE script to add `images` column
+2. Verify the bucket is set to **Public**
+3. Check that URLs are accessible directly
+
+### Upload too slow?
+- Images are compressed before upload
+- Large images (5MB) may take longer on slow connections
+- Consider reducing MAX_FILE_SIZE in `imageUtils.js`
