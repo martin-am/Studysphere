@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { signIn, signUp, signOut, getCurrentUser } from "./services/authService";
+import { supabase } from "./supabaseClient";
 
 export default function Header() {
   const navigate = useNavigate();
@@ -140,13 +141,17 @@ export default function Header() {
     border: "1px solid #f5c6cb",
   };
 
-  // Check for existing user on mount
+  // Check for existing user on mount & listen for changes
   useEffect(() => {
-    const checkUser = async () => {
-      const currentUser = await getCurrentUser();
-      setUser(currentUser);
-    };
-    checkUser();
+    // Initial check
+    getCurrentUser().then(user => setUser(user));
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
   // Handle sign up
@@ -247,14 +252,36 @@ export default function Header() {
         <h1 style={titleStyle}>StudySphere</h1>
         {user ? (
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <span style={{ color: "var(--text-primary)", fontSize: "14px", fontWeight: "500" }}>
-              {user.email}
-            </span>
             <button
-              style={signInButtonStyle}
+              style={{
+                ...signInButtonStyle,
+                backgroundColor: "#28a745", // Green for success/signed in state
+                cursor: "default"
+              }}
+              onClick={() => { }} // Do nothing or navigate to profile
+              title={`Signed in as ${user.email}`}
+            >
+              Signed In
+            </button>
+            <button
+              style={{
+                ...signInButtonStyle,
+                backgroundColor: "transparent",
+                color: "var(--text-secondary)",
+                border: "1px solid var(--border-color)",
+                padding: "8px 12px"
+              }}
               onClick={handleSignOut}
-              onMouseOver={(e) => (e.target.style.backgroundColor = "#dc3545")}
-              onMouseOut={(e) => (e.target.style.backgroundColor = "#007bff")}
+              onMouseOver={(e) => {
+                e.target.style.backgroundColor = "var(--bg-secondary)";
+                e.target.style.color = "#dc3545";
+                e.target.style.borderColor = "#dc3545";
+              }}
+              onMouseOut={(e) => {
+                e.target.style.backgroundColor = "transparent";
+                e.target.style.color = "var(--text-secondary)";
+                e.target.style.borderColor = "var(--border-color)";
+              }}
             >
               Sign Out
             </button>
