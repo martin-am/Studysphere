@@ -124,6 +124,7 @@ const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut,
       // Close modal after brief delay
       setTimeout(() => {
         onClose();
+      // }, 300);
       }, 300);
     } catch (error) {
       setCheckInState('error');

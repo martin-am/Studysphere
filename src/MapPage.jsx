@@ -1236,9 +1236,12 @@ useEffect(() => {
               setTimeout(() => setToastMessage(null), 4000);
               
               // C. Perform Checkout after short delay (to let user read)
-              notificationTimerRef.current = setTimeout(() => {
-                  handleCheckOut(locationId);
-              }, 3000); // 3 seconds delay after notification
+              // notificationTimerRef.current = setTimeout(() => {
+              //     handleCheckOut(locationId);
+              // }, 3000); // 3 seconds delay after notification
+
+              // C. Perform Checkout IMMEDIATELY (No delay)
+              handleCheckOut(locationId);
               
           }, durationMs);
       }
