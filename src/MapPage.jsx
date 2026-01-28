@@ -64,8 +64,9 @@ export default function MapPage() {
     const DISPLAY_UPDATE_MS = 5000;
 
     const [activeCheckIn, setActiveCheckIn] = useState(null); // Stores current check-in data
-    const [toastMessage, setToastMessage] = useState(null); // Notifications
-    // --- END NEW STATES/REFS/CONSTS ---
+    const autoCheckoutTimerRef = useRef(null);
+    const notificationTimerRef = useRef(null);
+    const [toastMessage, setToastMessage] = useState(null);
 
   const isUserInteractingRef = useRef(false);
   const [showRecenterButton, setShowRecenterButton] = useState(false);
@@ -1134,7 +1135,7 @@ useEffect(() => {
   };
 
   // --- Check-in Modal Functions ---
-  const handleCheckIn = async (locationId, rating = null) => {
+  const handleCheckIn = async (locationId, durationMs = null) => {
     if (!anonClientId) return;
 
     // 1. CHECK: Does this user already have a row in the table?
@@ -1196,10 +1197,52 @@ useEffect(() => {
       return false; 
     } else {
       setActiveCheckIn(data); 
-      fetchAndDisplayCounts(); // Refresh the map bubbles
-      fetchCheckInCounts();    // Refresh the check-in count
+      fetchAndDisplayCounts(); 
+      fetchCheckInCounts();
       
-      // Note: No setTimeout here (per your previous request)
+      // --- NEW: Handle Auto-Checkout Timer ---
+      // Clear any existing timers first
+      if (autoCheckoutTimerRef.current) clearTimeout(autoCheckoutTimerRef.current);
+      if (notificationTimerRef.current) clearTimeout(notificationTimerRef.current);
+
+      if (durationMs && durationMs > 0) {
+          // Set timer for the duration
+          autoCheckoutTimerRef.current = setTimeout(() => {
+              // Time is up! 
+              
+              // A. Trigger System Notification (visible outside app)
+              // We check permission again just to be safe
+              if ("Notification" in window && Notification.permission === "granted") {
+                try {
+                  const notif = new Notification("Study Session Complete", {
+                    body: "You have been automatically checked out.",
+                    // Use a generic icon or remove this line if 404ing
+                    icon: "https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png", 
+                    requireInteraction: true // Keeps notification on screen until user clicks
+                  });
+                  
+                  // Optional: Focus window when clicked
+                  notif.onclick = function() {
+                    window.focus();
+                    notif.close();
+                  };
+                } catch (e) {
+                  console.error("Notification failed:", e);
+                }
+              }
+
+              // B. Trigger In-App Toast (visible inside app)
+              setToastMessage("⏱️ Time's up! Checking you out now...");
+              setTimeout(() => setToastMessage(null), 4000);
+              
+              // C. Perform Checkout after short delay (to let user read)
+              notificationTimerRef.current = setTimeout(() => {
+                  handleCheckOut(locationId);
+              }, 3000); // 3 seconds delay after notification
+              
+          }, durationMs);
+      }
+      // ----------------------------------------
       
       return true; 
     }
@@ -1207,6 +1250,10 @@ useEffect(() => {
 
   const handleCheckOut = async (locationId) => {
     if (!anonClientId) return;
+    
+    // Clear timers if user manually checks out or auto-checkout runs
+    if (autoCheckoutTimerRef.current) clearTimeout(autoCheckoutTimerRef.current);
+    if (notificationTimerRef.current) clearTimeout(notificationTimerRef.current);
     
     // Update the user's row to set checked_out_at to NOW.
     // This removes them from the "Active" count but keeps the row for later recycling.
@@ -1285,7 +1332,20 @@ useEffect(() => {
       <div ref={mapContainerRef} className="map-container" />
 
       {errorMessage && (<div className="error-message">{errorMessage}</div>)}
-
+      
+      {/* --- NEW: Toast Notification --- */}
+      {toastMessage && (
+        <div style={{
+          position: 'absolute', top: '20px', left: '50%', transform: 'translateX(-50%)',
+          backgroundColor: '#333', color: 'white', padding: '12px 24px',
+          borderRadius: '30px', zIndex: 3000, boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+          fontWeight: '600', fontSize: '14px', width: 'max-content'
+        }}>
+          {toastMessage}
+        </div>
+      )}
+      {/* ------------------------------- */}
+      
       {/* Recenter Button JSX (Unchanged) */}
       {showRecenterButton && (
         <button className="recenter-button" onClick={handleRecenter}>

@@ -1127,3 +1127,74 @@ html.dark-mode .vote-btn.down-active {
     font-size: 16px !important;
   }
 }
+
+/* --- Time Input Styling --- */
+.time-input-group {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.time-input-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 70px;
+}
+
+.time-input {
+  width: 100%;
+  padding: 16px 0;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  background-color: #f9fafb;
+  text-align: center;
+  font-size: 1.5rem; /* Large, clear text */
+  font-weight: 600;
+  color: #1f2937;
+  outline: none;
+  transition: all 0.2s ease;
+  appearance: none; /* Removes default browser styling */
+}
+
+/* Remove the ugly up/down arrows on number inputs */
+.time-input::-webkit-outer-spin-button,
+.time-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.time-input[type=number] {
+  -moz-appearance: textfield; /* Firefox */
+}
+
+.time-input:focus {
+  border-color: #3b82f6;
+  background-color: #fff;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.time-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+/* Dark Mode Support for Inputs */
+html.dark-mode .time-input {
+  background-color: #374151;
+  border-color: #4b5563;
+  color: #f3f4f6;
+}
+
+html.dark-mode .time-input:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
+}
+
+html.dark-mode .time-label {
+  color: #9ca3af;
+}
