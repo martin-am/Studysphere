@@ -59,7 +59,7 @@ export default function MapPage() {
     const pingerIntervalRef = useRef(null); 
     const updaterIntervalRef = useRef(null); // <-- FIX: Declared here
     
-    const COUNT_RADIUS_M = 75; 
+    const COUNT_RADIUS_M = 100; 
     const PING_FREQUENCY_MS = 10000; 
     const DISPLAY_UPDATE_MS = 5000;
 
@@ -1242,6 +1242,7 @@ useEffect(() => {
           <div className="input-wrapper">
             <input 
               className="search-input" 
+              style={{ fontSize: '16px' }}
               value={query} 
               onChange={(e) => setQuery(e.target.value)} 
               placeholder="Search campus (library, coffee...)" 

@@ -10,11 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.86.2",
+    "@supabase/supabase-js": "^2.76.1",
     "@turf/turf": "^7.2.0",
-    "cors": "^2.8.5",
-    "dotenv": "^17.2.3",
-    "express": "^5.2.1",
     "haversine-distance": "^1.2.4",
     "maplibre-gl": "^5.9.0",
     "react": "^19.1.1",

@@ -88,7 +88,7 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }) {
     padding: "10px",
     border: "1px solid #ccc",
     borderRadius: "6px",
-    fontSize: "14px",
+    fontSize: "16px",
     boxSizing: "border-box",
   };
 

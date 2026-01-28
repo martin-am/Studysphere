@@ -2,7 +2,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { checkProfanity } from '../utils/profanityFilter';
-import ImageCarousel from './ImageCarousel';
 
 export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const [showComments, setShowComments] = useState(false);
@@ -267,7 +266,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
       setVoteAnimation(newVote);
       setTimeout(() => setVoteAnimation(null), 1000);
     }
-
+    
     // Update local state immediately
     setUserVote(newVote);
     setCommentError('');
@@ -320,13 +319,13 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     }
 
     const { isHarmful } = checkProfanity(newComment);
-
+    
     if (isHarmful) {
       setCommentError('Your comment contains inappropriate language. Please revise and try again.');
       return;
     }
 
-
+    
 
     // 1. REMOVED: The check for clientId (anonymous ID)
     // 2. ADDED: Check for real authenticated user
@@ -361,7 +360,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
       setNewComment('');
       await loadComments();
       setCommentCount((prev) => prev + 1);
-
+      
       if (onCommentAdded) {
         onCommentAdded(post.id);
       }
@@ -468,36 +467,6 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     }
   };
 
-  // Helper to extract values from string "[Images: url1, url2]"
-  const extractImagesFromText = (text) => {
-    if (!text) return { cleanText: '', images: [] };
-
-    // Regex to find [Images: ...] pattern at the end of the text or anywhere
-    // Captures the list of URLs inside
-    const imageBlockRegex = /\[Images:\s*(.*?)\]/i;
-    const match = text.match(imageBlockRegex);
-
-    if (match) {
-      const allUrlsString = match[1];
-      // Split by comma and clean up whitespace
-      const extractedUrls = allUrlsString.split(',').map(url => url.trim()).filter(url => url.length > 0);
-
-      // Remove the [Images: ...] block from text
-      const cleanText = text.replace(imageBlockRegex, '').trim();
-
-      return { cleanText, images: extractedUrls };
-    }
-
-    return { cleanText: text, images: [] };
-  };
-
-  const { cleanText, images: textImages } = extractImagesFromText(post.text);
-
-  // Combine real DB images (if any) with extracted text images
-  // Prioritize DB images if they exist, but we can combine if needed.
-  // Usually it will be one or the other.
-  const displayImages = [...(post.images || []), ...textImages];
-
   return (
     <div style={styles.card}>
       <div style={styles.header}>
@@ -514,12 +483,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
         )}
       </div>
 
-      <div style={styles.body}>{cleanText}</div>
-
-      {/* Display images with Carousel */}
-      {displayImages.length > 0 && (
-        <ImageCarousel images={displayImages} />
-      )}
+      <div style={styles.body}>{post.text}</div>
 
       <div style={styles.timestamp}>{formatTimeAgo(post.created_at)}</div>
 
@@ -545,10 +509,10 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
             fontWeight: '700',
             fontSize: '0.95rem',
             // Color logic: Green if positive, Red if negative, Grey if 0
-            color: voteCount.up - voteCount.down > 0
-              ? '#28a745'
-              : voteCount.up - voteCount.down < 0
-                ? '#dc3545'
+            color: voteCount.up - voteCount.down > 0 
+              ? '#28a745' 
+              : voteCount.up - voteCount.down < 0 
+                ? '#dc3545' 
                 : 'var(--text-secondary)',
           }}
         >
