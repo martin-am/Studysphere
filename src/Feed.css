@@ -1,0 +1,351 @@
+/* src/Feed.css */
+
+/* --- Container & Layout --- */
+.feed-page-container {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 24px 16px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--text-primary);
+  /* Ensure we have space for bottom nav if needed */
+  padding-bottom: 90px;
+}
+
+.feed-header {
+  margin-bottom: 24px;
+}
+
+.feed-title {
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 16px 0;
+  color: var(--text-primary);
+}
+
+/* --- Loading & Error States --- */
+.feed-loading,
+.feed-error,
+.feed-empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+}
+
+.feed-error {
+  color: #dc3545;
+}
+
+/* --- Filter Bar --- */
+.feed-filter-bar {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 24px;
+  scrollbar-width: none; /* Firefox */
+}
+
+.feed-filter-bar::-webkit-scrollbar {
+  display: none; /* Chrome/Safari */
+}
+
+.feed-filter-btn {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  padding: 8px 16px;
+  border-radius: 999px; /* Pill shape */
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.feed-filter-btn:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.feed-filter-btn.active {
+  background: #007bff;
+  color: white;
+  border-color: #007bff;
+  box-shadow: 0 4px 12px rgba(0, 123, 255, 0.25);
+}
+
+/* Dark mode overrides for filters */
+html.dark-mode .feed-filter-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* --- Feed List --- */
+.feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* --- Feed Card --- */
+.feed-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+  position: relative;
+  overflow: hidden; /* Contains children */
+}
+
+.feed-card:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  transform: translateY(-2px);
+}
+
+html.dark-mode .feed-card {
+  background: #2d2d2d;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* Card Header */
+.fc-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.fc-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: contain;
+  margin-right: 12px;
+  background-color: #f0f0f0;
+  padding: 4px;
+}
+
+.fc-author-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.fc-author-name {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.fc-timestamp {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+/* Post Type Badge */
+.fc-badge {
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-left: auto;
+}
+
+.fc-badge.event {
+  background-color: #fff4e5;
+  color: #ff9800;
+}
+
+.fc-badge.study-group {
+  background-color: #e3f2fd;
+  color: #2196f3;
+}
+
+.fc-badge.generic {
+  /* Usually hidden, but just in case */
+  display: none;
+}
+
+/* Card Body */
+.fc-content {
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+/* Card Footer/Actions */
+.fc-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+  margin-top: 4px;
+}
+
+.fc-actions-left,
+.fc-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Action Buttons (General) */
+.fc-action-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 8px 12px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+}
+
+.fc-action-btn:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+  color: var(--text-primary);
+}
+
+html.dark-mode .fc-action-btn:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Vote Buttons specifically */
+.vote-btn-up.active {
+  color: #28a745;
+  background-color: rgba(40, 167, 69, 0.1);
+}
+
+.vote-btn-down.active {
+  color: #dc3545;
+  background-color: rgba(220, 53, 69, 0.1);
+}
+
+.vote-score {
+  font-weight: 700;
+  font-size: 1rem;
+  min-width: 24px;
+  text-align: center;
+}
+
+.score-positive { color: #28a745; }
+.score-negative { color: #dc3545; }
+.score-neutral  { color: var(--text-secondary); }
+
+/* --- Comments Section --- */
+.fc-comments-container {
+  margin-top: 16px;
+  padding-top: 16px;
+  background-color: rgba(0,0,0,0.02); /* Slight contrast background */
+  border-radius: 12px;
+  padding: 16px;
+}
+
+html.dark-mode .fc-comments-container {
+  background-color: rgba(255,255,255,0.03);
+}
+
+.fc-comment-list {
+  max-height: 400px;
+  overflow-y: auto;
+  margin-bottom: 16px;
+  /* Custom scrollbar */
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-color) transparent;
+}
+
+.fc-comment-item {
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 12px;
+}
+
+.fc-comment-item:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.fc-comment-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: 0.85rem;
+}
+
+.fc-comment-author {
+  font-weight: 700;
+  color: #007bff;
+}
+
+.fc-comment-time {
+  color: var(--text-secondary);
+}
+
+.fc-comment-text {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+/* Comment Input Area */
+.fc-comment-input-area {
+  display: flex;
+  gap: 10px;
+}
+
+.fc-input {
+  flex: 1;
+  padding: 10px 14px;
+  border-radius: 99px; /* Pill input */
+  border: 1px solid var(--border-color);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.fc-input:focus {
+  border-color: #007bff;
+  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+}
+
+.fc-send-btn {
+  background: #007bff;
+  color: white;
+  border: none;
+  border-radius: 99px;
+  padding: 0 20px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.fc-send-btn:hover:not(:disabled) {
+  background: #0056b3;
+}
+
+.fc-send-btn:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+}
+
+/* --- Report Modal (Keeping inline styles mostly, but could be classed) --- */
+/* (We can leave the modal logic as is for now or do a quick class-based cleanup if preferred, 
+    but strictly focusing on feed aesthetics first.) */

@@ -59,7 +59,7 @@ export default function MapPage() {
     const pingerIntervalRef = useRef(null); 
     const updaterIntervalRef = useRef(null); // <-- FIX: Declared here
     
-    const COUNT_RADIUS_M = 100; 
+    const COUNT_RADIUS_M = 75; 
     const PING_FREQUENCY_MS = 10000; 
     const DISPLAY_UPDATE_MS = 5000;
 
@@ -1361,6 +1361,7 @@ useEffect(() => {
       <CheckInModal
         isOpen={isModalOpen}
         location={selectedLocation}
+        userLocation={userLocationRef.current}
         currentCheckIn={activeCheckIn && activeCheckIn.location_id === selectedLocation?.id ? activeCheckIn : null}
         onCheckIn={handleCheckIn}
         onCheckOut={handleCheckOut}

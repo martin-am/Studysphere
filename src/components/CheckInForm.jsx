@@ -1,6 +1,8 @@
 // src/components/CheckInForm.jsx
 import React, { useState, useEffect } from 'react';
 import { getBusynessColor } from './BusynessIndicator';
+import { getUserLocation, isWithinRange } from '../utils/geofencing';
+import { studySpots } from '../studySpotsData';
 
 /**
  * CheckInForm Component
@@ -47,12 +49,73 @@ export function CheckInForm({
     setError(null);
 
     try {
-      const result = await onSubmit({
-        spot_id: spotId,
-        user_id: userId,
-        busyness_level: busynessLevel,
-        comment: comment.trim() || null
-      });
+      // 1. Get current user location
+      const userLocation = await getUserLocation();
+
+      // 2. Find target spot coordinates from props or data source
+      // In a real app, you might look this up by ID or pass coords as a prop
+      // For now, let's assume `spotId` matches the index or ID in studySpots array
+      // We will need to import studySpots to look up coords, or pass them as props.
+      // Let's modify the component to look up the spot coordinates.
+      const targetSpot = studySpots.find(s => s.id === parseInt(spotId));
+
+      if (!targetSpot) {
+        throw new Error("Target spot not found");
+      }
+
+      // 3. Check specific geofence
+      const radiusMeters = 150;
+      const isCloseEnough = isWithinRange(
+        userLocation,
+        targetSpot.coords, // [lon, lat] from studySpotsData
+        radiusMeters
+      );
+
+      console.group("Geofencing Debug");
+      console.log("Spot:", targetSpot.name);
+      console.log("User Coords:", userLocation);
+      console.log("Target Coords (Lon/Lat):", targetSpot.coords);
+      console.log("Is Close Enough?", isCloseEnough);
+      console.groupEnd();
+
+      if (!isCloseEnough) {
+        // Double check using the distance function directly to show the user
+        // We can't access calculateDistance here easily without importing it, 
+        // but isWithinRange logs it.
+        const msg = `You are too far from ${targetSpot.name} to check in. You must be within ${radiusMeters}m.`;
+        setError(msg);
+        setIsSubmitting(false);
+        return;
+      }
+
+      // 4. Proceed with submission if valid
+      // Note: We are now using the service directly or via the prop if provided. 
+      // Ideally, the parent component handles the logic, but the prompt asks us to implement the logic.
+      // However, CheckInForm takes an `onSubmit` prop. We should probably keep using that for flexibility,
+      // and ensure the parent (SpotDetailPage?) passes the correct function.
+      // Or, we can default to the service if `onSubmit` is not provided.
+
+      let result;
+      if (onSubmit) {
+        result = await onSubmit({
+          spot_id: spotId,
+          user_id: userId,
+          busyness_level: busynessLevel,
+          comment: comment.trim() || null
+        });
+      } else {
+        // Fallback to service if no prop provided
+        // This requires importing the service, let's do that at the top first if we want this path.
+        // For now, let's assume the parent passes the correct handler, as that's cleaner React pattern.
+        // Wait, the plan said "Modify CheckInForm...".
+        // Let's stick to the prop pattern but enforce the data structure.
+        result = await onSubmit({
+          spot_id: spotId,
+          user_id: userId,
+          busyness_level: busynessLevel,
+          comment: comment.trim() || null
+        });
+      }
 
       if (result && result.success) {
         setShowSuccess(true);
@@ -68,7 +131,8 @@ export function CheckInForm({
       }
     } catch (err) {
       console.error('Error submitting check-in:', err);
-      setError('An unexpected error occurred');
+      // Handle geolocation errors specifically if possible
+      setError(err.message || 'An unexpected error occurred');
     } finally {
       setIsSubmitting(false);
     }
@@ -323,11 +387,37 @@ export function CheckInForm({
         ℹ️ Your check-in will automatically expire after 20 minutes. This helps keep busyness data accurate and up-to-date.
       </div>
 
+      {/* Debug Info - Remove in production */}
+      {process.env.NODE_ENV !== 'production' && (
+        <div style={{ marginTop: '20px', padding: '10px', backgroundColor: '#f3f4f6', borderRadius: '8px', fontSize: '11px', fontFamily: 'monospace' }}>
+          <strong>Debug Info:</strong>
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                const loc = await getUserLocation();
+                const spot = studySpots.find(s => s.id === parseInt(spotId));
+                if (spot) {
+                  const dist = isWithinRange(loc, spot.coords, 100000) ? "Within 100km" : "Far > 100km";
+                  // Actually use calculateDistance directly if possible or infer
+                  // Let's just log coords
+                  alert(`You: ${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)}\nSpot: ${spot.coords[1]}, ${spot.coords[0]}`);
+                }
+              } catch (e) { alert(e.message); }
+            }}
+            style={{ marginLeft: '10px', fontSize: '10px' }}
+          >
+            Check Location
+          </button>
+        </div>
+      )}
+
       {/* Action Buttons */}
       <div style={{
         display: 'flex',
         gap: '12px',
-        justifyContent: 'flex-end'
+        justifyContent: 'flex-end',
+        marginTop: '12px'
       }}>
         {onCancel && (
           <button
