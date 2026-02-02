@@ -31,10 +31,11 @@ const UCONN_CENTER = [-72.2530, 41.8077];
 const UCONN_BBOX = [-72.275, 41.795, -72.230, 41.820];
 const STYLE_LIGHT = `https://api.maptiler.com/maps/openstreetmap/style.json?key=${MAPTILER_KEY}`;
 const STYLE_DARK = `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${MAPTILER_KEY}`;
-
+const STYLE_SATELLITE = `https://api.maptiler.com/maps/hybrid/style.json?key=${MAPTILER_KEY}`;
 
 export default function MapPage() {
   const { theme } = useTheme();
+  const [isSatellite, setIsSatellite] = useState(false);
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
   const userLocationRef = useRef(null);
@@ -291,7 +292,9 @@ export default function MapPage() {
     if (!map) return;
 
     // 1. Switch the style
-    const targetStyle = theme === 'dark' ? STYLE_DARK : STYLE_LIGHT;
+    const targetStyle = isSatellite 
+        ? STYLE_SATELLITE 
+        : (theme === 'dark' ? STYLE_DARK : STYLE_LIGHT);
     map.setStyle(targetStyle);
 
     // 2. Restore the blue route line (MapLibre clears layers on style change)
@@ -318,7 +321,7 @@ export default function MapPage() {
             });
         }
     });
-  }, [theme]); // Run whenever 'theme' changes
+  }, [theme, isSatellite]); // Run whenever 'theme' changes
 
 
   // Main map initialization and event listeners
@@ -455,6 +458,7 @@ export default function MapPage() {
           setSelectedLocation({
             id: spot.id,
             name: spot.name,
+            coords: [lng, lat],
             busynessLevel: busynessLevel,
             userCount: userCount
           });
@@ -1333,6 +1337,18 @@ useEffect(() => {
       </div>
 
       <div ref={mapContainerRef} className="map-container" />
+      {/* 4. ADD THE SATELLITE TOGGLE BUTTON */}
+      {/* Positioned absolutely to sit below the standard +/- zoom controls */}
+      <button 
+        className="map-style-toggle-btn"
+        onClick={() => setIsSatellite(!isSatellite)}
+        title={isSatellite ? "Switch to Standard Map" : "Switch to Satellite"}
+      >
+        <img 
+            src="https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/globe.png" 
+            alt="Satellite Mode" 
+        />
+      </button>
 
       {errorMessage && (<div className="error-message">{errorMessage}</div>)}
       

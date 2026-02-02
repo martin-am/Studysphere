@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 // 1. IMPORT GEOFENCING UTILS & DATA
 import { getUserLocation, isWithinRange } from './utils/geofencing';
 import { studySpots } from './studySpotsData';
 
 const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut, onClose, userLocation }) => {  const [checkInState, setCheckInState] = useState('idle'); 
+  const navigate = useNavigate();
   const [checkInTime, setCheckInTime] = useState(null);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [errorMessage, setErrorMessage] = useState('');
@@ -17,6 +19,29 @@ const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut,
   const [touchOffset, setTouchOffset] = useState(0);
   const modalRef = useRef(null);
   const timerRef = useRef(null);
+
+  // --- NEW: Handle Map Button Click ---
+  const handleMapClick = () => {
+    if (!location || !location.coords) {
+        console.error("No coordinates available for this location");
+        return;
+    }
+
+    // 1. Close the modal so the user can see the map
+    onClose();
+
+    // 2. Navigate to MapPage (current page) with state to trigger routing
+    // This re-triggers the "Effect to HANDLE SPOT NAVIGATION" in MapPage.jsx
+    navigate('/', {
+      state: {
+        spotToFind: {
+          name: location.name,
+          coords: location.coords 
+        },
+        id: Date.now() // Unique ID to force the effect to run
+      }
+    });
+  };
 
   // --- HELPER FUNCTIONS ---
   const getBusynessColor = (level) => {
@@ -227,7 +252,22 @@ const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut,
         <div className="checkin-modal-handle" />
         <div className="checkin-modal-content">
           <div className="checkin-modal-header">
-            <h2 className="checkin-modal-title">{location.name}</h2>
+            {/* 3. Updated Header Layout */}
+            <div style={{ position: 'relative', width: '100%', marginBottom: '12px' }}>
+                <h2 className="checkin-modal-title" style={{ paddingRight: '60px' }}>{location.name}</h2>
+                
+                {/* 4. The New Map Button */}
+                <button 
+                  onClick={handleMapClick}
+                  className="checkin-map-btn"
+                >
+                  <img 
+                    src="https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/location_marker.png" 
+                    alt="Map" 
+                  />
+                  <span>Map</span>
+                </button>
+            </div>
             {checkInState !== 'checked-in' && (
               <div className="checkin-busyness-indicator">
                 <div className="checkin-busyness-dot" style={{ backgroundColor: getBusynessColor(location.busynessLevel) }} />

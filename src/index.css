@@ -1198,3 +1198,786 @@ html.dark-mode .time-input:focus {
 html.dark-mode .time-label {
   color: #9ca3af;
 }
+
+/* =========================================
+   IMAGE UPLOAD COMPONENT STYLES
+   ========================================= */
+
+.image-upload-container {
+  margin-bottom: 16px;
+}
+
+/* Error message */
+.image-upload-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+  border: 1px solid #fca5a5;
+  border-radius: 10px;
+  color: #991b1b;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 12px;
+  animation: slideDown 0.3s ease;
+}
+
+.error-icon {
+  font-size: 16px;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Dropzone */
+.image-upload-dropzone {
+  border: 2px dashed var(--border-color);
+  border-radius: 16px;
+  padding: 32px 24px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+}
+
+.image-upload-dropzone:hover {
+  border-color: #007bff;
+  background: linear-gradient(135deg, #e7f3ff 0%, #f0f7ff 100%);
+}
+
+.image-upload-dropzone.dragging {
+  border-color: #007bff;
+  background: linear-gradient(135deg, #dbeafe 0%, #e0f2fe 100%);
+  border-style: solid;
+  transform: scale(1.01);
+}
+
+.image-upload-dropzone.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+html.dark-mode .image-upload-dropzone:hover,
+html.dark-mode .image-upload-dropzone.dragging {
+  border-color: #60a5fa;
+  background: linear-gradient(135deg, #1e3a5f 0%, #1e293b 100%);
+}
+
+.dropzone-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.dropzone-icon {
+  color: #9ca3af;
+  transition: color 0.3s ease, transform 0.3s ease;
+}
+
+.image-upload-dropzone:hover .dropzone-icon,
+.image-upload-dropzone.dragging .dropzone-icon {
+  color: #007bff;
+  transform: scale(1.1);
+}
+
+.dropzone-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dropzone-primary {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.dropzone-secondary {
+  font-size: 16px;
+  color: var(--text-secondary);
+}
+
+.dropzone-hint {
+  font-size: 16px;
+  color: var(--text-secondary);
+  opacity: 0.8;
+}
+
+/* Image Preview Grid */
+.image-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 12px;
+}
+
+.image-preview-item {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 1;
+  background: var(--bg-secondary);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.image-preview-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.image-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image-remove-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: white;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: bold;
+  transition: all 0.2s ease;
+  opacity: 0;
+}
+
+.image-preview-item:hover .image-remove-btn {
+  opacity: 1;
+}
+
+.image-remove-btn:hover {
+  background: #dc3545;
+  transform: scale(1.1);
+}
+
+.image-preview-info {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 4px 8px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+  color: white;
+  font-size: 11px;
+  text-align: center;
+}
+
+/* Add more button */
+.image-add-more-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 2px dashed var(--border-color);
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  aspect-ratio: 1;
+  color: var(--text-secondary);
+}
+
+.image-add-more-btn:hover {
+  border-color: #007bff;
+  color: #007bff;
+  background: rgba(0, 123, 255, 0.05);
+}
+
+.image-add-more-btn .add-icon {
+  font-size: 28px;
+  font-weight: 300;
+}
+
+.image-add-more-btn .add-text {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Image count indicator */
+.image-count-indicator {
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #0369a1;
+  text-align: center;
+}
+
+html.dark-mode .image-count-indicator {
+  background: linear-gradient(135deg, #1e3a5f 0%, #1e293b 100%);
+  color: #7dd3fc;
+}
+
+/* =========================================
+   IMAGE VIEWER (LIGHTBOX) STYLES
+   ========================================= */
+
+.image-viewer-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.95);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.image-viewer-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  z-index: 10;
+}
+
+.image-viewer-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: scale(1.1);
+}
+
+.image-viewer-counter {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.6);
+  color: white;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 500;
+  z-index: 10;
+}
+
+.image-viewer-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  z-index: 10;
+}
+
+.image-viewer-nav:hover {
+  background: rgba(255, 255, 255, 0.25);
+  transform: translateY(-50%) scale(1.1);
+}
+
+.image-viewer-prev {
+  left: 20px;
+}
+
+.image-viewer-next {
+  right: 20px;
+}
+
+.image-viewer-content {
+  max-width: 90vw;
+  max-height: 80vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.3s ease;
+}
+
+.image-viewer-content.zoomed {
+  max-width: none;
+  max-height: none;
+  overflow: auto;
+}
+
+.image-viewer-img {
+  max-width: 100%;
+  max-height: 80vh;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  animation: zoomIn 0.3s ease;
+}
+
+.image-viewer-content.zoomed .image-viewer-img {
+  max-width: none;
+  max-height: none;
+}
+
+@keyframes zoomIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.image-viewer-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(255, 255, 255, 0.2);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.image-viewer-thumbnails {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 12px;
+  z-index: 10;
+}
+
+.thumbnail-btn {
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  opacity: 0.6;
+}
+
+.thumbnail-btn:hover {
+  opacity: 0.9;
+}
+
+.thumbnail-btn.active {
+  border-color: white;
+  opacity: 1;
+}
+
+.thumbnail-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image-viewer-zoom-hint {
+  position: absolute;
+  bottom: 100px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.6);
+  color: rgba(255, 255, 255, 0.7);
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 12px;
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* =========================================
+   FEED IMAGE GRID STYLES
+   ========================================= */
+
+.feed-image-grid {
+  display: grid;
+  gap: 4px;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.feed-image-grid-1 {
+  grid-template-columns: 1fr;
+}
+
+.feed-image-grid-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+.feed-image-grid-3 {
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.feed-image-grid-3 .feed-image-main {
+  grid-row: 1 / 3;
+}
+
+.feed-image-grid-4 {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.feed-image-item {
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+  background: var(--bg-secondary);
+  transition: opacity 0.2s ease;
+}
+
+.feed-image-item:hover {
+  opacity: 0.95;
+}
+
+.feed-image-grid-1 .feed-image-item {
+  aspect-ratio: 16 / 10;
+  max-height: 400px;
+}
+
+.feed-image-grid-2 .feed-image-item,
+.feed-image-grid-3 .feed-image-item,
+.feed-image-grid-4 .feed-image-item {
+  aspect-ratio: 1;
+}
+
+.feed-image-grid-3 .feed-image-main {
+  aspect-ratio: 1 / 2;
+}
+
+.feed-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.feed-image-item:hover .feed-image {
+  transform: scale(1.02);
+}
+
+.feed-image-more {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+/* Mobile responsiveness for thumbnails */
+@media (max-width: 480px) {
+  .image-viewer-thumbnails {
+    max-width: 90vw;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .thumbnail-btn {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+  }
+
+  .image-viewer-nav {
+    width: 44px;
+    height: 44px;
+  }
+
+  .image-viewer-prev {
+    left: 10px;
+  }
+
+  .image-viewer-next {
+    right: 10px;
+  }
+
+  .image-preview-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* --- Feed Image Carousel Styles --- */
+.carousel-wrapper {
+  position: relative;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: #f0f0f0;
+  margin-bottom: 12px;
+}
+
+.carousel-container {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.carousel-container::-webkit-scrollbar {
+  display: none;
+}
+
+.carousel-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  scroll-snap-align: center;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #000;
+}
+
+.carousel-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.carousel-dots {
+  position: absolute;
+  bottom: 0px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  background: transparent;
+}
+
+.carousel-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.5);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.carousel-dot.active {
+  background-color: white;
+  transform: scale(1.2);
+}
+
+.carousel-counter {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background-color: rgba(0, 0, 0, 0.6);
+  color: white;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.single-image-container {
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 12px;
+  cursor: pointer;
+  background-color: #f0f0f0;
+}
+
+.single-post-image {
+  width: 100%;
+  height: auto;
+  max-height: 500px;
+  display: block;
+  object-fit: cover;
+}
+
+html.dark-mode .carousel-wrapper,
+html.dark-mode .single-image-container {
+  background-color: #2d2d2d;
+  border: 1px solid var(--border-color);
+}
+
+/* --- Check-In Modal Map Button --- */
+.checkin-map-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  
+  background: transparent;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+.checkin-map-btn:hover {
+  background-color: #f3f4f6;
+  border-color: #d1d5db;
+  transform: translateY(-1px);
+}
+
+.checkin-map-btn:active {
+  transform: translateY(0);
+}
+
+.checkin-map-btn img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.checkin-map-btn span {
+  font-size: 10px;
+  font-weight: 600;
+  color: #4b5563;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Dark Mode Overrides for Map Button */
+html.dark-mode .checkin-map-btn {
+  border-color: #4b5563;
+  background-color: #374151; /* Button background */
+}
+
+html.dark-mode .checkin-map-btn:hover {
+  background-color: #4b5563;
+}
+
+html.dark-mode .checkin-map-btn span {
+  color: #e5e7eb;
+}
+
+html.dark-mode .checkin-map-btn img {
+  filter: brightness(0) invert(1); /* Invert black icon to white */
+}
+
+/* --- Satellite Toggle Button --- */
+.map-style-toggle-btn {
+  position: absolute;
+  top: 110px;   /* Pushes it below the standard +/- controls */
+  right: 10px;  /* Aligns with the standard controls */
+  z-index: 1000; /* Ensures it sits above the map layer */
+  
+  width: 29px;  /* Standard MapLibre control width */
+  height: 29px; /* Standard MapLibre control height */
+  
+  background-color: #ffffff;
+  border: none;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px rgba(0,0,0,0.1);
+  
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.map-style-toggle-btn:hover {
+  background-color: #f2f2f2;
+}
+
+.map-style-toggle-btn:active {
+  transform: scale(0.95);
+}
+
+.map-style-toggle-btn img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+/* Dark Mode Overrides for the Button (UI Theme) */
+/* The button itself will respect the UI theme (dark/light) even if the map is satellite */
+html.dark-mode .map-style-toggle-btn {
+  background-color: #333333;
+  box-shadow: 0 0 0 2px rgba(255,255,255,0.1);
+}
+
+html.dark-mode .map-style-toggle-btn:hover {
+  background-color: #444444;
+}
