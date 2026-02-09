@@ -2,6 +2,9 @@
 import { useState, useEffect } from "react";
 import { useTheme } from "./ThemeContext";
 import { signIn, signUp, signOut, getCurrentUser } from "./services/authService";
+import { useFavorites } from "./hooks/useFavorites";
+import { studySpots } from "./studySpotsData";
+import NotificationList from "./components/NotificationList";
 
 export default function ProfilePage() {
   const { theme, toggleTheme } = useTheme();
@@ -20,6 +23,8 @@ export default function ProfilePage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState(null);
+  const { favorites, toggleFavorite, loading: favLoading } = useFavorites();
+
 
   useEffect(() => {
     // Get the anonymous client ID from localStorage
@@ -328,7 +333,7 @@ export default function ProfilePage() {
               </span>
             </div>
             <button
-              style={{...buttonStyle, marginTop: "15px", backgroundColor: "#dc3545"}}
+              style={{ ...buttonStyle, marginTop: "15px", backgroundColor: "#dc3545" }}
               onClick={handleSignOut}
               onMouseOver={(e) => (e.target.style.backgroundColor = "#c82333")}
               onMouseOut={(e) => (e.target.style.backgroundColor = "#dc3545")}
@@ -354,7 +359,7 @@ export default function ProfilePage() {
               requiring login. Your data is stored locally and on our secure servers.
             </p>
             <button
-              style={{...buttonStyle, marginTop: "15px"}}
+              style={{ ...buttonStyle, marginTop: "15px" }}
               onClick={() => setShowSignInModal(true)}
               onMouseOver={(e) => (e.target.style.backgroundColor = "#0056b3")}
               onMouseOut={(e) => (e.target.style.backgroundColor = "#007bff")}
@@ -378,7 +383,7 @@ export default function ProfilePage() {
               toggleTheme(e.target.value);
               handlePreferenceChange("theme", e.target.value);
             }}
-            style={{...selectStyle, backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)', borderColor: 'var(--border-color)'}}
+            style={{ ...selectStyle, backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)', borderColor: 'var(--border-color)' }}
           >
             <option value="light">Light</option>
             <option value="dark">Dark</option>
@@ -414,6 +419,64 @@ export default function ProfilePage() {
         </div>
 
       </div>
+
+      {/* Notifications Section */}
+      <div style={sectionStyle}>
+        <h2 style={sectionTitleStyle}>Notifications</h2>
+        {user ? (
+          <NotificationList />
+        ) : (
+          <div style={{ color: "var(--text-secondary)", fontSize: "14px", fontStyle: "italic" }}>
+            Sign in to view your notifications.
+          </div>
+        )}
+      </div>
+
+      {/* Favorites Section */}
+      <div style={sectionStyle}>
+        <h2 style={sectionTitleStyle}>My Favorite Spots</h2>
+        <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginBottom: "15px" }}>
+          You'll get notifications when others post about these locations.
+        </p>
+
+        {!user ? (
+          <div style={{ color: "var(--text-secondary)", fontSize: "14px", fontStyle: "italic" }}>
+            Sign in to favorite spots.
+          </div>
+        ) : favLoading ? (
+          <div style={{ color: "var(--text-secondary)", fontSize: "14px" }}>Loading favorites...</div>
+        ) : favorites.length === 0 ? (
+          <div style={{ color: "var(--text-secondary)", fontSize: "14px", fontStyle: "italic" }}>
+            No favorites yet. Start favoriting spots to get updates!
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+            {favorites.map(favId => {
+              const spot = studySpots.find(s => s.id === favId);
+              if (!spot) return null;
+              return (
+                <div key={favId} style={{ ...settingItemStyle_last, padding: "10px 0" }}>
+                  <span style={labelStyle}>{spot.name}</span>
+                  <button
+                    onClick={() => toggleFavorite(favId)}
+                    style={{
+                      ...buttonStyle,
+                      backgroundColor: "#f44336",
+                      fontSize: "12px",
+                      padding: "6px 12px",
+                      marginTop: 0,
+                      marginRight: 0
+                    }}
+                  >
+                    Unfavorite
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
 
       {/* Help & Support Section */}
       <div style={sectionStyle}>
@@ -482,221 +545,221 @@ export default function ProfilePage() {
 
       {/* Privacy Policy Modal */}
       {showPrivacy && (
-      <div style={modalOverlayStyle} onClick={() => setShowPrivacy(false)}>
-        <div style={modalContentStyle} onClick={(e) => e.stopPropagation()}>
-          <h2 style={modalTitleStyle}>Privacy Policy</h2>
+        <div style={modalOverlayStyle} onClick={() => setShowPrivacy(false)}>
+          <div style={modalContentStyle} onClick={(e) => e.stopPropagation()}>
+            <h2 style={modalTitleStyle}>Privacy Policy</h2>
 
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>1. Introduction</h3>
-            <p>
-              StudySphere ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our application.
-            </p>
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>1. Introduction</h3>
+              <p>
+                StudySphere ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our application.
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>2. Information We Collect</h3>
+              <p>
+                <strong>Anonymous Identifiers:</strong> We generate a unique, anonymous client ID stored locally on your device to track your activity without requiring personal information or login credentials.
+              </p>
+              <p>
+                <strong>User-Generated Content:</strong> Posts, comments, and other content you choose to share are stored on our servers.
+              </p>
+              <p>
+                <strong>Device Information:</strong> Basic device/browser information for functionality (not for tracking or advertising).
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>3. How We Use Your Information</h3>
+              <p>
+                • To provide and maintain the StudySphere application
+              </p>
+              <p>
+                • To process and display your posts and comments
+              </p>
+              <p>
+                • To improve user experience and app functionality
+              </p>
+              <p>
+                • To prevent abuse and enforce community guidelines
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>4. Data Security</h3>
+              <p>
+                We use industry-standard security measures to protect your data. Your anonymous identifier is stored locally on your device and transmitted securely to our servers via encrypted connections (HTTPS).
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>5. Data Retention</h3>
+              <p>
+                Your anonymous ID is retained locally until you clear your browser cache. User-generated content is retained to maintain community integrity but may be deleted if it violates our Terms of Service.
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>6. Third-Party Services</h3>
+              <p>
+                StudySphere uses Supabase for data storage and authentication infrastructure. Your data is subject to Supabase's privacy policies. We do not share your data with third parties for marketing purposes.
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>7. User Rights</h3>
+              <p>
+                You have the right to request information about the data we hold on you and to request deletion of your data, subject to legal obligations.
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>8. Changes to This Policy</h3>
+              <p>
+                We may update this Privacy Policy periodically. Continued use of StudySphere constitutes acceptance of any changes.
+              </p>
+            </div>
+
+            <button
+              style={closeButtonStyle}
+              onClick={() => setShowPrivacy(false)}
+              onMouseOver={(e) => (e.target.style.backgroundColor = "#5a6268")}
+              onMouseOut={(e) => (e.target.style.backgroundColor = "#6c757d")}
+            >
+              Close
+            </button>
           </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>2. Information We Collect</h3>
-            <p>
-              <strong>Anonymous Identifiers:</strong> We generate a unique, anonymous client ID stored locally on your device to track your activity without requiring personal information or login credentials.
-            </p>
-            <p>
-              <strong>User-Generated Content:</strong> Posts, comments, and other content you choose to share are stored on our servers.
-            </p>
-            <p>
-              <strong>Device Information:</strong> Basic device/browser information for functionality (not for tracking or advertising).
-            </p>
-          </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>3. How We Use Your Information</h3>
-            <p>
-              • To provide and maintain the StudySphere application
-            </p>
-            <p>
-              • To process and display your posts and comments
-            </p>
-            <p>
-              • To improve user experience and app functionality
-            </p>
-            <p>
-              • To prevent abuse and enforce community guidelines
-            </p>
-          </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>4. Data Security</h3>
-            <p>
-              We use industry-standard security measures to protect your data. Your anonymous identifier is stored locally on your device and transmitted securely to our servers via encrypted connections (HTTPS).
-            </p>
-          </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>5. Data Retention</h3>
-            <p>
-              Your anonymous ID is retained locally until you clear your browser cache. User-generated content is retained to maintain community integrity but may be deleted if it violates our Terms of Service.
-            </p>
-          </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>6. Third-Party Services</h3>
-            <p>
-              StudySphere uses Supabase for data storage and authentication infrastructure. Your data is subject to Supabase's privacy policies. We do not share your data with third parties for marketing purposes.
-            </p>
-          </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>7. User Rights</h3>
-            <p>
-              You have the right to request information about the data we hold on you and to request deletion of your data, subject to legal obligations.
-            </p>
-          </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>8. Changes to This Policy</h3>
-            <p>
-              We may update this Privacy Policy periodically. Continued use of StudySphere constitutes acceptance of any changes.
-            </p>
-          </div>
-
-          <button
-            style={closeButtonStyle}
-            onClick={() => setShowPrivacy(false)}
-            onMouseOver={(e) => (e.target.style.backgroundColor = "#5a6268")}
-            onMouseOut={(e) => (e.target.style.backgroundColor = "#6c757d")}
-          >
-            Close
-          </button>
         </div>
-      </div>
       )}
 
       {/* Terms of Service Modal */}
       {showTerms && (
-      <div style={modalOverlayStyle} onClick={() => setShowTerms(false)}>
-        <div style={modalContentStyle} onClick={(e) => e.stopPropagation()}>
-          <h2 style={modalTitleStyle}>Terms of Service</h2>
+        <div style={modalOverlayStyle} onClick={() => setShowTerms(false)}>
+          <div style={modalContentStyle} onClick={(e) => e.stopPropagation()}>
+            <h2 style={modalTitleStyle}>Terms of Service</h2>
 
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>1. Acceptance of Terms</h3>
-            <p>
-              By accessing and using StudySphere, you accept and agree to be bound by the terms and provision of this agreement. If you do not agree to abide by the above, please do not use this service.
-            </p>
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>1. Acceptance of Terms</h3>
+              <p>
+                By accessing and using StudySphere, you accept and agree to be bound by the terms and provision of this agreement. If you do not agree to abide by the above, please do not use this service.
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>2. License and Site Access</h3>
+              <p>
+                StudySphere grants you a limited, non-exclusive, non-transferable license to use the application for personal, non-commercial use only. You may not reproduce, distribute, or transmit content without permission.
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>3. User Conduct</h3>
+              <p>
+                You agree NOT to:
+              </p>
+              <p>
+                • Post or transmit hateful, threatening, harassing, abusive, or defamatory content
+              </p>
+              <p>
+                • Engage in spam, flooding, or disruptive behavior
+              </p>
+              <p>
+                • Impersonate others or misrepresent your identity
+              </p>
+              <p>
+                • Post sexually explicit, pornographic, or obscene content
+              </p>
+              <p>
+                • Share personal information of others without consent
+              </p>
+              <p>
+                • Attempt to breach security or access unauthorized areas
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>4. Content Moderation</h3>
+              <p>
+                StudySphere reserves the right to remove any content that violates these Terms of Service or our community guidelines. We may suspend or terminate accounts that repeatedly violate our policies without notice.
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>5. Profanity and Harmful Content</h3>
+              <p>
+                Automated systems scan posts for inappropriate language and harmful content. Posts containing violations may be flagged, filtered, or removed at our discretion.
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>6. Liability Disclaimer</h3>
+              <p>
+                STUDYSPHERE IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. WE DISCLAIM ALL WARRANTIES INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+              </p>
+              <p>
+                IN NO EVENT SHALL STUDYSPHERE BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES ARISING FROM YOUR USE OF OR INABILITY TO USE THE SERVICE.
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>7. Limitation of Liability</h3>
+              <p>
+                Our total liability for any claim arising from this agreement shall not exceed the amount you paid for using StudySphere (if applicable). Some jurisdictions do not allow limitation of liability, so this may not apply to you.
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>8. Indemnification</h3>
+              <p>
+                You agree to indemnify and hold harmless StudySphere, its developers, and affiliated parties from any claims, damages, or losses arising from your use of the service or violation of these Terms.
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>9. Intellectual Property</h3>
+              <p>
+                All content, features, and functionality of StudySphere are owned by StudySphere, its licensors, or other providers of such material. Your user-generated content remains your property, but you grant StudySphere a license to display it on the platform.
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>10. Termination</h3>
+              <p>
+                StudySphere may terminate or suspend your access to the service at any time, with or without cause, with or without notice, for any reason including violation of these Terms.
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>11. Governing Law</h3>
+              <p>
+                This agreement and your use of StudySphere are governed by applicable local, state, and federal laws. Any disputes shall be resolved in accordance with applicable jurisdiction.
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>12. Changes to Terms</h3>
+              <p>
+                StudySphere reserves the right to modify these Terms at any time. Continued use of the service constitutes acceptance of modified terms. We will notify users of significant changes where possible.
+              </p>
+            </div>
+
+            <div style={modalSectionStyle}>
+              <h3 style={modalSectionTitleStyle}>13. Contact Information</h3>
+              <p>
+                If you have questions about these Terms of Service, please contact us through the "Contact Support" option in the app.
+              </p>
+            </div>
+
+            <button
+              style={closeButtonStyle}
+              onClick={() => setShowTerms(false)}
+              onMouseOver={(e) => (e.target.style.backgroundColor = "#5a6268")}
+              onMouseOut={(e) => (e.target.style.backgroundColor = "#6c757d")}
+            >
+              Close
+            </button>
           </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>2. License and Site Access</h3>
-            <p>
-              StudySphere grants you a limited, non-exclusive, non-transferable license to use the application for personal, non-commercial use only. You may not reproduce, distribute, or transmit content without permission.
-            </p>
-          </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>3. User Conduct</h3>
-            <p>
-              You agree NOT to:
-            </p>
-            <p>
-              • Post or transmit hateful, threatening, harassing, abusive, or defamatory content
-            </p>
-            <p>
-              • Engage in spam, flooding, or disruptive behavior
-            </p>
-            <p>
-              • Impersonate others or misrepresent your identity
-            </p>
-            <p>
-              • Post sexually explicit, pornographic, or obscene content
-            </p>
-            <p>
-              • Share personal information of others without consent
-            </p>
-            <p>
-              • Attempt to breach security or access unauthorized areas
-            </p>
-          </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>4. Content Moderation</h3>
-            <p>
-              StudySphere reserves the right to remove any content that violates these Terms of Service or our community guidelines. We may suspend or terminate accounts that repeatedly violate our policies without notice.
-            </p>
-          </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>5. Profanity and Harmful Content</h3>
-            <p>
-              Automated systems scan posts for inappropriate language and harmful content. Posts containing violations may be flagged, filtered, or removed at our discretion.
-            </p>
-          </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>6. Liability Disclaimer</h3>
-            <p>
-              STUDYSPHERE IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. WE DISCLAIM ALL WARRANTIES INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
-            </p>
-            <p>
-              IN NO EVENT SHALL STUDYSPHERE BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES ARISING FROM YOUR USE OF OR INABILITY TO USE THE SERVICE.
-            </p>
-          </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>7. Limitation of Liability</h3>
-            <p>
-              Our total liability for any claim arising from this agreement shall not exceed the amount you paid for using StudySphere (if applicable). Some jurisdictions do not allow limitation of liability, so this may not apply to you.
-            </p>
-          </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>8. Indemnification</h3>
-            <p>
-              You agree to indemnify and hold harmless StudySphere, its developers, and affiliated parties from any claims, damages, or losses arising from your use of the service or violation of these Terms.
-            </p>
-          </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>9. Intellectual Property</h3>
-            <p>
-              All content, features, and functionality of StudySphere are owned by StudySphere, its licensors, or other providers of such material. Your user-generated content remains your property, but you grant StudySphere a license to display it on the platform.
-            </p>
-          </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>10. Termination</h3>
-            <p>
-              StudySphere may terminate or suspend your access to the service at any time, with or without cause, with or without notice, for any reason including violation of these Terms.
-            </p>
-          </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>11. Governing Law</h3>
-            <p>
-              This agreement and your use of StudySphere are governed by applicable local, state, and federal laws. Any disputes shall be resolved in accordance with applicable jurisdiction.
-            </p>
-          </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>12. Changes to Terms</h3>
-            <p>
-              StudySphere reserves the right to modify these Terms at any time. Continued use of the service constitutes acceptance of modified terms. We will notify users of significant changes where possible.
-            </p>
-          </div>
-
-          <div style={modalSectionStyle}>
-            <h3 style={modalSectionTitleStyle}>13. Contact Information</h3>
-            <p>
-              If you have questions about these Terms of Service, please contact us through the "Contact Support" option in the app.
-            </p>
-          </div>
-
-          <button
-            style={closeButtonStyle}
-            onClick={() => setShowTerms(false)}
-            onMouseOver={(e) => (e.target.style.backgroundColor = "#5a6268")}
-            onMouseOut={(e) => (e.target.style.backgroundColor = "#6c757d")}
-          >
-            Close
-          </button>
         </div>
-      </div>
       )}
 
       {/* Sign In Modal */}
@@ -728,10 +791,10 @@ export default function ProfilePage() {
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 style={{fontSize: "24px", fontWeight: "bold", color: "var(--text-primary)", marginBottom: "15px", marginTop: 0}}>
+            <h2 style={{ fontSize: "24px", fontWeight: "bold", color: "var(--text-primary)", marginBottom: "15px", marginTop: 0 }}>
               {isSigningUp ? "Create Account" : "Sign In"}
             </h2>
-            <p style={{fontSize: "14px", color: "var(--text-secondary)", marginBottom: "20px", lineHeight: "1.6"}}>
+            <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginBottom: "20px", lineHeight: "1.6" }}>
               {isSigningUp
                 ? "Create a new account to access all features"
                 : "Sign in to your account to unlock full features"}
@@ -809,7 +872,7 @@ export default function ProfilePage() {
                 />
               )}
 
-              <div style={{display: "flex", gap: "10px"}}>
+              <div style={{ display: "flex", gap: "10px" }}>
                 <button
                   type="button"
                   onClick={handleCloseModal}

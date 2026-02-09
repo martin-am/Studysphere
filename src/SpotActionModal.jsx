@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom';
 // 1. IMPORT GEOFENCING UTILS & DATA
 import { getUserLocation, isWithinRange } from './utils/geofencing';
 import { studySpots } from './studySpotsData';
+import { useSpotBrowser } from './context/SpotBrowserContext';
 
 const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut, onClose, userLocation, initialMode = 'check-in' }) => {
   // viewState: 'menu' | 'check-in' | 'checking-in' | 'checked-in' | 'error' | 'idle'
   const [viewState, setViewState] = useState(initialMode);
 
   const navigate = useNavigate();
+  const { setLastClickedId } = useSpotBrowser();
   const [checkInTime, setCheckInTime] = useState(null);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [errorMessage, setErrorMessage] = useState('');

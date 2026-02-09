@@ -8,6 +8,9 @@ import ImageUpload from "./components/ImageUpload";
 import SignInModal from "./components/SignInModal";
 import './CreatePost.css'; // Import the new CSS
 import AmenityIcon from './components/AmenityIcon';
+import { studySpots } from "./studySpotsData";
+import { floorSpots } from "./floorSpotsData";
+
 
 export default function CreatePostPage() {
   const navigate = useNavigate();
@@ -31,6 +34,17 @@ export default function CreatePostPage() {
     maxMembers: 5,
   });
 
+  // NEW: Room Integration state
+  const [selectedBuilding, setSelectedBuilding] = useState("");
+  const [selectedFloor, setSelectedFloor] = useState("");
+  const [selectedRoom, setSelectedRoom] = useState("");
+  const [isCustomRoom, setIsCustomRoom] = useState(false);
+  const [customRoomName, setCustomRoomName] = useState("");
+  const [roomStatus, setRoomStatus] = useState(""); // 'Free', 'Busy', 'Class'
+  const [availableRooms, setAvailableRooms] = useState([]);
+  const [availableFloors, setAvailableFloors] = useState([]);
+
+
   // NEW: Auth state
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -52,6 +66,46 @@ export default function CreatePostPage() {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // Filter available floors when building changes
+  useEffect(() => {
+    if (selectedBuilding) {
+      const buildingId = Number(selectedBuilding);
+      const floors = [...new Set(floorSpots
+        .filter(s => s.buildingId === buildingId)
+        .map(s => s.floorCode))].sort();
+      setAvailableFloors(floors);
+      setSelectedFloor(""); // Reset floor when building changes
+    } else {
+      setAvailableFloors([]);
+      setSelectedFloor("");
+    }
+  }, [selectedBuilding]);
+
+  // Fetch rooms when building and floor are selected
+  useEffect(() => {
+    const fetchRooms = async () => {
+      if (selectedBuilding && selectedFloor) {
+        const { data, error } = await supabase
+          .from('rooms')
+          .select('*')
+          .eq('spot_id', selectedBuilding)
+          .eq('floor_code', selectedFloor)
+          .order('name', { ascending: true });
+
+        if (error) {
+          console.error("Error fetching rooms:", error);
+        } else {
+          setAvailableRooms(data || []);
+        }
+      } else {
+        setAvailableRooms([]);
+        setSelectedRoom("");
+      }
+    };
+    fetchRooms();
+  }, [selectedBuilding, selectedFloor]);
+
 
   // Cleanup preview URLs on unmount
   useEffect(() => {
@@ -141,6 +195,11 @@ export default function CreatePostPage() {
       return;
     }
 
+    if (selectedRoom === "custom" && !customRoomName.trim()) {
+      setError("Please enter a room name for your custom tag");
+      return;
+    }
+
     // Check for profanity
     const { isHarmful } = checkProfanity(content);
     if (isHarmful) {
@@ -167,6 +226,25 @@ export default function CreatePostPage() {
         postContent = `**${title.trim()}**\n\n${content}`;
       }
 
+      // Add room tag info if selected
+      if (selectedBuilding && selectedRoom) {
+        const building = studySpots.find(b => b.id === Number(selectedBuilding));
+        let roomName = "";
+
+        if (isCustomRoom) {
+          roomName = customRoomName.trim() || "Unknown Room";
+        } else {
+          const room = availableRooms.find(r => r.room_id === Number(selectedRoom));
+          roomName = room?.name || "Unknown Room";
+        }
+
+        if (building && roomName && roomStatus) {
+          const statusEmoji = roomStatus === 'Free' ? '🟢' : roomStatus === 'Busy' ? '🔴' : '🟡';
+          postContent = `${statusEmoji} **${building.name} - ${roomName} is ${roomStatus}**\n\n${postContent}`;
+        }
+      }
+
+
       // Upload images if any
       let imageUrls = [];
       if (images.length > 0) {
@@ -184,13 +262,52 @@ export default function CreatePostPage() {
       // Get current user if authenticated
       const { data: { user } } = await supabase.auth.getUser();
 
+      // Handling room_id for post
+      let finalRoomId = selectedRoom === "custom" ? null : (selectedRoom ? Number(selectedRoom) : null);
+
+      // If custom room, handle dynamic insertion
+      if (isCustomRoom && customRoomName.trim() && selectedBuilding && selectedFloor) {
+        // 1. Check if room exists
+        const { data: existingRooms } = await supabase
+          .from('rooms')
+          .select('room_id')
+          .eq('spot_id', selectedBuilding)
+          .eq('name', customRoomName.trim())
+          .maybeSingle();
+
+        if (existingRooms) {
+          finalRoomId = existingRooms.room_id;
+        } else {
+          // 2. Insert new room
+          const { data: newRoom, error: newRoomError } = await supabase
+            .from('rooms')
+            .insert([{
+              spot_id: selectedBuilding,
+              name: customRoomName.trim(),
+              floor_code: selectedFloor,
+              current_status: roomStatus
+            }])
+            .select()
+            .single();
+
+          if (newRoomError) {
+            console.error("Error creating custom room:", newRoomError);
+          } else {
+            finalRoomId = newRoom.room_id;
+          }
+        }
+      }
+
       // Build post data
       const postData = {
         text: postContent,
         post_type: postType,
         user_id: user ? user.id : null,
         client_id: clientId,
+        spot_id: selectedBuilding ? Number(selectedBuilding) : null,
+        room_id: finalRoomId,
       };
+
 
       // Add images if any were uploaded
       if (imageUrls.length > 0) {
@@ -198,7 +315,7 @@ export default function CreatePostPage() {
       }
 
       // Insert post
-      const { data, error: insertError } = await supabase
+      let { data, error: insertError } = await supabase
         .from("feed_posts")
         .insert([postData])
         .select();
@@ -215,12 +332,13 @@ export default function CreatePostPage() {
             client_id: clientId,
           };
 
-          const { error: fallbackError } = await supabase
+          const { data: fbData, error: fbError } = await supabase
             .from("feed_posts")
             .insert([fallbackData])
             .select();
 
-          if (fallbackError) throw fallbackError;
+          if (fbError) throw fbError;
+          data = fbData;
         } else if (insertError.message && insertError.message.includes("post_type")) {
           // Try without post_type
           const fallbackData = {
@@ -228,14 +346,59 @@ export default function CreatePostPage() {
             user_id: clientId,
           };
 
-          const { error: fallbackError } = await supabase
+          const { data: fbData, error: fbError } = await supabase
             .from("feed_posts")
             .insert([fallbackData])
             .select();
 
-          if (fallbackError) throw fallbackError;
+          if (fbError) throw fbError;
+          data = fbData;
         } else {
           throw insertError;
+        }
+      }
+
+      // Success logic: If we have data, proceed with room updates and notifications
+      if (data && data[0]) {
+        // If tagged a room and set status, update the rooms table
+        if (selectedRoom && roomStatus) {
+          const { error: roomUpdateError } = await supabase
+            .from('rooms')
+            .update({
+              current_status: roomStatus,
+              last_status_update: new Date().toISOString(),
+              last_updated_by: user ? user.id : null
+            })
+            .eq('room_id', selectedRoom);
+
+          if (roomUpdateError) console.error("Error updating room status:", roomUpdateError);
+        }
+
+        // Trigger Notifications logic
+        if (selectedBuilding) {
+          // Fetch users who favorited this building
+          const { data: favoritedUsers } = await supabase
+            .from('user_favorites')
+            .select('user_id')
+            .eq('spot_id', selectedBuilding);
+
+          if (favoritedUsers && favoritedUsers.length > 0) {
+            const buildingName = studySpots.find(b => b.id === Number(selectedBuilding))?.name || "A spot";
+            const notificationContent = `${buildingName}: ${selectedRoom ? `Status of ${availableRooms.find(r => r.room_id === Number(selectedRoom))?.name} updated to ${roomStatus}.` : 'New post available in your favorite building!'}`;
+
+            const notifications = favoritedUsers
+              .filter(fu => fu.user_id !== (user?.id)) // Don't notify self
+              .map(fu => ({
+                user_id: fu.user_id,
+                content: notificationContent,
+                related_post_id: data[0].id,
+                is_read: false
+              }));
+
+            if (notifications.length > 0) {
+              await supabase.from('notifications').insert(notifications);
+            }
+          }
         }
       }
 
@@ -249,6 +412,12 @@ export default function CreatePostPage() {
       setPostType("generic");
       setEventDetails({ date: "", startTime: "", endTime: "", location: "" });
       setStudyGroupDetails({ subject: "", maxMembers: 5 });
+      setSelectedBuilding("");
+      setSelectedFloor("");
+      setSelectedRoom("");
+      setIsCustomRoom(false);
+      setCustomRoomName("");
+      setRoomStatus("");
 
       // Navigate back to feed
       navigate("/feed");
@@ -488,6 +657,87 @@ export default function CreatePostPage() {
                 />
               </div>
             )}
+
+            {/* Room Tagging Section */}
+            <div className="cp-tag-section">
+              <label className="cp-label">Tag a Specific Room (Optional)</label>
+              <div className="cp-grid-4">
+                <div className="cp-form-group">
+                  <select
+                    className="cp-input"
+                    value={selectedBuilding}
+                    onChange={(e) => setSelectedBuilding(e.target.value)}
+                  >
+                    <option value="">Building...</option>
+                    {studySpots.map(b => (
+                      <option key={b.id} value={b.id}>{b.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="cp-form-group">
+                  <select
+                    className="cp-input"
+                    value={selectedFloor}
+                    onChange={(e) => setSelectedFloor(e.target.value)}
+                    disabled={!selectedBuilding}
+                  >
+                    <option value="">Floor...</option>
+                    {availableFloors.map(f => (
+                      <option key={f} value={f}>Floor {f}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="cp-form-group">
+                  <select
+                    className="cp-input"
+                    value={selectedRoom}
+                    onChange={(e) => {
+                      if (e.target.value === "custom") {
+                        setIsCustomRoom(true);
+                        setSelectedRoom("custom");
+                      } else {
+                        setIsCustomRoom(false);
+                        setSelectedRoom(e.target.value);
+                      }
+                    }}
+                    disabled={!selectedFloor}
+                  >
+                    <option value="">Room...</option>
+                    {availableRooms.map(r => (
+                      <option key={r.room_id} value={r.room_id}>{r.name}</option>
+                    ))}
+                    <option value="custom" style={{ fontWeight: 'bold', color: 'var(--accent-color)' }}>+ User Input</option>
+                  </select>
+                </div>
+                <div className="cp-form-group">
+                  <select
+                    className="cp-input"
+                    value={roomStatus}
+                    onChange={(e) => setRoomStatus(e.target.value)}
+                    disabled={!selectedRoom}
+                  >
+                    <option value="">Status...</option>
+                    <option value="Free">🟢 Free</option>
+                    <option value="Busy">🔴 Busy</option>
+                    <option value="Class">🟡 Class</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Custom Room Input */}
+              {isCustomRoom && (
+                <div className="cp-form-group" style={{ marginTop: '10px' }}>
+                  <label className="cp-label">Enter Room Name</label>
+                  <input
+                    type="text"
+                    className="cp-input"
+                    value={customRoomName}
+                    onChange={(e) => setCustomRoomName(e.target.value)}
+                    placeholder="e.g. Basement Wing B"
+                  />
+                </div>
+              )}
+            </div>
 
             {/* Content Textarea */}
             <div className="cp-form-group">
