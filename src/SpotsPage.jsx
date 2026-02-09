@@ -163,7 +163,6 @@ export default function SpotsPage() {
         ) : (
           filteredSpots.map((spot) => (
             <motion.div
-              layoutId={shouldReduceMotion ? undefined : `card-container-${spot.id}`}
               key={spot.id}
               className="spot-card"
               onClick={() => handleSpotClick(spot)}

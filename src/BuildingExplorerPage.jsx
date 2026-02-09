@@ -11,7 +11,7 @@ import { studySpots } from './studySpotsData'; // Import building data
 import FloorSelector from './components/FloorSelector';
 import SpotBrowser from './components/SpotBrowser';
 import SpotDetailsSheet from './components/SpotDetailsSheet';
-import CheckInModal from './CheckInModal';
+import SpotActionModal from './SpotActionModal';
 import SpotCarousel from './components/SpotCarousel'; // Fallback / Mobile specific
 
 export default function BuildingExplorerPage() {
@@ -139,8 +139,7 @@ export default function BuildingExplorerPage() {
                 We use layoutId matching the SpotCard in SpotsPage.
             */}
             <motion.div
-                layoutId={shouldReduceMotion ? undefined : `card-container-${buildingIdInt}`}
-                transition={springTransition}
+                transition={shouldReduceMotion ? {} : springTransition}
                 style={{
                     flexShrink: 0,
                     backgroundColor: 'var(--bg-secondary)',
@@ -306,7 +305,7 @@ export default function BuildingExplorerPage() {
             </motion.div>
 
             {/* Check-In Modal */}
-            <CheckInModal
+            <SpotActionModal
                 isOpen={isCheckInModalOpen}
                 onClose={() => setIsCheckInModalOpen(false)}
                 location={{ id: selectedSpot?.buildingId || 1, name: selectedSpot?.name || 'This Spot' }}

@@ -4,7 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from './supabaseClient';
 import { getCurrentUser } from './services/authService';
 import floorImage from './assets/default.png'; // Fallback
-import CheckInModal from './CheckInModal';
+import SpotActionModal from './SpotActionModal';
 import { useUserCheckIn } from './hooks/useUserCheckIn';
 import { getUserLocation } from './utils/geofencing';
 import { floorSpots as allFloorSpots } from './floorSpotsData';
@@ -222,7 +222,7 @@ export default function FloorDetailPage() {
             </div>
 
             {/* Check-In Modal */}
-            <CheckInModal
+            <SpotActionModal
                 isOpen={isCheckInModalOpen}
                 onClose={() => setIsCheckInModalOpen(false)}
                 location={{ id: buildingId, name: selectedSpot?.name || 'This Spot' }}

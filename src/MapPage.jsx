@@ -8,7 +8,7 @@ import { studySpots } from './studySpotsData';
 import { supabase } from './supabaseClient';
 import { useCheckIns } from './hooks/useCheckIns';
 import { getBusynessColor } from './components/BusynessIndicator';
-import CheckInModal from './CheckInModal';
+import SpotActionModal from './SpotActionModal';
 import { useTheme } from './ThemeContext';
 
 // Function to generate a standards-compliant UUID or retrieve the existing one.
@@ -76,6 +76,7 @@ export default function MapPage() {
   // Check-in modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(null);
+  const [modalInitialMode, setModalInitialMode] = useState('check-in'); // 'menu' or 'check-in'
 
   // This ref is correct and necessary
   const isAutoPanEnabledRef = useRef(isAutoPanEnabled);
@@ -464,6 +465,7 @@ export default function MapPage() {
             busynessLevel: busynessLevel,
             userCount: userCount
           });
+          setModalInitialMode('menu'); // Open in Menu Mode
           setIsModalOpen(true);
           map.flyTo({ center: [lng, lat], zoom: 16, essential: true });
         });
@@ -1376,15 +1378,16 @@ export default function MapPage() {
         </button>
       )}
 
-      {/* Check-in Modal */}
-      <CheckInModal
+      {/* Check In Modal */}
+      <SpotActionModal
         isOpen={isModalOpen}
         location={selectedLocation}
         userLocation={userLocationRef.current}
-        currentCheckIn={activeCheckIn && activeCheckIn.location_id === selectedLocation?.id ? activeCheckIn : null}
-        onCheckIn={handleCheckIn}
+        currentCheckIn={activeCheckIn && activeCheckIn.location_id === (selectedLocation?.id || selectedLocation) ? activeCheckIn : null}
+        onCheckIn={activeCheckIn ? handleCheckOut : handleCheckIn} // Fix props based on implementation
         onCheckOut={handleCheckOut}
-        onClose={handleModalClose}
+        onClose={() => setIsModalOpen(false)}
+        initialMode={modalInitialMode}
       />
     </div>
   );
