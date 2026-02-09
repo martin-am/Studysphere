@@ -145,24 +145,45 @@ html.dark-mode .spot-card {
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 
+
 .spot-map-btn {
     position: absolute;
     top: 12px;
     right: 12px;
-    background: rgba(255, 255, 255, 0.9);
-    color: #333;
-    border: none;
+    background: rgba(255, 255, 255, 0.95);
+    color: #000000 !important;
+    /* Force black text */
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    /* Subtle border for contrast */
     border-radius: 6px;
-    padding: 4px 8px;
-    font-size: 0.8rem;
+    padding: 6px 10px;
+    font-size: 0.85rem;
     font-weight: 700;
     cursor: pointer;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 4px;
 }
 
 .spot-map-btn:hover {
     background: white;
     transform: scale(1.05);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
+}
+
+/* Force consistency in dark mode - keep it white button with black text for visibility on image */
+html.dark-mode .spot-map-btn {
+    background: rgba(255, 255, 255, 0.95);
+    color: #000000 !important;
+}
+
+/* Ensure the icon specifically is black and visible */
+.spot-map-btn svg {
+    stroke: #000000 !important;
+    stroke-width: 2.5px;
+    /* Make it slightly bolder */
 }
 
 /* Card Content */

@@ -7,6 +7,7 @@ import { compressImage, generateUniqueFilename, revokePreviewUrl } from "./utils
 import ImageUpload from "./components/ImageUpload";
 import SignInModal from "./components/SignInModal";
 import './CreatePost.css'; // Import the new CSS
+import AmenityIcon from './components/AmenityIcon';
 
 export default function CreatePostPage() {
   const navigate = useNavigate();
@@ -161,6 +162,9 @@ export default function CreatePostPage() {
         postContent = `📅 EVENT: ${title}\n\nStart: ${eventDetails.date} at ${eventDetails.startTime}\nEnd: ${eventDetails.endTime || "TBD"}\nLocation: ${eventDetails.location || "TBD"}\n\n${content}`;
       } else if (postType === "study_group") {
         postContent = `👥 STUDY GROUP: ${title}\n\nSubject: ${studyGroupDetails.subject}\nMax Members: ${studyGroupDetails.maxMembers}\n\n${content}`;
+      } else if (postType === "generic" && title.trim()) {
+        // Prepend title for generic posts if it exists
+        postContent = `**${title.trim()}**\n\n${content}`;
       }
 
       // Upload images if any
@@ -278,7 +282,9 @@ export default function CreatePostPage() {
         </div>
       ) : !session ? (
         <div className="auth-card">
-          <div style={{ fontSize: "3rem", marginBottom: "16px" }}>🔒</div>
+          <div style={{ marginBottom: "16px", display: 'flex', justifyContent: 'center', color: 'var(--text-primary)' }}>
+            <AmenityIcon type="lock" size={64} />
+          </div>
           <h3>Authentication Required</h3>
           <p>
             You must be signed in to contribute to StudySphere. <br />
@@ -312,16 +318,16 @@ export default function CreatePostPage() {
           {/* Post Type Selector */}
           <div className="cp-type-selector">
             {[
-              { id: "generic", label: "Post", emoji: "💬" },
-              { id: "event", label: "Event", emoji: "📅" },
-              { id: "study_group", label: "Study Group", emoji: "👥" },
+              { id: "generic", label: "Post", iconType: "chat" },
+              { id: "event", label: "Event", iconType: "event" },
+              { id: "study_group", label: "Study Group", iconType: "study_group" },
             ].map((type) => (
               <button
                 key={type.id}
                 className={`cp-type-btn ${postType === type.id ? 'active' : ''}`}
                 onClick={() => setPostType(type.id)}
               >
-                <span>{type.emoji}</span>
+                <span><AmenityIcon type={type.iconType} size={20} /></span>
                 {type.label}
               </button>
             ))}
@@ -469,6 +475,20 @@ export default function CreatePostPage() {
               </>
             )}
 
+            {/* Generic Post Title (New) */}
+            {postType === "generic" && (
+              <div className="cp-form-group">
+                <label className="cp-label">Post Title (Optional)</label>
+                <input
+                  type="text"
+                  className="cp-input"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Give your post a title..."
+                />
+              </div>
+            )}
+
             {/* Content Textarea */}
             <div className="cp-form-group">
               <label className="cp-label">
@@ -476,7 +496,7 @@ export default function CreatePostPage() {
                   ? "Event Details & Description *"
                   : postType === "study_group"
                     ? "About Your Study Group *"
-                    : "What's on your mind? *"}
+                    : "Body Text *"}
               </label>
               <textarea
                 className="cp-textarea"

@@ -1,0 +1,321 @@
+// src/BuildingExplorerPage.jsx
+import { useState, useEffect, useMemo } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { supabase } from './supabaseClient';
+import { getCurrentUser } from './services/authService';
+import { useUserCheckIn } from './hooks/useUserCheckIn';
+import { floorSpots as allSpotsData } from './floorSpotsData';
+import { studySpots } from './studySpotsData'; // Import building data
+
+import FloorSelector from './components/FloorSelector';
+import SpotBrowser from './components/SpotBrowser';
+import SpotDetailsSheet from './components/SpotDetailsSheet';
+import CheckInModal from './CheckInModal';
+import SpotCarousel from './components/SpotCarousel'; // Fallback / Mobile specific
+
+export default function BuildingExplorerPage() {
+    const { buildingId } = useParams();
+    const navigate = useNavigate();
+    const [user, setUser] = useState(null);
+    const [selectedFloorId, setSelectedFloorId] = useState(null);
+    const [selectedSpot, setSelectedSpot] = useState(null);
+    const [reviews, setReviews] = useState([]);
+
+    // Animation Physics
+    const shouldReduceMotion = useReducedMotion();
+    const springTransition = { type: 'spring', stiffness: 350, damping: 30 };
+
+    // UI State
+    const [isDesktop, setIsDesktop] = useState(window.innerWidth > 768);
+    const [isCheckInModalOpen, setIsCheckInModalOpen] = useState(false);
+
+    // Check-in Hook
+    const { activeCheckIn, handleCheckIn, handleCheckOut } = useUserCheckIn();
+
+    // Data Parsing
+    const buildingIdInt = parseInt(buildingId) || 1; // Default to 1 (Homer Babbidge)
+    const buildingData = studySpots.find(b => b.id === buildingIdInt) || studySpots[0];
+
+    // Analyze available floors from data (or hardcode for this demo)
+    // TODO: In real app, fetch building metadata
+    const floors = [
+        { id: '1', label: 'Floor 1', dbFloorId: 'Floor_1' },
+        { id: '2', label: 'Floor 2', dbFloorId: 'Floor_2' },
+        { id: '3', label: 'Floor 3', dbFloorId: 'Floor_3' },
+        { id: '4', label: 'Floor 4', dbFloorId: 'Floor_4' }
+    ];
+
+    // Set default floor on mount
+    useEffect(() => {
+        if (!selectedFloorId) {
+            setSelectedFloorId(floors[0].id);
+        }
+    }, []);
+
+    // Layout Responsive Listener
+    useEffect(() => {
+        const handleResize = () => setIsDesktop(window.innerWidth > 768);
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
+
+    // Authentication
+    useEffect(() => {
+        getCurrentUser().then(setUser);
+    }, []);
+
+    // Filter Spots for Selected Floor
+    const currentFloorSpots = useMemo(() => {
+        if (!selectedFloorId) return [];
+        // Match floorCode "1" to id "1"
+        return allSpotsData.filter(s => s.buildingId === buildingIdInt && s.floorCode === selectedFloorId);
+    }, [buildingIdInt, selectedFloorId]);
+
+    // Handle Floor Switch
+    const handleSwitchFloor = (newId) => {
+        if (newId === selectedFloorId) return;
+        setSelectedFloorId(newId);
+        setSelectedSpot(null); // Reset selection
+        // In mobile, this might scroll to top or reset sheet
+    };
+
+    // Auto-select first spot on Desktop when floor changes (optional, mimics some desktop maps)
+    // But user request said: "selected spot resets (top rated / first item)"
+    useEffect(() => {
+        if (isDesktop && currentFloorSpots.length > 0 && !selectedSpot) {
+            // setSelectedSpot(currentFloorSpots[0]); // Optional: auto-select
+        }
+    }, [selectedFloorId, isDesktop, currentFloorSpots]);
+
+
+    // Fetch reviews when spot selected
+    useEffect(() => {
+        if (selectedSpot) {
+            fetchReviews(selectedSpot);
+        } else {
+            setReviews([]);
+        }
+    }, [selectedSpot?.id]);
+
+    const fetchReviews = async (spot) => {
+        if (!supabase) return;
+        const { data } = await supabase
+            .from('reviews')
+            //.eq('spot_id', spot.id) // Future: use real column
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        if (data) {
+            // Client-side strict filter until DB updated
+            const filtered = data.filter(r => r.text.includes(`[SpotID: ${spot.id}]`));
+            setReviews(filtered);
+        }
+    };
+
+    const handlePostReview = (reviewData) => {
+        const newReview = { ...reviewData, id: Date.now(), created_at: new Date().toISOString(), user_id: user?.id };
+        setReviews([newReview, ...reviews]);
+
+        // Optimistic Update
+        if (selectedSpot) {
+            selectedSpot.reviewCount = (selectedSpot.reviewCount || 0) + 1;
+        }
+    };
+
+    return (
+        <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-primary)' }}>
+            {/* Backdrop Fade for the whole page to avoid white flash */}
+            <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.2 }}
+                style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'var(--bg-primary)', zIndex: -1 }}
+            />
+
+            {/*
+                SHARED ELEMENT HERO TRANSITION
+                The expanding card effect.
+                We use layoutId matching the SpotCard in SpotsPage.
+            */}
+            <motion.div
+                layoutId={shouldReduceMotion ? undefined : `card-container-${buildingIdInt}`}
+                transition={springTransition}
+                style={{
+                    flexShrink: 0,
+                    backgroundColor: 'var(--bg-secondary)',
+                    borderBottom: '1px solid var(--border-color)',
+                    zIndex: 20,
+                    overflow: 'hidden'
+                }}
+            >
+                {/* Hero Image Background */}
+                <div style={{ position: 'relative', height: '140px', width: '100%', overflow: 'hidden' }}>
+                    <motion.div
+                        layoutId={shouldReduceMotion ? undefined : `image-${buildingIdInt}`}
+                        transition={springTransition}
+                        style={{
+                            position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+                            backgroundImage: `url(${buildingData.imageUrl})`,
+                            backgroundSize: 'cover',
+                            backgroundPosition: 'center'
+                        }}
+                    >
+                        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.3)' }} />
+                    </motion.div>
+
+                    {/* Back Button (Fade in) */}
+                    <motion.button
+                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}
+                        onClick={() => navigate(-1)}
+                        style={{
+                            position: 'absolute', top: '16px', left: '16px',
+                            background: 'rgba(0,0,0,0.5)', border: 'none',
+                            borderRadius: '50%', width: '36px', height: '36px',
+                            color: 'white', fontSize: '20px', cursor: 'pointer', zIndex: 10,
+                            display: 'flex', alignItems: 'center', justifyContent: 'center'
+                        }}
+                    >
+                        ←
+                    </motion.button>
+
+                    {/* Title (Morphing) */}
+                    <div style={{ position: 'absolute', bottom: '16px', left: '20px', right: '20px' }}>
+                        <motion.h1
+                            layoutId={shouldReduceMotion ? undefined : `title-${buildingIdInt}`}
+                            transition={springTransition}
+                            style={{ margin: 0, fontSize: '1.6rem', color: 'white', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}
+                        >
+                            {buildingData.name}
+                        </motion.h1>
+                        <motion.span
+                            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
+                            style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.9)' }}
+                        >
+                            {/* Metadata */}
+                            Open until 2:00 AM • {buildingData.averageBusyness > 70 ? 'Very Busy' : 'Quiet'}
+                        </motion.span>
+                    </div>
+                </div>
+
+                {/* Floor Selector (Fade in) */}
+                <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.2 }}
+                >
+                    <FloorSelector
+                        floors={floors}
+                        selectedFloorId={selectedFloorId}
+                        onSelect={handleSwitchFloor}
+                    />
+                </motion.div>
+            </motion.div>
+
+            {/* Main Content Area - Fade in slightly delayed to let expasion finish */}
+            <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.1, duration: 0.2 }}
+                style={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}
+            >
+
+                {/* Left Panel (Desktop) / Full List (Mobile - hidden behind sheet? No, standard view) */}
+                {isDesktop ? (
+                    <div style={{ width: '400px', borderRight: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', zIndex: 10 }}>
+                        <SpotBrowser
+                            spots={currentFloorSpots}
+                            selectedSpot={selectedSpot}
+                            onSelectSpot={setSelectedSpot}
+                        />
+                    </div>
+                ) : (
+                    /* Mobile View: 
+                       Apple Maps Reference: Bottom sheet handles list. Background is Map.
+                       Here we don't have a map background yet (it's a list view app mostly).
+                       So we stack: List takes full space, Detail opens as Sheet over it.
+                    */
+                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                        <SpotBrowser
+                            spots={currentFloorSpots}
+                            selectedSpot={selectedSpot}
+                            onSelectSpot={setSelectedSpot}
+                        />
+                    </div>
+                )}
+
+                {/* Right Panel (Desktop) / Bottom Sheet (Mobile) */}
+                <AnimatePresence>
+                    {(isDesktop || selectedSpot) && (
+                        <motion.div
+                            key={isDesktop ? 'desktop-panel' : 'mobile-sheet'}
+                            initial={isDesktop ? { opacity: 0 } : { y: '100%' }}
+                            animate={isDesktop ? { opacity: 1 } : { y: 0 }}
+                            exit={isDesktop ? { opacity: 0 } : { y: '100%' }}
+                            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+                            style={isDesktop ? {
+                                flex: 1,
+                                height: '100%',
+                                overflow: 'hidden',
+                                position: 'relative'
+                            } : {
+                                position: 'absolute',
+                                top: '60px', // Leave space for header? Or full cover? 
+                                // Apple Maps sheet covers most but leaves top context often.
+                                // Let's simplify: Full screen cover for mobile detail for now, or nice card stack
+                                top: 0, left: 0, right: 0, bottom: 0,
+                                zIndex: 50,
+                                backgroundColor: 'var(--bg-primary)'
+                            }}
+                        >
+                            {/* Mobile Back Button (Detail -> List) */}
+                            {!isDesktop && (
+                                <button
+                                    onClick={() => setSelectedSpot(null)}
+                                    style={{
+                                        position: 'absolute', top: '16px', left: '16px', zIndex: 60,
+                                        backgroundColor: 'rgba(0,0,0,0.5)', color: 'white',
+                                        border: 'none', borderRadius: '50%', width: '36px', height: '36px',
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer'
+                                    }}
+                                >
+                                    ✕
+                                </button>
+                            )}
+
+                            {selectedSpot ? (
+                                <SpotDetailsSheet
+                                    spot={selectedSpot}
+                                    reviews={reviews}
+                                    user={user}
+                                    onPostReview={handlePostReview}
+                                    onCheckIn={() => setIsCheckInModalOpen(true)}
+                                    isCheckedIn={activeCheckIn && activeCheckIn.location_id === selectedSpot.buildingId} // Simplify logic
+                                />
+                            ) : (
+                                /* Desktop Empty State */
+                                <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)' }}>
+                                    <div style={{ textAlign: 'center' }}>
+                                        <div style={{ fontSize: '3rem', marginBottom: '16px' }}>📍</div>
+                                        <p>Select a spot to view details</p>
+                                    </div>
+                                </div>
+                            )}
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+
+            </motion.div>
+
+            {/* Check-In Modal */}
+            <CheckInModal
+                isOpen={isCheckInModalOpen}
+                onClose={() => setIsCheckInModalOpen(false)}
+                location={{ id: selectedSpot?.buildingId || 1, name: selectedSpot?.name || 'This Spot' }}
+                onCheckIn={async () => await handleCheckIn(selectedSpot?.buildingId || 1)}
+                onCheckOut={handleCheckOut}
+                activeCheckIn={activeCheckIn}
+            />
+        </div>
+    );
+}

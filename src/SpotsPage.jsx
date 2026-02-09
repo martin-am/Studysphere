@@ -1,8 +1,11 @@
 // src/SpotsPage.jsx
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useLayoutEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion, useReducedMotion } from 'framer-motion';
 import { studySpots } from './studySpotsData';
+import { useSpotBrowser } from './context/SpotBrowserContext';
 import './Spots.css'; // Import the new CSS
+import AmenityIcon from './components/AmenityIcon';
 
 // --- Helper Components ---
 const BusynessBar = ({ percentage }) => {
@@ -43,13 +46,29 @@ const BusynessBar = ({ percentage }) => {
 
 export default function SpotsPage() {
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filters, setFilters] = useState({
-    hasWifi: false,
-    hasOutlets: false,
-    isQuiet: false,
-    hasFood: false,
-  });
+  const {
+    searchQuery, setSearchQuery,
+    filters, setFilters,
+    setLastClickedId,
+    scrollPosition, setScrollPosition
+  } = useSpotBrowser();
+
+  // Scroll Restoration
+  useLayoutEffect(() => {
+    const scrollContainer = document.getElementById('main-scroll-container');
+    if (scrollContainer) {
+      scrollContainer.scrollTop = scrollPosition;
+    }
+  }, [scrollPosition]);
+
+  const handleSpotClick = (spot) => {
+    const scrollContainer = document.getElementById('main-scroll-container');
+    if (scrollContainer) {
+      setScrollPosition(scrollContainer.scrollTop);
+    }
+    setLastClickedId(spot.id);
+    navigate(`/spots/${spot.id}`);
+  };
 
   // Filter and search the spots
   const filteredSpots = useMemo(() => {
@@ -90,6 +109,8 @@ export default function SpotsPage() {
     });
   };
 
+  const shouldReduceMotion = useReducedMotion();
+
   return (
     <div className="spots-page-container">
       <div className="spots-header">
@@ -112,25 +133,25 @@ export default function SpotsPage() {
               className={`filter-chip ${filters.hasWifi ? 'active' : ''}`}
               onClick={() => toggleFilter('hasWifi')}
             >
-              📶 WiFi
+              <AmenityIcon type="wifi" size={16} /> WiFi
             </button>
             <button
               className={`filter-chip ${filters.hasOutlets ? 'active' : ''}`}
               onClick={() => toggleFilter('hasOutlets')}
             >
-              🔌 Outlets
+              <AmenityIcon type="outlets" size={16} /> Outlets
             </button>
             <button
               className={`filter-chip ${filters.isQuiet ? 'active' : ''}`}
               onClick={() => toggleFilter('isQuiet')}
             >
-              🤫 Quiet
+              <AmenityIcon type="noise" size={16} /> Quiet
             </button>
             <button
               className={`filter-chip ${filters.hasFood ? 'active' : ''}`}
               onClick={() => toggleFilter('hasFood')}
             >
-              ☕ Food
+              <AmenityIcon type="food" size={16} /> Food
             </button>
           </div>
         </div>
@@ -141,24 +162,33 @@ export default function SpotsPage() {
           <p className="spots-empty">No spots match your filters.</p>
         ) : (
           filteredSpots.map((spot) => (
-            <div
+            <motion.div
+              layoutId={shouldReduceMotion ? undefined : `card-container-${spot.id}`}
               key={spot.id}
               className="spot-card"
-              onClick={() => navigate(`/spots/${spot.id}`)}
+              onClick={() => handleSpotClick(spot)}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
             >
-              <div
+              <motion.div
+                layoutId={shouldReduceMotion ? undefined : `image-${spot.id}`}
                 className="spot-card-image"
                 style={{ backgroundImage: `url(${spot.imageUrl})` }}
               >
                 <div className="spot-overlay" />
-                <span className="spot-name">{spot.nameShort || spot.name}</span>
+                <motion.span
+                  layoutId={shouldReduceMotion ? undefined : `title-${spot.id}`}
+                  className="spot-name"
+                >
+                  {spot.nameShort || spot.name}
+                </motion.span>
                 <button
                   className="spot-map-btn"
                   onClick={(e) => handleShowOnMap(spot, e)}
                 >
-                  📍 Map
+                  <AmenityIcon type="map_pin" size={16} /> Map
                 </button>
-              </div>
+              </motion.div>
 
               <div className="spot-card-content">
                 <BusynessBar percentage={spot.averageBusyness} />
@@ -171,13 +201,13 @@ export default function SpotsPage() {
 
                 {/* Visual amenities icons for the card footer */}
                 <div className="spot-amenities-list">
-                  {spot.amenities?.hasWifi && <span title="WiFi" className="amenity-icon">📶</span>}
-                  {spot.amenities?.hasOutlets && <span title="Outlets" className="amenity-icon">🔌</span>}
-                  {spot.amenities?.isQuiet && <span title="Quiet Area" className="amenity-icon">🤫</span>}
-                  {spot.amenities?.hasFood && <span title="Food Nearby" className="amenity-icon">☕</span>}
+                  {spot.amenities?.hasWifi && <span title="WiFi" className="amenity-icon"><AmenityIcon type="wifi" size={18} /></span>}
+                  {spot.amenities?.hasOutlets && <span title="Outlets" className="amenity-icon"><AmenityIcon type="outlets" size={18} /></span>}
+                  {spot.amenities?.isQuiet && <span title="Quiet Area" className="amenity-icon"><AmenityIcon type="noise" size={18} /></span>}
+                  {spot.amenities?.hasFood && <span title="Food Nearby" className="amenity-icon"><AmenityIcon type="food" size={18} /></span>}
                 </div>
               </div>
-            </div>
+            </motion.div>
           ))
         )}
       </div>
