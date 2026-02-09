@@ -27,7 +27,7 @@ export default function SpotFilters({ onFiltersChange, onSearch }) {
       padding: '10px 12px',
       border: '1px solid #ccc',
       borderRadius: '8px',
-      fontSize: '14px',
+      fontSize: '16px',
     },
     toggleButton: {
       padding: '10px 16px',

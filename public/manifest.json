@@ -1,0 +1,17 @@
+{
+    "name": "StudySphere",
+    "short_name": "StudySphere",
+    "description": "Discover the best study spots on campus.",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#ffffff",
+    "theme_color": "#007bff",
+    "orientation": "portrait",
+    "icons": [
+        {
+            "src": "/pwa-icon.png",
+            "sizes": "192x192 512x512",
+            "type": "image/png"
+        }
+    ]
+}

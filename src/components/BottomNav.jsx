@@ -1,0 +1,131 @@
+import { useNavigate, useLocation } from "react-router-dom";
+import { useState } from "react";
+import { useTheme } from "../ThemeContext";
+
+export default function BottomNav({ isVisible = true }) {
+    const navigate = useNavigate();
+    const location = useLocation();
+    const [hoveredTab, setHoveredTab] = useState(null);
+    const { theme } = useTheme();
+    // Derive isDarkMode from the theme string provided by useTheme
+    const isDarkMode = theme === 'dark';
+
+    const navTabs = [
+        { path: "/feed", label: "Feed", icon: "https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/FeedIcon.png" },
+        { path: "/", label: "Map", icon: "https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/HomeIconLight.png" },
+        { path: "/create", label: "Post", icon: "https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PostIcon.png" },
+        { path: "/spots", label: "Spots", icon: "https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/FeedIconLight.png" },
+        { path: "/profile", label: "Profile", icon: "https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PersonalIcon.png" },
+    ];
+
+    const activeTab = location.pathname === "/" ? "/" : location.pathname;
+
+    // Dynamic Styles based on Theme
+    const containerStyle = {
+        position: "fixed",
+        bottom: "20px",
+        left: "50%",
+        // Combine centering transform with visibility slide transform
+        transform: isVisible ? "translateX(-50%) translateY(0)" : "translateX(-50%) translateY(200%)",
+        width: "90%",
+        maxWidth: "400px",
+        // Light: White with 80% opacity. Dark: Dark Grey/Black with 85% opacity.
+        backgroundColor: isDarkMode ? "rgba(20, 20, 20, 0.85)" : "rgba(255, 255, 255, 0.85)",
+        backdropFilter: "blur(12px)",
+        WebkitBackdropFilter: "blur(12px)",
+        borderRadius: "24px",
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        padding: "10px 16px",
+        boxShadow: isDarkMode
+            ? "0 8px 32px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3)"
+            : "0 8px 32px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.05)",
+        border: isDarkMode
+            ? "1px solid rgba(255, 255, 255, 0.08)"
+            : "1px solid rgba(255, 255, 255, 0.4)",
+        zIndex: 2000,
+        // Add transform to transition for smooth slide up/down
+        transition: "all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), transform 0.4s cubic-bezier(0.32, 0.72, 0, 1)",
+    };
+
+    const itemStyle = (isActive, isHovered) => ({
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        cursor: "pointer",
+        position: "relative",
+        padding: "8px",
+        borderRadius: "16px",
+        transition: "all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)",
+        transform: isHovered ? "translateY(-4px)" : "translateY(0)",
+        flex: 1,
+    });
+
+    const iconStyle = (isActive) => ({
+        width: "24px",
+        height: "24px",
+        objectFit: "contain",
+        transition: "transform 0.3s ease, filter 0.3s ease",
+        transform: isActive ? "scale(1.1)" : "scale(1)",
+        opacity: isActive ? 1 : 0.6,
+        filter: isActive
+            ? (isDarkMode ? "brightness(1.2)" : "none")
+            : (isDarkMode ? "grayscale(100%) brightness(1.5)" : "grayscale(30%) contrast(0.9)"),
+    });
+
+    const labelStyle = (isActive) => ({
+        fontSize: "10px",
+        fontWeight: isActive ? "700" : "500",
+        color: isActive
+            ? (isDarkMode ? "#60a5fa" : "#007bff") // Lighter blue for dark mode
+            : (isDarkMode ? "#d1d5db" : "#6c757d"), // Light grey for inactive
+        marginTop: "4px",
+        opacity: isActive ? 1 : 0.8,
+        transition: "all 0.2s ease",
+    });
+
+    return (
+        <div style={containerStyle}>
+            {navTabs.map((tab) => {
+                const isActive = activeTab === tab.path;
+                const isHovered = hoveredTab === tab.path;
+
+                return (
+                    <div
+                        key={tab.path}
+                        style={itemStyle(isActive, isHovered)}
+                        onClick={() => navigate(tab.path)}
+                        onMouseEnter={() => setHoveredTab(tab.path)}
+                        onMouseLeave={() => setHoveredTab(null)}
+                    >
+                        {/* Active Background Glow */}
+                        {isActive && (
+                            <div
+                                style={{
+                                    position: "absolute",
+                                    top: "50%",
+                                    left: "50%",
+                                    transform: "translate(-50%, -50%)",
+                                    width: "40px",
+                                    height: "40px",
+                                    backgroundColor: isDarkMode ? "rgba(96, 165, 250, 0.15)" : "rgba(0, 123, 255, 0.1)",
+                                    borderRadius: "12px",
+                                    zIndex: -1,
+                                }}
+                            />
+                        )}
+
+                        <img
+                            src={tab.icon}
+                            alt={tab.label}
+                            style={iconStyle(isActive)}
+                        />
+                        <span style={labelStyle(isActive)}>{tab.label}</span>
+                    </div>
+                );
+            })}
+        </div>
+    );
+}

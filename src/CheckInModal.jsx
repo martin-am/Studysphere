@@ -1,36 +1,58 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+// 1. IMPORT GEOFENCING UTILS & DATA
+import { getUserLocation, isWithinRange } from './utils/geofencing';
+import { studySpots } from './studySpotsData';
 
-/**
- * CheckInModal - Mobile-first check-in modal for campus study spaces
- * Appears as a bottom sheet overlay when a map marker is tapped
- *
- * @param {Object} props
- * @param {boolean} props.isOpen - Controls modal visibility
- * @param {Object} props.location - Location data { id, name, busynessLevel }
- * @param {Function} props.onCheckIn - Callback when user checks in (receives locationId)
- * @param {Function} props.onCheckOut - Callback when user checks out (receives locationId)
- * @param {Function} props.onClose - Callback to close the modal
- */
-const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut, onClose }) => {  const [checkInState, setCheckInState] = useState('idle'); // idle, checking-in, checked-in, error
+const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut, onClose, userLocation }) => {  const [checkInState, setCheckInState] = useState('idle'); 
+  const navigate = useNavigate();
   const [checkInTime, setCheckInTime] = useState(null);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [errorMessage, setErrorMessage] = useState('');
+  
+  // Time Inputs (Your Feature)
+  const [hours, setHours] = useState('');
+  const [minutes, setMinutes] = useState('');
+  const [seconds, setSeconds] = useState('');
+
   const [touchStart, setTouchStart] = useState(null);
   const [touchOffset, setTouchOffset] = useState(0);
   const modalRef = useRef(null);
   const timerRef = useRef(null);
 
-  // Get busyness color based on level
+  // --- NEW: Handle Map Button Click ---
+  const handleMapClick = () => {
+    if (!location || !location.coords) {
+        console.error("No coordinates available for this location");
+        return;
+    }
+
+    // 1. Close the modal so the user can see the map
+    onClose();
+
+    // 2. Navigate to MapPage (current page) with state to trigger routing
+    // This re-triggers the "Effect to HANDLE SPOT NAVIGATION" in MapPage.jsx
+    navigate('/', {
+      state: {
+        spotToFind: {
+          name: location.name,
+          coords: location.coords 
+        },
+        id: Date.now() // Unique ID to force the effect to run
+      }
+    });
+  };
+
+  // --- HELPER FUNCTIONS ---
   const getBusynessColor = (level) => {
     if (!level) return 'gray';
     const normalizedLevel = level.toLowerCase();
-    if (normalizedLevel === 'low' || normalizedLevel === 'green') return '#10b981'; // green
-    if (normalizedLevel === 'medium' || normalizedLevel === 'yellow') return '#f59e0b'; // yellow
-    if (normalizedLevel === 'high' || normalizedLevel === 'red') return '#ef4444'; // red
-    return '#6b7280'; // gray fallback
+    if (normalizedLevel === 'low' || normalizedLevel === 'green') return '#10b981';
+    if (normalizedLevel === 'medium' || normalizedLevel === 'yellow') return '#f59e0b';
+    if (normalizedLevel === 'high' || normalizedLevel === 'red') return '#ef4444';
+    return '#6b7280';
   };
 
-  // Get busyness label
   const getBusynessLabel = (level) => {
     if (!level) return 'Unknown';
     const normalizedLevel = level.toLowerCase();
@@ -40,72 +62,119 @@ const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut,
     return level;
   };
 
-  // Haptic feedback helper
   const triggerHaptic = () => {
-    if ('vibrate' in navigator) {
-      navigator.vibrate(50); // Short haptic pulse
-    }
+    if ('vibrate' in navigator) navigator.vibrate(50);
   };
 
-  // Handle check-in button click
+  const formatElapsedTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  // --- COMBINED CHECK-IN HANDLER (FIXED) ---
   const handleCheckIn = async () => {
     triggerHaptic();
-    setCheckInState('checking-in');
     setErrorMessage('');
 
-    try {
-      // Call the onCheckIn callback and wait for the result
-      const success = await onCheckIn(location.id);
+    // 1. Validate Time Inputs (YOUR LOGIC)
+    const h = parseInt(hours || '0', 10);
+    const m = parseInt(minutes || '0', 10);
+    const s = parseInt(seconds || '0', 10);
+    const totalMs = (h * 3600000) + (m * 60000) + (s * 1000);
 
-      // If MapPage returned false (because we are checked in elsewhere), close modal
-      if (success === false) {
-        setCheckInState('idle'); // Stop animation
-        onClose(); // Close the modal so we can see the error message on the map
+    if (totalMs <= 0) {
+        setErrorMessage("Please enter a valid time duration.");
         return;
+    }
+
+    // 2. Request Notification Permission (YOUR LOGIC)
+    if ("Notification" in window) {
+      if (Notification.permission === "default") {
+        await Notification.requestPermission();
+      }
+    }
+
+    setCheckInState('checking-in'); // Show spinner
+
+    try {
+      // --- 3. FAST GEOFENCING CHECK ---
+      console.log("📍 Verifying location...");
+      
+      // A. Smart Location Retrieval
+      // Check if we have a cached location from the map (INSTANT)
+      // If not, fall back to querying the GPS hardware (SLOW)
+      let userCoords = userLocation;
+      
+      if (!userCoords) {
+        console.log("⚠️ No cached location, querying GPS...");
+        userCoords = await getUserLocation();
+      } else {
+        console.log("⚡ Using cached location!");
       }
 
-      // Success! Set checked-in state
-      setCheckInState('checked-in');
-      setCheckInTime(Date.now());
-      setElapsedTime(0);
+      // B. Find Target Spot Data
+      const targetSpot = studySpots.find(s => s.id === parseInt(location.id));
+
+      if (!targetSpot) {
+        throw new Error("Could not find location data for this spot.");
+      }
+
+      // C. Verify Distance (Strict 150m check)
+      const isCloseEnough = isWithinRange(userCoords, targetSpot.coords, 150);
+
+      if (!isCloseEnough) {
+        throw new Error(`You are too far from ${targetSpot.name}. You must be within 150m.`);
+      }
+      
+      // 4. Proceed to Check In (YOUR LOGIC)
+      // We pass totalMs so MapPage knows when to auto-checkout
+      const success = await onCheckIn(location.id, totalMs);
+
+      if (success === false) {
+        // If the database update failed for some reason
+        setCheckInState('idle');
+      } else {
+        // Success!
+        setCheckInState('checked-in');
+        setCheckInTime(Date.now());
+        setElapsedTime(0);
+        setHours(''); setMinutes(''); setSeconds('');
+      }
+
     } catch (error) {
-      // Handle error
+      console.error("Check-in failed:", error);
       setCheckInState('error');
-      setErrorMessage(error.message || 'Failed to check in. Please try again.');
+      // Show specific error (e.g. "You are too far") or generic fallback
+      setErrorMessage(error.message || 'Failed to check in.');
     }
   };
 
-  // Handle check-out button click
+  // --- CHECK OUT HANDLER ---
   const handleCheckOut = async () => {
     triggerHaptic();
-    setCheckInState('checking-in'); // Show loading state
-
+    setCheckInState('checking-in');
     try {
       await onCheckOut(location.id);
-
-      // Reset to idle state after successful check-out
       setCheckInState('idle');
       setCheckInTime(null);
       setElapsedTime(0);
-
-      // Close modal after brief delay
-      setTimeout(() => {
-        onClose();
-      }, 300);
+      setTimeout(() => { onClose(); }, 300);
     } catch (error) {
       setCheckInState('error');
-      setErrorMessage(error.message || 'Failed to check out. Please try again.');
+      setErrorMessage(error.message || 'Failed to check out.');
     }
   };
 
-  // Handle retry after error
   const handleRetry = () => {
     triggerHaptic();
     setCheckInState('idle');
     setErrorMessage('');
   };
 
-  // Timer for elapsed time when checked in
+  // --- EFFECTS & TIMERS ---
+  
+  // Timer for elapsed time
   useEffect(() => {
     if (checkInState === 'checked-in' && checkInTime) {
       timerRef.current = setInterval(() => {
@@ -113,125 +182,66 @@ const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut,
         setElapsedTime(elapsed);
       }, 1000);
     } else {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-      }
+      if (timerRef.current) clearInterval(timerRef.current);
     }
-
-    return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-      }
-    };
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [checkInState, checkInTime]);
 
-  // Format elapsed time as MM:SS
-  const formatElapsedTime = (seconds) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
+  // Sync state with props (FIXED TO PREVENT LOOPS)
+  useEffect(() => {
+    if (isOpen) {
+      if (currentCheckIn) {
+        setCheckInState('checked-in');
+        setCheckInTime(new Date(currentCheckIn.created_at).getTime());
+        setErrorMessage('');
+      } else {
+        // Only reset to idle if we aren't currently busy (to prevent overwriting loading state)
+        setCheckInState((prev) => {
+            if (prev === 'checking-in' || prev === 'error') return prev;
+            return 'idle';
+        });
+        setCheckInTime(null);
+        setElapsedTime(0);
+      }
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+      setTimeout(() => {
+         setCheckInState('idle');
+         setCheckInTime(null);
+         setHours(''); setMinutes(''); setSeconds('');
+         setErrorMessage('');
+      }, 300);
+    }
+  }, [isOpen, currentCheckIn]);
 
-  // Touch handlers for swipe-down gesture
+  // --- TOUCH HANDLERS ---
   const handleTouchStart = (e) => {
     const touch = e.touches[0];
     setTouchStart(touch.clientY);
     setTouchOffset(0);
   };
-
   const handleTouchMove = (e) => {
     if (touchStart === null) return;
-
     const touch = e.touches[0];
     const offset = touch.clientY - touchStart;
-
-    // Only allow downward swipes
     if (offset > 0) {
       setTouchOffset(offset);
-
-      // Add slight resistance
-      if (modalRef.current) {
-        modalRef.current.style.transform = `translateY(${Math.min(offset, 200)}px)`;
-      }
+      if (modalRef.current) modalRef.current.style.transform = `translateY(${Math.min(offset, 200)}px)`;
     }
   };
-
   const handleTouchEnd = () => {
-    if (touchOffset > 100) {
-      // Swipe threshold exceeded, close modal
-      onClose();
-    }
-
-    // Reset
-    if (modalRef.current) {
-      modalRef.current.style.transform = '';
-    }
+    if (touchOffset > 100) onClose();
+    if (modalRef.current) modalRef.current.style.transform = '';
     setTouchStart(null);
     setTouchOffset(0);
   };
-
-  // // Reset state when modal closes
-  // useEffect(() => {
-  //   if (!isOpen) {
-  //     // Delay reset to allow closing animation
-  //     setTimeout(() => {
-  //       setCheckInState('idle');
-  //       setCheckInTime(null);
-  //       setElapsedTime(0);
-  //       setErrorMessage('');
-  //     }, 300);
-  //   }
-  // }, [isOpen]);
-
-  // Initialize state based on currentCheckIn prop whenever modal opens
-  useEffect(() => {
-    if (isOpen) {
-      if (currentCheckIn) {
-        // If we have an active check-in from Supabase, restore state
-        setCheckInState('checked-in');
-        setCheckInTime(new Date(currentCheckIn.created_at).getTime());
-      } else {
-        // Otherwise reset to clean slate
-        setCheckInState('idle');
-        setCheckInTime(null);
-        setElapsedTime(0);
-      }
-      setErrorMessage('');
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-      // Delay reset slightly for animation
-      setTimeout(() => {
-         setCheckInState('idle');
-         setCheckInTime(null);
-      }, 300);
-    }
-  }, [isOpen, currentCheckIn]);
-
-  // Prevent body scroll when modal is open
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
 
   if (!isOpen || !location) return null;
 
   return (
     <>
-      {/* Backdrop with blur */}
-      <div
-        className={`checkin-modal-backdrop ${isOpen ? 'open' : ''}`}
-        onClick={onClose}
-      />
-
-      {/* Modal Sheet */}
+      <div className={`checkin-modal-backdrop ${isOpen ? 'open' : ''}`} onClick={onClose} />
       <div
         ref={modalRef}
         className={`checkin-modal ${isOpen ? 'open' : ''}`}
@@ -239,132 +249,104 @@ const CheckInModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut,
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
       >
-        {/* Drag Handle */}
         <div className="checkin-modal-handle" />
-
-        {/* Modal Content */}
         <div className="checkin-modal-content">
-          {/* Location Header */}
           <div className="checkin-modal-header">
-            <h2 className="checkin-modal-title">{location.name}</h2>
-
-            {/* Busyness Indicator */}
+            {/* 3. Updated Header Layout */}
+            <div style={{ position: 'relative', width: '100%', marginBottom: '12px' }}>
+                <h2 className="checkin-modal-title" style={{ paddingRight: '60px' }}>{location.name}</h2>
+                
+                {/* 4. The New Map Button */}
+                <button 
+                  onClick={handleMapClick}
+                  className="checkin-map-btn"
+                >
+                  <img 
+                    src="https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/location_marker.png" 
+                    alt="Map" 
+                  />
+                  <span>Map</span>
+                </button>
+            </div>
             {checkInState !== 'checked-in' && (
               <div className="checkin-busyness-indicator">
-                <div
-                  className="checkin-busyness-dot"
-                  style={{ backgroundColor: getBusynessColor(location.busynessLevel) }}
-                />
-                <span className="checkin-busyness-label">
-                  {getBusynessLabel(location.busynessLevel)} Activity
-                </span>
+                <div className="checkin-busyness-dot" style={{ backgroundColor: getBusynessColor(location.busynessLevel) }} />
+                <span className="checkin-busyness-label">{getBusynessLabel(location.busynessLevel)} Activity</span>
               </div>
             )}
           </div>
 
-          {/* Idle State - Show Check In Button */}
+          {/* IDLE STATE: SHOW TIME INPUTS */}
           {checkInState === 'idle' && (
-            <button
-              className="checkin-button"
-              onClick={handleCheckIn}
-            >
-              Check In
-            </button>
+            <div style={{ width: '100%' }}>
+              <p style={{ textAlign: 'center', marginBottom: '20px', color: '#6b7280', fontSize: '14px' }}>
+                Set your study timer:
+              </p>
+              
+              <div className="time-input-group">
+                <div className="time-input-wrapper">
+                  <input className="time-input" type="number" min="0" placeholder="00" value={hours} onChange={(e) => setHours(e.target.value)} />
+                  <span className="time-label">Hr</span>
+                </div>
+                <div className="time-input-wrapper">
+                  <input className="time-input" type="number" min="0" max="59" placeholder="00" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
+                  <span className="time-label">Min</span>
+                </div>
+                <div className="time-input-wrapper">
+                  <input className="time-input" type="number" min="0" max="59" placeholder="00" value={seconds} onChange={(e) => setSeconds(e.target.value)} />
+                  <span className="time-label">Sec</span>
+                </div>
+              </div>
+
+              <button className="checkin-button" onClick={handleCheckIn}>
+                Start Check-In
+              </button>
+            </div>
           )}
 
-          {/* Checking In State - Show Loading */}
+          {/* LOADING STATE */}
           {checkInState === 'checking-in' && (
             <div className="checkin-loading-container">
               <div className="checkin-spinner" />
-              <p className="checkin-loading-text">Checking in...</p>
+              <p className="checkin-loading-text">Verifying location...</p>
             </div>
           )}
 
-          {/* Checked In State - Show Success */}
+          {/* SUCCESS STATE */}
           {checkInState === 'checked-in' && (
             <div className="checkin-success-container">
-              {/* Success Checkmark Animation */}
               <div className="checkin-success-icon">
-                <svg
-                  className="checkin-checkmark"
-                  viewBox="0 0 52 52"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <circle
-                    className="checkin-checkmark-circle"
-                    cx="26"
-                    cy="26"
-                    r="25"
-                    fill="none"
-                  />
-                  <path
-                    className="checkin-checkmark-check"
-                    fill="none"
-                    d="M14.1 27.2l7.1 7.2 16.7-16.8"
-                  />
+                <svg className="checkin-checkmark" viewBox="0 0 52 52">
+                  <circle className="checkin-checkmark-circle" cx="26" cy="26" r="25" fill="none" />
+                  <path className="checkin-checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8" />
                 </svg>
               </div>
-
-              {/* Success Message */}
-              <p className="checkin-success-message">
-                Checked in at {location.name}
-              </p>
-              <p>(Click/Tap outside to close)</p>
-
-              {/* Timer */}
+              <p className="checkin-success-message">Checked in at {location.name}</p>
               <div className="checkin-timer">
-                <svg
-                  className="checkin-timer-icon"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
-                <span className="checkin-timer-text">
-                  {formatElapsedTime(elapsedTime)}
-                </span>
+                <span className="checkin-timer-text">{formatElapsedTime(elapsedTime)}</span>
               </div>
-
-              {/* Check Out Button */}
-              <button
-                className="checkin-button checkout-button"
-                onClick={handleCheckOut}
-              >
-                Check Out
-              </button>
+              <button className="checkin-button checkout-button" onClick={handleCheckOut}>Check Out</button>
             </div>
           )}
 
-          {/* Error State - Show Error Message and Retry */}
+          {/* ERROR STATE */}
           {checkInState === 'error' && (
             <div className="checkin-error-container">
               <div className="checkin-error-icon">
-                <svg
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                  />
-                </svg>
+                {/* Show Map Icon if it's a location error, otherwise alert icon */}
+                {errorMessage.toLowerCase().includes('too far') ? (
+                   <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                   </svg>
+                ) : (
+                   <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                   </svg>
+                )}
               </div>
               <p className="checkin-error-message">{errorMessage}</p>
-              <button
-                className="checkin-button retry-button"
-                onClick={handleRetry}
-              >
-                Try Again
-              </button>
+              <button className="checkin-button retry-button" onClick={handleRetry}>Try Again</button>
             </div>
           )}
         </div>

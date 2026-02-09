@@ -1,5 +1,5 @@
 // src/components/FeedCard.jsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../supabaseClient';
 import { checkProfanity } from '../utils/profanityFilter';
 import ImageCarousel from './ImageCarousel';
@@ -13,178 +13,18 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const [voteCount, setVoteCount] = useState({ up: post.upvotes || 0, down: post.downvotes || 0 });
   const [commentError, setCommentError] = useState('');
   const [voteAnimation, setVoteAnimation] = useState(null);
+
+  // Menu & Modal States
   const [showReportModal, setShowReportModal] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
+  const menuRef = useRef(null);
+
   const [reportReason, setReportReason] = useState('');
   const [reportDescription, setReportDescription] = useState('');
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
   const [reportMessage, setReportMessage] = useState('');
   const clientId = localStorage.getItem('anon_client_uuid');
   const [commentCount, setCommentCount] = useState(post.comment_count || 0);
-
-  const styles = {
-    card: {
-      background: 'var(--bg-secondary)',
-      border: '1px solid var(--border-color)',
-      padding: '16px',
-      borderRadius: '12px',
-      marginBottom: '16px',
-      boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
-    },
-    header: {
-      display: 'flex',
-      alignItems: 'center',
-      marginBottom: '12px',
-    },
-    icon: {
-      width: '32px',
-      height: '32px',
-      marginRight: '10px',
-    },
-    author: {
-      fontWeight: '600',
-      fontSize: '1.1rem',
-      color: 'var(--text-primary)',
-      flex: 1,
-    },
-    postType: {
-      display: 'inline-block',
-      padding: '4px 8px',
-      backgroundColor: '#e7f3ff',
-      color: '#0066cc',
-      borderRadius: '4px',
-      fontSize: '0.75rem',
-      fontWeight: '600',
-      marginLeft: 'auto',
-    },
-    body: {
-      fontSize: '1rem',
-      color: 'var(--text-primary)',
-      wordBreak: 'break-word',
-      whiteSpace: 'pre-wrap',
-      marginBottom: '12px',
-    },
-    timestamp: {
-      fontSize: '0.8rem',
-      color: 'var(--text-secondary)',
-      marginBottom: '12px',
-    },
-    actions: {
-      display: 'flex',
-      gap: '12px',
-      paddingTop: '12px',
-      borderTop: '1px solid var(--border-color)',
-      alignItems: 'center',
-    },
-    voteButton: {
-      background: 'none',
-      border: 'none',
-      cursor: 'pointer',
-      fontSize: '0.9rem',
-      padding: '6px 10px',
-      borderRadius: '4px',
-      display: 'flex',
-      alignItems: 'center',
-      gap: '6px',
-      transition: 'all 0.2s ease',
-      position: 'relative',
-      color: 'var(--text-primary)',
-    },
-    voteButtonActive: {
-      backgroundColor: '#e7f3ff',
-      color: '#0066cc',
-    },
-    voteCount: {
-      fontWeight: '600',
-      minWidth: '20px',
-      textAlign: 'center',
-    },
-    voteChangeIndicator: {
-      position: 'absolute',
-      top: '-20px',
-      right: '0',
-      fontSize: '12px',
-      fontWeight: 'bold',
-      animation: 'fadeOut 1s ease-out',
-    },
-    commentButton: {
-      background: 'none',
-      border: 'none',
-      cursor: 'pointer',
-      fontSize: '0.9rem',
-      padding: '6px 10px',
-      borderRadius: '4px',
-      display: 'flex',
-      alignItems: 'center',
-      gap: '6px',
-      transition: 'all 0.2s ease',
-      color: 'var(--text-primary)',
-    },
-    commentsSection: {
-      marginTop: '12px',
-      paddingTop: '12px',
-      borderTop: '1px solid var(--border-color)',
-    },
-    commentList: {
-      maxHeight: '300px',
-      overflowY: 'auto',
-      marginBottom: '12px',
-    },
-    comment: {
-      backgroundColor: 'var(--bg-primary)',
-      padding: '10px 12px',
-      borderRadius: '6px',
-      marginBottom: '8px',
-      fontSize: '0.9rem',
-      borderLeft: '3px solid #007bff',
-    },
-    commentAuthor: {
-      fontWeight: '600',
-      fontSize: '0.85rem',
-      color: '#0066cc',
-    },
-    commentText: {
-      color: 'var(--text-primary)',
-      marginTop: '4px',
-      wordBreak: 'break-word',
-    },
-    commentTime: {
-      fontSize: '0.75rem',
-      color: 'var(--text-secondary)',
-      marginTop: '4px',
-    },
-    commentForm: {
-      display: 'flex',
-      gap: '8px',
-    },
-    commentInput: {
-      flex: 1,
-      padding: '8px 12px',
-      border: '1px solid var(--border-color)',
-      borderRadius: '6px',
-      fontSize: '0.9rem',
-      boxSizing: 'border-box',
-      backgroundColor: 'var(--bg-primary)',
-      color: 'var(--text-primary)',
-    },
-    commentSubmit: {
-      padding: '8px 12px',
-      backgroundColor: '#007bff',
-      color: 'white',
-      border: 'none',
-      borderRadius: '6px',
-      cursor: 'pointer',
-      fontSize: '0.85rem',
-      fontWeight: '600',
-    },
-    errorMessage: {
-      color: '#dc3545',
-      fontSize: '0.85rem',
-      marginBottom: '8px',
-      padding: '6px 8px',
-      backgroundColor: '#f8d7da',
-      borderRadius: '4px',
-    },
-  };
 
   // Load user's vote from database when component mounts
   useEffect(() => {
@@ -197,10 +37,9 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
           .select('vote_type')
           .eq('post_id', post.id)
           .eq('client_id', clientId)
-          .single(); // Get single record if it exists
+          .single();
 
         if (error && error.code !== 'PGRST116') {
-          // PGRST116 is "no rows found" which is fine
           console.error('Error loading user vote:', error);
           return;
         }
@@ -216,22 +55,33 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     loadUserVote();
   }, [post.id, clientId]);
 
+  // Handle clicking outside menu to close it
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setShowMenu(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   const formatTimeAgo = (dateString) => {
     const date = new Date(dateString);
     const now = new Date();
     const seconds = Math.floor((now - date) / 1000);
 
     let interval = seconds / 31536000;
-    if (interval > 1) return Math.floor(interval) + (Math.floor(interval) === 1 ? " yr ago" : " yrs ago");
+    if (interval > 1) return Math.floor(interval) + (Math.floor(interval) === 1 ? "y" : "y");
     interval = seconds / 2592000;
-    if (interval > 1) return Math.floor(interval) + (Math.floor(interval) === 1 ? " mo ago" : " mos ago");
+    if (interval > 1) return Math.floor(interval) + (Math.floor(interval) === 1 ? "mo" : "mo");
     interval = seconds / 86400;
-    if (interval > 1) return Math.floor(interval) + (Math.floor(interval) === 1 ? " day ago" : " days ago");
+    if (interval > 1) return Math.floor(interval) + (Math.floor(interval) === 1 ? "d" : "d");
     interval = seconds / 3600;
-    if (interval > 1) return Math.floor(interval) + (Math.floor(interval) === 1 ? " hr ago" : " hrs ago");
+    if (interval > 1) return Math.floor(interval) + (Math.floor(interval) === 1 ? "h" : "h");
     interval = seconds / 60;
-    if (interval > 1) return Math.floor(interval) + (Math.floor(interval) === 1 ? " min ago" : " mins ago");
-    return "Just now";
+    if (interval > 1) return Math.floor(interval) + (Math.floor(interval) === 1 ? "m" : "m");
+    return "now";
   };
 
   const handleVote = async (voteType) => {
@@ -240,35 +90,28 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
       return;
     }
 
-    // Determine the new vote state (toggle off if clicking same type)
     const newVote = userVote === voteType ? null : voteType;
 
-    // 1. Optimistic UI Update (The Math Fix)
+    // 1. Optimistic UI Update
     setVoteCount((prevCounts) => {
       let newCounts = { ...prevCounts };
 
       if (userVote === voteType) {
-        // Case A: Removing a vote (e.g. clicking 'up' when already upvoted)
         newCounts[voteType] = Math.max(0, newCounts[voteType] - 1);
       } else if (userVote && userVote !== voteType) {
-        // Case B: Switching votes (e.g. going from 'up' to 'down')
-        // We must decrement the OLD vote AND increment the NEW vote
         newCounts[userVote] = Math.max(0, newCounts[userVote] - 1);
         newCounts[voteType] = newCounts[voteType] + 1;
       } else {
-        // Case C: Fresh vote (e.g. going from null to 'up')
         newCounts[voteType] = newCounts[voteType] + 1;
       }
       return newCounts;
     });
 
-    // Trigger animation
     if (newVote) {
       setVoteAnimation(newVote);
       setTimeout(() => setVoteAnimation(null), 1000);
     }
 
-    // Update local state immediately
     setUserVote(newVote);
     setCommentError('');
 
@@ -286,14 +129,11 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
 
       if (existingVoteRecord) {
         if (newVote === null) {
-          // Delete vote
           await supabase.from('post_votes').delete().eq('id', existingVoteRecord.id);
         } else {
-          // Update vote (Switch)
           await supabase.from('post_votes').update({ vote_type: newVote }).eq('id', existingVoteRecord.id);
         }
       } else if (newVote !== null) {
-        // Insert new vote
         await supabase.from('post_votes').insert([
           { post_id: post.id, client_id: clientId, vote_type: newVote },
         ]);
@@ -304,8 +144,6 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
       }
     } catch (err) {
       console.error('Vote failed:', err);
-      // Revert optimistic update if DB fails (optional but good practice)
-      // setVoteCount(...) // You could revert state here
     }
   };
 
@@ -326,10 +164,6 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
       return;
     }
 
-
-
-    // 1. REMOVED: The check for clientId (anonymous ID)
-    // 2. ADDED: Check for real authenticated user
     const { data: { user }, error: authError } = await supabase.auth.getUser();
 
     if (authError || !user) {
@@ -346,8 +180,8 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
         .insert([
           {
             post_id: post.id,
-            user_id: user.id,      // <--- Now using the Real Auth ID
-            user_email: user.email, // <--- Now sending the Email (fixes the NULL error)
+            user_id: user.id,
+            user_email: user.email,
             text: newComment,
           },
         ])
@@ -382,10 +216,8 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
         .order('created_at', { ascending: true });
 
       if (error) {
-        // Check if it's a "relation does not exist" error (table not created)
         if (error.message && error.message.includes('relation') && error.message.includes('does not exist')) {
-          setCommentError('⚠️ Comments not set up yet. Please create the post_comments table in Supabase using SUPABASE_SETUP.md');
-          console.error('post_comments table does not exist. Please create it using SUPABASE_SETUP.md');
+          setCommentError('⚠️ Comments not set up yet. Please create the post_comments table.');
           return;
         }
         throw error;
@@ -394,7 +226,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
       setCommentCount(data.length);
     } catch (err) {
       console.error('Load comments failed:', err);
-      setCommentError('Could not load comments. Check console for details.');
+      setCommentError('Could not load comments.');
     }
   };
 
@@ -410,12 +242,9 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
 
   const getPostTypeEmoji = () => {
     switch (post.post_type) {
-      case 'event':
-        return '📅';
-      case 'study_group':
-        return '👥';
-      default:
-        return '💬';
+      case 'event': return '📅';
+      case 'study_group': return '👥';
+      default: return '💬';
     }
   };
 
@@ -429,7 +258,6 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     setReportMessage('');
 
     try {
-      // Try to insert into post_reports table
       const { error } = await supabase
         .from('post_reports')
         .insert([
@@ -442,10 +270,8 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
         ]);
 
       if (error) {
-        // Check if table doesn't exist
         if (error.message && error.message.includes('relation') && error.message.includes('does not exist')) {
-          setReportMessage('⚠️ Report system not yet configured. Your report has been logged locally. Please contact support.');
-          console.info('post_reports table does not exist. Report data:', { postId: post.id, reason: reportReason, description: reportDescription });
+          setReportMessage('⚠️ Report system not yet configured. Your report has been logged locally.');
         } else {
           throw error;
         }
@@ -453,12 +279,12 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
         setReportMessage('✅ Thank you for reporting this post. Our team will review it shortly.');
       }
 
-      // Reset form after 2 seconds
       setTimeout(() => {
         setShowReportModal(false);
         setReportReason('');
         setReportDescription('');
         setReportMessage('');
+        setShowMenu(false); // Close menu
       }, 2000);
     } catch (err) {
       console.error('Report submission failed:', err);
@@ -468,144 +294,171 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     }
   };
 
-  // Helper to extract values from string "[Images: url1, url2]"
   const extractImagesFromText = (text) => {
     if (!text) return { cleanText: '', images: [] };
-
-    // Regex to find [Images: ...] pattern at the end of the text or anywhere
-    // Captures the list of URLs inside
     const imageBlockRegex = /\[Images:\s*(.*?)\]/i;
     const match = text.match(imageBlockRegex);
-
     if (match) {
       const allUrlsString = match[1];
-      // Split by comma and clean up whitespace
       const extractedUrls = allUrlsString.split(',').map(url => url.trim()).filter(url => url.length > 0);
-
-      // Remove the [Images: ...] block from text
       const cleanText = text.replace(imageBlockRegex, '').trim();
-
       return { cleanText, images: extractedUrls };
     }
-
     return { cleanText: text, images: [] };
   };
 
   const { cleanText, images: textImages } = extractImagesFromText(post.text);
-
-  // Combine real DB images (if any) with extracted text images
-  // Prioritize DB images if they exist, but we can combine if needed.
-  // Usually it will be one or the other.
   const displayImages = [...(post.images || []), ...textImages];
 
+  // Helper to get consistent color for user avatar based on a string (ID)
+  const getAvatarColor = (id) => {
+    if (!id) return 'linear-gradient(135deg, #a8c0ff 0%, #3f2b96 100%)';
+    const colors = [
+      'linear-gradient(135deg, #f6d365 0%, #fda085 100%)', // Sunny
+      'linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%)', // Mint
+      'linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)', // Lavender
+      'linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%)', // Pinky
+      'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)', // Passion
+      'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', // Ocean
+      'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', // Emerald
+    ];
+    // Simple hash
+    let hash = 0;
+    for (let i = 0; i < id.length; i++) {
+      hash = id.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    return colors[Math.abs(hash) % colors.length];
+  };
+
+  const avatarBackground = getAvatarColor(post.author_id || post.id);
+
   return (
-    <div style={styles.card}>
-      <div style={styles.header}>
-        <img
-          src="https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png"
-          alt="Paw Icon"
-          style={styles.icon}
-        />
-        <span style={styles.author}>Anonymous</span>
-        {post.post_type && post.post_type !== 'generic' && (
-          <span style={styles.postType}>
-            {getPostTypeEmoji()} {post.post_type === 'study_group' ? 'Study Group' : 'Event'}
-          </span>
-        )}
+    <div className="feed-card premium-card">
+      {/* Header */}
+      <div className="fc-header">
+        <div className="fc-header-left">
+          <div className="fc-avatar-container" style={{ background: avatarBackground }}>
+            <span className="fc-avatar-emoji">🐾</span>
+          </div>
+          <div className="fc-author-info">
+            <span className="fc-author-name">Anonymous Student</span>
+            <span className="fc-timestamp">{formatTimeAgo(post.created_at)}</span>
+          </div>
+        </div>
+
+        <div className="fc-header-right">
+          {post.post_type && post.post_type !== 'generic' && (
+            <span className={`fc-badge ${post.post_type === 'event' ? 'event' : 'study-group'}`}>
+              {getPostTypeEmoji()} {post.post_type === 'study_group' ? 'Group' : 'Event'}
+            </span>
+          )}
+
+          {/* More Options Menu */}
+          <div className="fc-menu-container" ref={menuRef}>
+            <button className="fc-menu-btn" onClick={() => setShowMenu(!showMenu)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="1"></circle>
+                <circle cx="19" cy="12" r="1"></circle>
+                <circle cx="5" cy="12" r="1"></circle>
+              </svg>
+            </button>
+            {showMenu && (
+              <div className="fc-menu-dropdown">
+                <button className="fc-menu-item warning" onClick={() => setShowReportModal(true)}>
+                  Report Post
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
-      <div style={styles.body}>{cleanText}</div>
+      {/* Body */}
+      <div className="fc-content">{cleanText}</div>
 
-      {/* Display images with Carousel */}
+      {/* Images */}
       {displayImages.length > 0 && (
         <ImageCarousel images={displayImages} />
       )}
 
-      <div style={styles.timestamp}>{formatTimeAgo(post.created_at)}</div>
+      {/* Actions */}
+      <div className="fc-actions-premium">
+        {/* Vote Pill */}
+        <div className="fc-action-pill vote-pill">
+          <button
+            className={`fc-vote-btn up ${userVote === 'up' ? 'active' : ''}`}
+            onClick={() => handleVote('up')}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
+            </svg>
+          </button>
 
-      <div style={styles.actions}>
-        {/* Upvote Button */}
-        <button
-          className={`vote-btn ${userVote === 'up' ? 'up-active' : ''}`}
-          onClick={() => handleVote('up')}
-          title={userVote === 'up' ? 'Remove upvote' : 'Upvote'}
-        >
-          👍
-          {voteAnimation === 'up' && <span style={{ ...styles.voteChangeIndicator, color: '#28a745' }}>+1</span>}
-        </button>
+          <span className={`fc-vote-count ${(voteCount.up - voteCount.down) > 0 ? 'positive' :
+              (voteCount.up - voteCount.down) < 0 ? 'negative' : ''
+            }`}>
+            {(voteCount.up - voteCount.down)}
+          </span>
 
-        {/* Net Score Display */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '4px',
-            minWidth: '50px',
-            fontWeight: '700',
-            fontSize: '0.95rem',
-            // Color logic: Green if positive, Red if negative, Grey if 0
-            color: voteCount.up - voteCount.down > 0
-              ? '#28a745'
-              : voteCount.up - voteCount.down < 0
-                ? '#dc3545'
-                : 'var(--text-secondary)',
-          }}
-        >
-          {voteCount.up - voteCount.down > 0 && '+'}
-          {voteCount.up - voteCount.down}
+          <button
+            className={`fc-vote-btn down ${userVote === 'down' ? 'active' : ''}`}
+            onClick={() => handleVote('down')}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"></path>
+            </svg>
+          </button>
         </div>
 
-        {/* Downvote Button */}
-        <button
-          className={`vote-btn ${userVote === 'down' ? 'down-active' : ''}`}
-          onClick={() => handleVote('down')}
-          title={userVote === 'down' ? 'Remove downvote' : 'Downvote'}
-        >
-          👎
-          {voteAnimation === 'down' && <span style={{ ...styles.voteChangeIndicator, color: '#dc3545' }}>+1</span>}
+        {/* Comment Pill */}
+        <button className="fc-action-pill comment-pill" onClick={handleCommentClick}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span className="fc-action-label">{commentCount > 0 ? commentCount : 'Comment'}</span>
         </button>
 
-        <button
-          style={styles.commentButton}
-          onClick={handleCommentClick}
-          onMouseOver={(e) => (e.target.style.backgroundColor = '#f0f0f0')}
-          onMouseOut={(e) => (e.target.style.backgroundColor = 'transparent')}
-          title={showComments ? 'Hide comments' : 'Show comments'}
-        >
-          💬 <span style={{ fontWeight: '600' }}>{commentCount}</span>
-        </button>
-
-        <button
-          style={styles.commentButton}
-          onClick={() => setShowReportModal(true)}
-          onMouseOver={(e) => (e.target.style.backgroundColor = '#fff3cd')}
-          onMouseOut={(e) => (e.target.style.backgroundColor = 'transparent')}
-          title="Report this post"
-        >
-          Report
+        {/* Share/Other (Placeholder for future) */}
+        <button className="fc-action-pill share-pill" title="Share (Coming Soon)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="18" cy="5" r="3"></circle>
+            <circle cx="6" cy="12" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+          </svg>
         </button>
       </div>
 
+      {/* Comments Section */}
       {showComments && (
-        <div style={styles.commentsSection}>
-          {commentError && <div style={styles.errorMessage}>{commentError}</div>}
+        <div className="fc-comments-container">
+          {commentError && (
+            <div style={{ color: '#dc3545', fontSize: '0.85rem', marginBottom: '8px', padding: '6px 8px', backgroundColor: '#f8d7da', borderRadius: '4px' }}>
+              {commentError}
+            </div>
+          )}
 
-          <div style={styles.commentList}>
+          <div className="fc-comment-list">
             {comments.length === 0 ? (
-              <p style={{ color: '#666', fontSize: '0.9rem' }}>No comments yet. Be the first!</p>
+              <div className="empty-comments">
+                <span style={{ fontSize: '2rem' }}>💭</span>
+                <p>No comments yet. Start the conversation!</p>
+              </div>
             ) : (
               comments.map((comment) => (
-                <div key={comment.id} style={styles.comment}>
-                  <div style={styles.commentAuthor}>Anonymous</div>
-                  <div style={styles.commentText}>{comment.text}</div>
-                  <div style={styles.commentTime}>{formatTimeAgo(comment.created_at)}</div>
+                <div key={comment.id} className="fc-comment-item">
+                  <div className="fc-comment-meta">
+                    <span className="fc-comment-author">Someone</span>
+                    <span className="fc-comment-time">{formatTimeAgo(comment.created_at)}</span>
+                  </div>
+                  <div className="fc-comment-text">{comment.text}</div>
                 </div>
               ))
             )}
           </div>
 
-          <div style={styles.commentForm}>
+          <div className="fc-comment-input-area">
             <input
               type="text"
               value={newComment}
@@ -615,24 +468,19 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
                   handleAddComment();
                 }
               }}
-              placeholder="Add a comment..."
-              style={styles.commentInput}
+              placeholder="Write a comment..."
+              className="fc-input"
               disabled={isLoadingComments}
             />
             <button
-              style={styles.commentSubmit}
+              className="fc-send-btn"
               onClick={handleAddComment}
               disabled={isLoadingComments || !newComment.trim()}
-              onMouseOver={(e) => {
-                if (!isLoadingComments && newComment.trim()) {
-                  e.target.style.backgroundColor = '#0056b3';
-                }
-              }}
-              onMouseOut={(e) => {
-                e.target.style.backgroundColor = '#007bff';
-              }}
             >
-              {isLoadingComments ? '...' : 'Post'}
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
             </button>
           </div>
         </div>
@@ -647,46 +495,49 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            backgroundColor: 'rgba(0, 0, 0, 0.65)',
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
             zIndex: 3000,
-            paddingTop: '60px',
+            padding: '20px',
+            backdropFilter: 'blur(4px)'
           }}
           onClick={() => setShowReportModal(false)}
         >
           <div
             style={{
-              backgroundColor: 'white',
-              borderRadius: '12px',
+              backgroundColor: 'var(--bg-primary)',
+              color: 'var(--text-primary)',
+              borderRadius: '16px',
               padding: '25px',
-              maxWidth: '500px',
-              width: '90%',
-              maxHeight: '70vh',
+              maxWidth: '400px',
+              width: '100%',
+              maxHeight: '80vh',
               overflowY: 'auto',
-              boxShadow: '0 10px 40px rgba(0, 0, 0, 0.3)',
+              boxShadow: '0 20px 60px rgba(0, 0, 0, 0.4)',
+              border: '1px solid var(--border-color)',
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 style={{ fontSize: '20px', fontWeight: 'bold', color: '#333', marginBottom: '15px' }}>
-              Report This Post
+            <h3 style={{ fontSize: '1.25rem', fontWeight: '800', marginBottom: '8px' }}>
+              Report Post
             </h3>
 
-            <p style={{ fontSize: '14px', color: '#666', marginBottom: '15px' }}>
-              Help us keep StudySphere safe by reporting inappropriate content. Your report will be reviewed by our team.
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '20px', lineHeight: '1.5' }}>
+              Why are you reporting this post?
             </p>
 
             {reportMessage && (
               <div
                 style={{
                   padding: '10px 12px',
-                  borderRadius: '6px',
+                  borderRadius: '8px',
                   marginBottom: '15px',
-                  fontSize: '14px',
-                  backgroundColor: reportMessage.includes('✅') ? '#d4edda' : reportMessage.includes('⚠️') ? '#fff3cd' : '#f8d7da',
-                  color: reportMessage.includes('✅') ? '#155724' : reportMessage.includes('⚠️') ? '#856404' : '#721c24',
-                  border: `1px solid ${reportMessage.includes('✅') ? '#c3e6cb' : reportMessage.includes('⚠️') ? '#ffeaa7' : '#f5c6cb'}`,
+                  fontSize: '0.9rem',
+                  backgroundColor: reportMessage.includes('✅') ? 'rgba(40, 167, 69, 0.1)' : 'rgba(220, 53, 69, 0.1)',
+                  color: reportMessage.includes('✅') ? '#28a745' : '#dc3545',
+                  border: reportMessage.includes('✅') ? '1px solid rgba(40, 167, 69, 0.2)' : '1px solid rgba(220, 53, 69, 0.2)',
                 }}
               >
                 {reportMessage}
@@ -694,101 +545,91 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
             )}
 
             <div style={{ marginBottom: '15px' }}>
-              <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#333', marginBottom: '8px' }}>
-                Reason for Report *
-              </label>
               <select
                 value={reportReason}
                 onChange={(e) => setReportReason(e.target.value)}
                 disabled={isSubmittingReport}
                 style={{
                   width: '100%',
-                  padding: '10px',
-                  border: '1px solid #ccc',
-                  borderRadius: '6px',
-                  fontSize: '14px',
-                  boxSizing: 'border-box',
+                  padding: '12px',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: '10px',
+                  fontSize: '0.95rem',
+                  backgroundColor: 'var(--bg-secondary)',
+                  color: 'var(--text-primary)',
+                  appearance: 'none',
+                  backgroundImage: `url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23777%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E")`,
+                  backgroundRepeat: 'no-repeat',
+                  backgroundPosition: 'right 12px top 50%',
+                  backgroundSize: '10px auto',
                 }}
               >
-                <option value="">-- Select a reason --</option>
+                <option value="">Select a reason</option>
                 <option value="profanity">Inappropriate Language</option>
                 <option value="harassment">Harassment or Bullying</option>
                 <option value="spam">Spam</option>
                 <option value="misleading">Misleading Information</option>
-                <option value="inappropriate_content">Inappropriate Content</option>
                 <option value="hate_speech">Hate Speech</option>
                 <option value="other">Other</option>
               </select>
             </div>
 
-            <div style={{ marginBottom: '15px' }}>
-              <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', color: '#333', marginBottom: '8px' }}>
-                Additional Details (Optional)
-              </label>
+            <div style={{ marginBottom: '20px' }}>
               <textarea
                 value={reportDescription}
                 onChange={(e) => setReportDescription(e.target.value)}
                 disabled={isSubmittingReport}
-                placeholder="Provide any additional context..."
+                placeholder="Optional details..."
                 style={{
                   width: '100%',
-                  padding: '10px',
-                  border: '1px solid #ccc',
-                  borderRadius: '6px',
-                  fontSize: '14px',
-                  minHeight: '100px',
-                  boxSizing: 'border-box',
-                  fontFamily: 'Arial, sans-serif',
+                  padding: '12px',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: '10px',
+                  fontSize: '0.95rem',
+                  minHeight: '80px',
+                  backgroundColor: 'var(--bg-secondary)',
+                  color: 'var(--text-primary)',
+                  resize: 'vertical',
+                  fontFamily: 'inherit'
                 }}
               />
             </div>
 
             <div style={{ display: 'flex', gap: '10px' }}>
               <button
-                onClick={handleReportPost}
-                disabled={isSubmittingReport || !reportReason}
-                style={{
-                  flex: 1,
-                  padding: '10px',
-                  backgroundColor: isSubmittingReport || !reportReason ? '#ccc' : '#dc3545',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '6px',
-                  cursor: isSubmittingReport || !reportReason ? 'not-allowed' : 'pointer',
-                  fontSize: '14px',
-                  fontWeight: '600',
-                }}
-                onMouseOver={(e) => {
-                  if (!isSubmittingReport && reportReason) {
-                    e.target.style.backgroundColor = '#c82333';
-                  }
-                }}
-                onMouseOut={(e) => {
-                  if (!isSubmittingReport && reportReason) {
-                    e.target.style.backgroundColor = '#dc3545';
-                  }
-                }}
-              >
-                {isSubmittingReport ? 'Submitting...' : 'Submit Report'}
-              </button>
-              <button
                 onClick={() => setShowReportModal(false)}
                 disabled={isSubmittingReport}
                 style={{
                   flex: 1,
-                  padding: '10px',
-                  backgroundColor: '#6c757d',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '6px',
+                  padding: '12px',
+                  backgroundColor: 'transparent',
+                  color: 'var(--text-secondary)',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: '10px',
                   cursor: 'pointer',
-                  fontSize: '14px',
+                  fontSize: '0.95rem',
                   fontWeight: '600',
                 }}
-                onMouseOver={(e) => (e.target.style.backgroundColor = '#5a6268')}
-                onMouseOut={(e) => (e.target.style.backgroundColor = '#6c757d')}
               >
                 Cancel
+              </button>
+              <button
+                onClick={handleReportPost}
+                disabled={isSubmittingReport || !reportReason}
+                style={{
+                  flex: 1,
+                  padding: '12px',
+                  backgroundColor: isSubmittingReport || !reportReason ? 'var(--bg-secondary)' : '#dc3545',
+                  color: isSubmittingReport || !reportReason ? 'var(--text-secondary)' : 'white',
+                  border: 'none',
+                  borderRadius: '10px',
+                  cursor: isSubmittingReport || !reportReason ? 'not-allowed' : 'pointer',
+                  fontSize: '0.95rem',
+                  fontWeight: '600',
+                  boxShadow: (!isSubmittingReport && reportReason) ? '0 4px 12px rgba(220, 53, 69, 0.3)' : 'none'
+                }}
+              >
+                {isSubmittingReport ? 'Sending...' : 'Report Post'}
               </button>
             </div>
           </div>

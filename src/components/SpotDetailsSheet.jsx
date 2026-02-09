@@ -1,0 +1,258 @@
+// src/components/SpotDetailsSheet.jsx
+import { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import AmenityIcon from './AmenityIcon';
+import ReviewForm from './ReviewForm';
+import { getHeroImage } from './SpotHero';
+
+export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, onCheckIn, isCheckedIn, isLoading = false }) {
+    const [showReviewForm, setShowReviewForm] = useState(false);
+    const containerRef = useRef(null);
+
+    // Reset scroll when spot changes
+    useEffect(() => {
+        setShowReviewForm(false);
+        if (containerRef.current) {
+            containerRef.current.scrollTop = 0;
+        }
+    }, [spot?.id]);
+
+    // Safe Date Formatter
+    const formatDate = (dateString) => {
+        try {
+            if (!dateString) return 'Recent';
+            return new Date(dateString).toLocaleDateString();
+        } catch (e) {
+            return 'Recent';
+        }
+    };
+
+    // Skeleton UI Helper
+    if (isLoading || !spot) {
+        return (
+            <div
+                style={{
+                    flex: 1,
+                    backgroundColor: 'var(--bg-primary)',
+                    borderTopLeftRadius: '24px',
+                    borderTopRightRadius: '24px',
+                    padding: '20px',
+                    boxShadow: '0 -4px 20px rgba(0,0,0,0.1)',
+                }}
+            >
+                <div className="skeleton-hero" style={{ height: '180px', backgroundColor: 'var(--bg-secondary)', borderRadius: '16px', marginBottom: '20px', animation: 'pulse 1.5s infinite' }} />
+                <div style={{ height: '24px', width: '60%', backgroundColor: 'var(--bg-secondary)', marginBottom: '10px', borderRadius: '4px' }} />
+                <div style={{ height: '16px', width: '40%', backgroundColor: 'var(--bg-secondary)', marginBottom: '30px', borderRadius: '4px' }} />
+                <div style={{ display: 'flex', gap: '10px' }}>
+                    <div style={{ height: '40px', flex: 1, backgroundColor: 'var(--bg-secondary)', borderRadius: '12px' }} />
+                    <div style={{ height: '40px', flex: 1, backgroundColor: 'var(--bg-secondary)', borderRadius: '12px' }} />
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div
+            ref={containerRef}
+            className="sheet-container"
+            style={{
+                flex: 1,
+                backgroundColor: 'var(--bg-primary)',
+                borderTopLeftRadius: '24px',
+                borderTopRightRadius: '24px',
+                boxShadow: '0 -4px 20px rgba(0,0,0,0.1)',
+                overflowY: 'auto',
+                paddingBottom: '100px',
+                scrollBehavior: 'smooth',
+                position: 'relative',
+                zIndex: 2
+            }}
+        >
+            {/* Compact Animated Hero Section */}
+            <div style={{ position: 'relative', height: '180px', overflow: 'hidden', backgroundColor: '#000' }}>
+                <AnimatePresence mode='popLayout'>
+                    <motion.img
+                        key={spot.id}
+                        src={getHeroImage(spot)}
+                        alt={spot.name || 'Spot Image'}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.4 }}
+                        style={{
+                            position: 'absolute',
+                            top: 0,
+                            left: 0,
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover'
+                        }}
+                        onError={(e) => { e.target.style.display = 'none'; }}
+                    />
+                </AnimatePresence>
+
+                <div style={{
+                    position: 'absolute',
+                    bottom: 0, left: 0, right: 0,
+                    background: 'linear-gradient(to top, rgba(0,0,0,0.9), transparent)',
+                    padding: '20px',
+                    paddingTop: '60px',
+                    color: 'white',
+                    zIndex: 2
+                }}>
+                    <motion.div
+                        key={`text-${spot.id}`}
+                        initial={{ y: 20, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        transition={{ delay: 0.1, duration: 0.3 }}
+                    >
+                        <h2 style={{ margin: 0, fontSize: '1.6rem', fontWeight: '800', lineHeight: 1.2 }}>
+                            {spot.name}
+                        </h2>
+                        <div style={{ display: 'flex', gap: '8px', marginTop: '4px', opacity: 0.9, fontSize: '0.9rem' }}>
+                            <span style={{ color: '#fbbf24', fontWeight: 'bold' }}>★ {spot.avgRating || 'N/A'}</span>
+                            <span>•</span>
+                            <span>{spot.reviewCount || 0} Reviews</span>
+                        </div>
+                    </motion.div>
+                </div>
+            </div>
+
+            {/* Content Section */}
+            <div style={{ padding: '20px' }}>
+
+                {/* Action Bar */}
+                <div style={{ display: 'flex', gap: '12px', marginBottom: '24px' }}>
+                    <button
+                        onClick={onCheckIn}
+                        style={{
+                            flex: 1,
+                            padding: '12px',
+                            borderRadius: '12px',
+                            border: 'none',
+                            backgroundColor: isCheckedIn ? '#ef4444' : '#22c55e',
+                            color: 'white',
+                            fontWeight: '600',
+                            fontSize: '0.95rem',
+                            cursor: 'pointer',
+                            boxShadow: '0 4px 12px rgba(34, 197, 94, 0.3)',
+                            transition: 'transform 0.1s',
+                        }}
+                        onMouseDown={e => e.currentTarget.style.transform = 'scale(0.96)'}
+                        onMouseUp={e => e.currentTarget.style.transform = 'scale(1)'}
+                    >
+                        {isCheckedIn ? 'Check Out' : 'Check In Here'}
+                    </button>
+                    <button
+                        onClick={() => setShowReviewForm(true)}
+                        style={{
+                            flex: 1,
+                            padding: '12px',
+                            borderRadius: '12px',
+                            border: '1px solid var(--border-color)',
+                            backgroundColor: 'var(--bg-secondary)',
+                            color: 'var(--text-primary)',
+                            fontWeight: '600',
+                            fontSize: '0.95rem',
+                            cursor: 'pointer',
+                            transition: 'background 0.2s',
+                        }}
+                    >
+                        Write Review
+                    </button>
+                </div>
+
+                {/* Description & Amenities */}
+                <div style={{ marginBottom: '24px' }}>
+                    {spot.description && (
+                        <p style={{ color: 'var(--text-primary)', lineHeight: '1.5', fontSize: '0.95rem', margin: '0 0 16px 0' }}>
+                            {spot.description}
+                        </p>
+                    )}
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                        {spot.tags && spot.tags.map(tag => (
+                            <span key={tag} style={{
+                                fontSize: '0.8rem',
+                                padding: '4px 10px',
+                                backgroundColor: 'rgba(0,123,255,0.08)',
+                                color: '#007bff',
+                                borderRadius: '20px',
+                                fontWeight: '500'
+                            }}>
+                                #{tag}
+                            </span>
+                        ))}
+                        {spot.amenities && spot.amenities.map(key => (
+                            <span key={key} style={{
+                                display: 'flex', alignItems: 'center', gap: '4px',
+                                fontSize: '0.8rem', padding: '4px 10px',
+                                backgroundColor: 'var(--bg-secondary)',
+                                color: 'var(--text-secondary)',
+                                borderRadius: '20px',
+                                border: '1px solid var(--border-color)'
+                            }}>
+                                <AmenityIcon type={key} size={14} />
+                                {key.replace && key.replace('_', ' ')}
+                            </span>
+                        ))}
+                    </div>
+                </div>
+
+                {/* Divider */}
+                <hr style={{ border: 'none', height: '1px', backgroundColor: 'var(--border-color)', margin: '24px 0' }} />
+
+                {/* Review Form or List */}
+                {showReviewForm ? (
+                    <ReviewForm
+                        floorId={spot.floorId}
+                        buildingId={spot.buildingId || 0}
+                        spotId={spot.id} // Pass spotId
+                        user={user}
+                        onCancel={() => setShowReviewForm(false)}
+                        onReviewSubmitted={(data) => {
+                            if (onPostReview) onPostReview(data);
+                            setShowReviewForm(false);
+                        }}
+                    />
+                ) : (
+                    <div>
+                        <h3 style={{ margin: '0 0 16px 0', fontSize: '1.2rem', color: 'var(--text-primary)' }}>Reviews</h3>
+                        {!reviews || reviews.length === 0 ? (
+                            <div style={{ textAlign: 'center', padding: '30px 0', color: 'var(--text-secondary)' }}>
+                                <div style={{ fontSize: '32px', marginBottom: '8px', opacity: 0.5 }}>💬</div>
+                                <div>No reviews for this spot yet.</div>
+                            </div>
+                        ) : (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                                {reviews.map(review => (
+                                    <div
+                                        key={review.id || Math.random()}
+                                        style={{
+                                            padding: '14px',
+                                            backgroundColor: 'var(--bg-secondary)',
+                                            borderRadius: '12px',
+                                            border: '1px solid var(--border-color)'
+                                        }}
+                                    >
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                                            <span style={{ fontWeight: '600', fontSize: '0.9rem', color: 'var(--text-primary)' }}>
+                                                {review.user_id ? 'Verified Student' : 'Anonymous'}
+                                            </span>
+                                            <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                                                {formatDate(review.created_at)}
+                                            </span>
+                                        </div>
+                                        <p style={{ margin: 0, color: 'var(--text-primary)', lineHeight: '1.4', fontSize: '0.95rem' }}>
+                                            "{review.text.replace(/\[SpotID:.*?\]\s*/, '')}" {/* Clean tag from valid display */}
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}

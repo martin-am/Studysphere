@@ -5,6 +5,9 @@ import { supabase } from "./supabaseClient";
 import { checkProfanity } from "./utils/profanityFilter";
 import { compressImage, generateUniqueFilename, revokePreviewUrl } from "./utils/imageUtils";
 import ImageUpload from "./components/ImageUpload";
+import SignInModal from "./components/SignInModal";
+import './CreatePost.css'; // Import the new CSS
+import AmenityIcon from './components/AmenityIcon';
 
 export default function CreatePostPage() {
   const navigate = useNavigate();
@@ -31,6 +34,7 @@ export default function CreatePostPage() {
   // NEW: Auth state
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [showSignInModal, setShowSignInModal] = useState(false);
 
   // Check auth on mount
   useEffect(() => {
@@ -55,144 +59,6 @@ export default function CreatePostPage() {
       images.forEach(img => revokePreviewUrl(img.preview));
     };
   }, []);
-
-  const styles = {
-    container: {
-      maxWidth: "600px",
-      margin: "0 auto",
-      padding: "20px",
-      fontFamily: "Arial, sans-serif",
-      marginBottom: "100px",
-    },
-    title: {
-      fontSize: "28px",
-      fontWeight: "bold",
-      color: "var(--text-primary)",
-      marginBottom: "20px",
-    },
-    postTypeSelector: {
-      display: "flex",
-      gap: "10px",
-      marginBottom: "20px",
-      flexWrap: "wrap",
-    },
-    postTypeButton: {
-      padding: "10px 16px",
-      border: "2px solid var(--border-color)",
-      borderRadius: "8px",
-      backgroundColor: "var(--bg-secondary)",
-      color: "var(--text-primary)",
-      cursor: "pointer",
-      fontSize: "14px",
-      fontWeight: "600",
-      transition: "all 0.2s ease",
-    },
-    postTypeButtonActive: {
-      backgroundColor: "#007bff",
-      color: "white",
-      borderColor: "#007bff",
-    },
-    chatBox: {
-      backgroundColor: "var(--bg-secondary)",
-      border: "1px solid var(--border-color)",
-      borderRadius: "12px",
-      padding: "16px",
-      marginBottom: "20px",
-    },
-    formGroup: {
-      marginBottom: "16px",
-    },
-    label: {
-      display: "block",
-      fontSize: "14px",
-      fontWeight: "600",
-      color: "var(--text-primary)",
-      marginBottom: "8px",
-    },
-    input: {
-      width: "100%",
-      padding: "10px 12px",
-      border: "1px solid var(--border-color)",
-      borderRadius: "6px",
-      fontSize: "14px",
-      boxSizing: "border-box",
-      backgroundColor: "var(--bg-primary)",
-      color: "var(--text-primary)",
-    },
-    textarea: {
-      width: "100%",
-      padding: "12px",
-      border: "1px solid var(--border-color)",
-      borderRadius: "6px",
-      fontSize: "14px",
-      fontFamily: "Arial, sans-serif",
-      minHeight: "150px",
-      resize: "vertical",
-      boxSizing: "border-box",
-      backgroundColor: "var(--bg-primary)",
-      color: "var(--text-primary)",
-    },
-    buttonGroup: {
-      display: "flex",
-      gap: "10px",
-      marginTop: "20px",
-    },
-    submitButton: {
-      flex: 1,
-      padding: "12px",
-      backgroundColor: "#007bff",
-      color: "white",
-      border: "none",
-      borderRadius: "6px",
-      cursor: "pointer",
-      fontSize: "16px",
-      fontWeight: "600",
-      disabled: true,
-      opacity: 0.6,
-    },
-    submitButtonEnabled: {
-      opacity: 1,
-      cursor: "pointer",
-    },
-    cancelButton: {
-      flex: 1,
-      padding: "12px",
-      backgroundColor: "#6c757d",
-      color: "white",
-      border: "none",
-      borderRadius: "6px",
-      cursor: "pointer",
-      fontSize: "16px",
-      fontWeight: "600",
-    },
-    errorMessage: {
-      color: "#dc3545",
-      backgroundColor: "#f8d7da",
-      border: "1px solid #f5c6cb",
-      padding: "12px",
-      borderRadius: "6px",
-      marginBottom: "16px",
-    },
-    twoColumnLayout: {
-      display: "grid",
-      gridTemplateColumns: "1fr 1fr",
-      gap: "12px",
-    },
-    progressBar: {
-      width: "100%",
-      height: "4px",
-      backgroundColor: "var(--border-color)",
-      borderRadius: "2px",
-      marginTop: "8px",
-      overflow: "hidden",
-    },
-    progressFill: {
-      height: "100%",
-      backgroundColor: "#007bff",
-      borderRadius: "2px",
-      transition: "width 0.3s ease",
-    },
-  };
 
   /**
    * Upload images to Supabase Storage
@@ -296,6 +162,9 @@ export default function CreatePostPage() {
         postContent = `📅 EVENT: ${title}\n\nStart: ${eventDetails.date} at ${eventDetails.startTime}\nEnd: ${eventDetails.endTime || "TBD"}\nLocation: ${eventDetails.location || "TBD"}\n\n${content}`;
       } else if (postType === "study_group") {
         postContent = `👥 STUDY GROUP: ${title}\n\nSubject: ${studyGroupDetails.subject}\nMax Members: ${studyGroupDetails.maxMembers}\n\n${content}`;
+      } else if (postType === "generic" && title.trim()) {
+        // Prepend title for generic posts if it exists
+        postContent = `**${title.trim()}**\n\n${content}`;
       }
 
       // Upload images if any
@@ -335,6 +204,7 @@ export default function CreatePostPage() {
         .select();
 
       if (insertError) {
+        // [Existing fallback logic for data structure errors]
         // If we get a column error, try without the problematic column
         if (insertError.message && insertError.message.includes("images")) {
           // images column might not exist, try without it
@@ -402,77 +272,70 @@ export default function CreatePostPage() {
   };
 
   return (
-    <div style={styles.container}>
-      <h1 style={styles.title}>Create a Post</h1>
+    <div className="create-post-container">
+      <h1 className="create-post-title">Create a Post</h1>
 
       {/* Auth Check UI */}
       {authLoading ? (
         <div style={{ textAlign: "center", padding: "40px 0", color: "var(--text-secondary)" }}>
-          Loading authentication status...
+          Loading status...
         </div>
       ) : !session ? (
-        <div style={{
-          textAlign: "center",
-          padding: "40px 20px",
-          backgroundColor: "var(--bg-secondary)",
-          borderRadius: "12px",
-          border: "1px solid var(--border-color)"
-        }}>
+        <div className="auth-card">
+          <div style={{ marginBottom: "16px", display: 'flex', justifyContent: 'center', color: 'var(--text-primary)' }}>
+            <AmenityIcon type="lock" size={64} />
+          </div>
           <h3>Authentication Required</h3>
-          <p style={{ marginBottom: "20px", color: "var(--text-secondary)" }}>
-            You must be signed in to create a post.
+          <p>
+            You must be signed in to contribute to StudySphere. <br />
+            Join the community to share updates, events, and find study buddies!
           </p>
-          <div style={{ display: "flex", gap: "10px", justifyContent: "center" }}>
+          <div className="auth-actions">
             <button
-              onClick={() => navigate("/profile")} // Assuming profile page has login
-              style={styles.submitButton}
+              onClick={() => setShowSignInModal(true)}
+              className="btn-primary"
             >
-              Go to Sign In
+              Sign In
             </button>
             <button
               onClick={() => navigate("/feed")}
-              style={{ ...styles.cancelButton, flex: "0 0 auto", width: "auto" }}
+              className="btn-secondary"
             >
               Back to Feed
             </button>
           </div>
+
+          <SignInModal
+            isOpen={showSignInModal}
+            onClose={() => setShowSignInModal(false)}
+            onSuccess={() => setShowSignInModal(false)}
+          />
         </div>
       ) : (
         <>
-          {error && <div style={styles.errorMessage}>{error}</div>}
+          {error && <div className="cp-error">{error}</div>}
 
           {/* Post Type Selector */}
-          <div style={styles.postTypeSelector}>
+          <div className="cp-type-selector">
             {[
-              { id: "generic", label: "Post", emoji: "💬" },
-              { id: "event", label: "Event", emoji: "📅" },
-              { id: "study_group", label: "Study Group", emoji: "👥" },
+              { id: "generic", label: "Post", iconType: "chat" },
+              { id: "event", label: "Event", iconType: "event" },
+              { id: "study_group", label: "Study Group", iconType: "study_group" },
             ].map((type) => (
               <button
                 key={type.id}
-                style={{
-                  ...styles.postTypeButton,
-                  ...(postType === type.id ? styles.postTypeButtonActive : {}),
-                }}
+                className={`cp-type-btn ${postType === type.id ? 'active' : ''}`}
                 onClick={() => setPostType(type.id)}
-                onMouseOver={(e) => {
-                  if (postType !== type.id) {
-                    e.target.style.borderColor = "#007bff";
-                  }
-                }}
-                onMouseOut={(e) => {
-                  if (postType !== type.id) {
-                    e.target.style.borderColor = "#ccc";
-                  }
-                }}
               >
-                {type.emoji} {type.label}
+                <span><AmenityIcon type={type.iconType} size={20} /></span>
+                {type.label}
               </button>
             ))}
           </div>
 
-          {/* Chat Box */}
-          <form onSubmit={handleSubmit} style={styles.chatBox}>
+          {/* Chat Box / Form */}
+          <form onSubmit={handleSubmit} className="cp-form">
+
             {/* Image Upload Component */}
             <ImageUpload
               images={images}
@@ -482,16 +345,14 @@ export default function CreatePostPage() {
 
             {/* Upload Progress */}
             {isLoading && uploadProgress > 0 && (
-              <div style={styles.formGroup}>
-                <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '4px' }}>
+              <div className="upload-progress-container">
+                <div className="progress-label">
                   Uploading images... {uploadProgress}%
                 </div>
-                <div style={styles.progressBar}>
+                <div className="progress-track">
                   <div
-                    style={{
-                      ...styles.progressFill,
-                      width: `${uploadProgress}%`
-                    }}
+                    className="progress-fill"
+                    style={{ width: `${uploadProgress}%` }}
                   />
                 </div>
               </div>
@@ -500,64 +361,64 @@ export default function CreatePostPage() {
             {/* Event Fields */}
             {postType === "event" && (
               <>
-                <div style={styles.formGroup}>
-                  <label style={styles.label}>Event Title *</label>
+                <div className="cp-form-group">
+                  <label className="cp-label">Event Title *</label>
                   <input
                     type="text"
+                    className="cp-input"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g., Study Session at Library"
-                    style={styles.input}
                   />
                 </div>
 
-                <div style={styles.twoColumnLayout}>
-                  <div style={styles.formGroup}>
-                    <label style={styles.label}>Date *</label>
+                <div className="cp-grid-2">
+                  <div className="cp-form-group">
+                    <label className="cp-label">Date *</label>
                     <input
                       type="date"
+                      className="cp-input"
                       value={eventDetails.date}
                       onChange={(e) =>
                         setEventDetails({ ...eventDetails, date: e.target.value })
                       }
-                      style={styles.input}
                     />
                   </div>
-                  <div style={styles.formGroup}>
-                    <label style={styles.label}>Start Time *</label>
+                  <div className="cp-form-group">
+                    <label className="cp-label">Start Time *</label>
                     <input
                       type="time"
+                      className="cp-input"
                       value={eventDetails.startTime}
                       onChange={(e) =>
                         setEventDetails({ ...eventDetails, startTime: e.target.value })
                       }
-                      style={styles.input}
                     />
                   </div>
                 </div>
 
-                <div style={styles.twoColumnLayout}>
-                  <div style={styles.formGroup}>
-                    <label style={styles.label}>End Time</label>
+                <div className="cp-grid-2">
+                  <div className="cp-form-group">
+                    <label className="cp-label">End Time</label>
                     <input
                       type="time"
+                      className="cp-input"
                       value={eventDetails.endTime}
                       onChange={(e) =>
                         setEventDetails({ ...eventDetails, endTime: e.target.value })
                       }
-                      style={styles.input}
                     />
                   </div>
-                  <div style={styles.formGroup}>
-                    <label style={styles.label}>Location</label>
+                  <div className="cp-form-group">
+                    <label className="cp-label">Location</label>
                     <input
                       type="text"
+                      className="cp-input"
                       value={eventDetails.location}
                       onChange={(e) =>
                         setEventDetails({ ...eventDetails, location: e.target.value })
                       }
-                      placeholder="e.g., Homer Babbidge Library Room 205"
-                      style={styles.input}
+                      placeholder="e.g., HBL Room 205"
                     />
                   </div>
                 </div>
@@ -567,22 +428,23 @@ export default function CreatePostPage() {
             {/* Study Group Fields */}
             {postType === "study_group" && (
               <>
-                <div style={styles.formGroup}>
-                  <label style={styles.label}>Group Name *</label>
+                <div className="cp-form-group">
+                  <label className="cp-label">Group Name *</label>
                   <input
                     type="text"
+                    className="cp-input"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g., Calculus II Study Group"
-                    style={styles.input}
                   />
                 </div>
 
-                <div style={styles.twoColumnLayout}>
-                  <div style={styles.formGroup}>
-                    <label style={styles.label}>Subject/Topic *</label>
+                <div className="cp-grid-2">
+                  <div className="cp-form-group">
+                    <label className="cp-label">Subject/Topic *</label>
                     <input
                       type="text"
+                      className="cp-input"
                       value={studyGroupDetails.subject}
                       onChange={(e) =>
                         setStudyGroupDetails({
@@ -591,13 +453,13 @@ export default function CreatePostPage() {
                         })
                       }
                       placeholder="e.g., Calculus II"
-                      style={styles.input}
                     />
                   </div>
-                  <div style={styles.formGroup}>
-                    <label style={styles.label}>Max Members</label>
+                  <div className="cp-form-group">
+                    <label className="cp-label">Max Members</label>
                     <input
                       type="number"
+                      className="cp-input"
                       min="2"
                       max="20"
                       value={studyGroupDetails.maxMembers}
@@ -607,60 +469,56 @@ export default function CreatePostPage() {
                           maxMembers: parseInt(e.target.value),
                         })
                       }
-                      style={styles.input}
                     />
                   </div>
                 </div>
               </>
             )}
 
+            {/* Generic Post Title (New) */}
+            {postType === "generic" && (
+              <div className="cp-form-group">
+                <label className="cp-label">Post Title (Optional)</label>
+                <input
+                  type="text"
+                  className="cp-input"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Give your post a title..."
+                />
+              </div>
+            )}
+
             {/* Content Textarea */}
-            <div style={styles.formGroup}>
-              <label style={styles.label}>
+            <div className="cp-form-group">
+              <label className="cp-label">
                 {postType === "event"
                   ? "Event Details & Description *"
                   : postType === "study_group"
                     ? "About Your Study Group *"
-                    : "What's on your mind? *"}
+                    : "Body Text *"}
               </label>
               <textarea
+                className="cp-textarea"
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder="Share your thoughts, details, or ask a question..."
-                style={styles.textarea}
               />
             </div>
 
             {/* Buttons */}
-            <div style={styles.buttonGroup}>
+            <div className="cp-actions">
               <button
                 type="submit"
-                style={{
-                  ...styles.submitButton,
-                  ...(content.trim() ? styles.submitButtonEnabled : {}),
-                }}
+                className="btn-submit"
                 disabled={!content.trim() || isLoading}
-                onMouseOver={(e) => {
-                  if (content.trim() && !isLoading) {
-                    e.target.style.backgroundColor = "#0056b3";
-                  }
-                }}
-                onMouseOut={(e) => {
-                  e.target.style.backgroundColor = "#007bff";
-                }}
               >
                 {isLoading ? (uploadProgress > 0 ? "Uploading..." : "Posting...") : "Post"}
               </button>
               <button
                 type="button"
-                style={styles.cancelButton}
+                className="btn-cancel"
                 onClick={() => navigate("/feed")}
-                onMouseOver={(e) => {
-                  e.target.style.backgroundColor = "#5a6268";
-                }}
-                onMouseOut={(e) => {
-                  e.target.style.backgroundColor = "#6c757d";
-                }}
               >
                 Cancel
               </button>

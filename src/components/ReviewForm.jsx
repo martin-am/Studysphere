@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { supabase } from '../supabaseClient';
 
-export default function ReviewForm({ floorId, buildingId, user, onReviewSubmitted, onCancel }) {
+export default function ReviewForm({ floorId, buildingId, spotId, user, onReviewSubmitted, onCancel }) {
     const [ratings, setRatings] = useState({
         outlets: 0,
         temperature: 0,
@@ -28,7 +28,6 @@ export default function ReviewForm({ floorId, buildingId, user, onReviewSubmitte
         e.preventDefault();
         setError("");
 
-        // Validation checks
         if (Object.values(ratings).some(r => r === 0)) {
             setError("Please rate all categories.");
             return;
@@ -37,6 +36,10 @@ export default function ReviewForm({ floorId, buildingId, user, onReviewSubmitte
         setSubmitting(true);
 
         try {
+            // Embed spotId in text for filtering since we lack a schema column
+            // In a real app, we'd add a 'spot_id' column
+            const finalText = `[SpotID: ${spotId}]\n\n${text.trim()}`;
+
             const { data, error: submitError } = await supabase
                 .from('reviews')
                 .insert({
@@ -47,14 +50,15 @@ export default function ReviewForm({ floorId, buildingId, user, onReviewSubmitte
                     rating_temperature: ratings.temperature,
                     rating_bathroom: ratings.bathroom,
                     rating_food: ratings.food,
-                    text: text.trim()
+                    text: finalText
                 })
                 .select()
                 .single();
 
             if (submitError) throw submitError;
 
-            onReviewSubmitted(data);
+            // Return the raw data plus semantic spotId for the UI to use
+            onReviewSubmitted({ ...data, spotId });
         } catch (err) {
             console.error("Review submission error:", err);
             setError(err.message || "Failed to submit review.");
@@ -64,8 +68,8 @@ export default function ReviewForm({ floorId, buildingId, user, onReviewSubmitte
     };
 
     return (
-        <div className="review-form-container" style={{ padding: '20px', backgroundColor: 'var(--bg-secondary)', borderRadius: '12px' }}>
-            <h3 style={{ marginTop: 0, color: 'var(--text-primary)' }}>Write a Review</h3>
+        <div style={{ padding: '20px', backgroundColor: 'var(--bg-secondary)', borderRadius: '12px' }}>
+            <h3 style={{ marginTop: 0, color: 'var(--text-primary)' }}>Rate this Spot</h3>
 
             {error && (
                 <div style={{ color: '#dc3545', backgroundColor: '#f8d7da', padding: '10px', borderRadius: '6px', marginBottom: '15px' }}>
@@ -108,7 +112,7 @@ export default function ReviewForm({ floorId, buildingId, user, onReviewSubmitte
                 <textarea
                     value={text}
                     onChange={(e) => setText(e.target.value)}
-                    placeholder="Share more details about your experience (optional)..."
+                    placeholder="How is the vibe? Quiet? Crowded?"
                     style={{
                         width: '100%',
                         padding: '12px',
@@ -119,7 +123,8 @@ export default function ReviewForm({ floorId, buildingId, user, onReviewSubmitte
                         minHeight: '80px',
                         marginBottom: '20px',
                         fontSize: '14px',
-                        resize: 'vertical'
+                        resize: 'vertical',
+                        boxSizing: 'border-box'
                     }}
                 />
 
@@ -163,3 +168,4 @@ export default function ReviewForm({ floorId, buildingId, user, onReviewSubmitte
         </div>
     );
 }
+
