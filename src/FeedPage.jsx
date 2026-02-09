@@ -2,44 +2,9 @@
 import { useEffect, useState } from 'react';
 import { supabase } from './supabaseClient';
 import FeedCard from './components/FeedCard';
+import './Feed.css'; // Enable premium styles
 
-const styles = {
-  container: {
-    padding: '16px',
-    marginBottom: '80px',
-    fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-    color: 'var(--text-primary)',
-    maxWidth: '600px',
-    margin: '0 auto',
-  },
-  title: {
-    fontSize: '2rem',
-    fontWeight: '700',
-    marginBottom: '16px',
-    textAlign: 'left',
-    color: 'var(--text-primary)',
-  },
-  filterContainer: {
-    display: 'flex',
-    gap: '8px',
-    marginBottom: '20px',
-    overflowX: 'auto',
-    paddingBottom: '8px',
-  },
-  noPosts: {
-    color: 'var(--text-secondary)',
-    textAlign: 'center',
-    padding: '20px 0',
-  },
-  feedContainer: {
-    marginTop: '16px',
-  },
-  loadingText: {
-    textAlign: 'center',
-    color: 'var(--text-secondary)',
-    padding: '20px 0',
-  },
-};
+
 
 export default function FeedPage({ refreshTrigger = 0 }) {
   const [posts, setPosts] = useState([]);
@@ -95,19 +60,19 @@ export default function FeedPage({ refreshTrigger = 0 }) {
           if (!votesError && votes) {
             const upvotes = votes.filter((v) => v.vote_type === 'up').length;
             const downvotes = votes.filter((v) => v.vote_type === 'down').length;
-            return { 
-              ...post, 
-              upvotes, 
+            return {
+              ...post,
+              upvotes,
               downvotes,
               myVote: myVoteData ? myVoteData.vote_type : null,
               comment_count: commentCount || 0 // Add this property
             };
           }
 
-          return { 
-            ...post, 
-            upvotes: 0, 
-            downvotes: 0, 
+          return {
+            ...post,
+            upvotes: 0,
+            downvotes: 0,
             myVote: null,
             comment_count: commentCount || 0 // Add this property
           };
@@ -126,8 +91,8 @@ export default function FeedPage({ refreshTrigger = 0 }) {
   // NEW: useEffect to run fetchPosts when the component mounts or dependencies change
   useEffect(() => {
     // Only fetch posts if we have the client UUID, or if it's not needed (for initial load)
-    if (anonClientUUID) { 
-        fetchPosts(); 
+    if (anonClientUUID) {
+      fetchPosts();
     }
   }, [refreshTrigger, anonClientUUID]); // Rerun fetch when UUID is available or refresh is triggered
 
@@ -193,7 +158,7 @@ export default function FeedPage({ refreshTrigger = 0 }) {
             .delete()
             .eq('post_id', postId)
             .eq('anon_client_uuid', anonClientUUID);
-          
+
           if (deleteError) throw deleteError;
           newVoteType = null; // Mark as vote removed
         } else {
@@ -213,10 +178,10 @@ export default function FeedPage({ refreshTrigger = 0 }) {
           .insert([
             { post_id: postId, anon_client_uuid: anonClientUUID, vote_type: voteType }
           ]);
-          
+
         if (insertError) throw insertError;
       }
-      
+
       // 2. Refetch the updated vote counts for *all* posts (or just the changed one)
       // For simplicity and immediate visual update, we refetch everything.
       // In a real app, you would optimize this.
@@ -234,20 +199,20 @@ export default function FeedPage({ refreshTrigger = 0 }) {
 
   const renderContent = () => {
     if (isLoading) {
-      return <p style={styles.loadingText}>Loading posts...</p>;
+      return <p className="feed-loading">Loading posts...</p>;
     }
 
     if (error) {
-      return <p style={styles.loadingText}>Error: {error}</p>;
+      return <p className="feed-error">Error: {error}</p>;
     }
 
     if (filteredPosts.length === 0) {
       if (activeFilter === 'events') {
-        return <p style={styles.noPosts}>No events posted yet.</p>;
+        return <p className="feed-empty">No events posted yet.</p>;
       } else if (activeFilter === 'study_groups') {
-        return <p style={styles.noPosts}>No study groups posted yet.</p>;
+        return <p className="feed-empty">No study groups posted yet.</p>;
       }
-      return <p style={styles.noPosts}>No posts yet. Be the first!</p>;
+      return <p className="feed-empty">No posts yet. Be the first!</p>;
     }
 
     return filteredPosts.map((post) => (
@@ -261,11 +226,11 @@ export default function FeedPage({ refreshTrigger = 0 }) {
   };
 
   return (
-    <div style={styles.container}>
-      <h2 style={styles.title}>Feed</h2>
+    <div className="feed-page-container">
+      <h2 className="feed-title">Feed</h2>
 
       {/* Filter Tabs */}
-      <div style={styles.filterContainer}>
+      <div className="feed-filter-bar">
         {[
           { id: 'latest', label: 'Latest' },
           { id: 'hot', label: 'Hot' },
@@ -283,7 +248,7 @@ export default function FeedPage({ refreshTrigger = 0 }) {
       </div>
 
       {/* Posts */}
-      <div style={styles.feedContainer}>{renderContent()}</div>
+      <div className="feed-list-container">{renderContent()}</div>
     </div>
   );
 }

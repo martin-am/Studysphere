@@ -260,8 +260,6 @@ export default function BuildingExplorerPage() {
                                 position: 'relative'
                             } : {
                                 position: 'absolute',
-                                top: '60px', // Leave space for header? Or full cover? 
-                                // Apple Maps sheet covers most but leaves top context often.
                                 // Let's simplify: Full screen cover for mobile detail for now, or nice card stack
                                 top: 0, left: 0, right: 0, bottom: 0,
                                 zIndex: 50,
