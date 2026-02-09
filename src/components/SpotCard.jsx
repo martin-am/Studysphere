@@ -29,6 +29,26 @@ export default function SpotCard({ spot, isSelected, onClick, style = {} }) {
                 ...style
             }}
         >
+            {/* Status Badge */}
+            {spot.currentStatus && spot.currentStatus !== 'Unknown' && (
+                <div style={{
+                    position: 'absolute',
+                    top: '8px',
+                    left: '8px',
+                    backgroundColor: spot.currentStatus === 'Free' ? '#4caf50' : spot.currentStatus === 'Busy' ? '#f44336' : '#ff9800',
+                    color: 'white',
+                    fontSize: '0.7rem',
+                    padding: '2px 8px',
+                    borderRadius: '10px',
+                    fontWeight: '700',
+                    zIndex: 10,
+                    boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
+                    textTransform: 'uppercase'
+                }}>
+                    {spot.currentStatus}
+                </div>
+            )}
+
             {/* Thumbnail Image */}
             <div style={{ height: '120px', overflow: 'hidden', position: 'relative' }}>
                 <motion.img

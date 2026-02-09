@@ -276,9 +276,26 @@ html.dark-mode .cp-textarea:focus {
     gap: 20px;
 }
 
+.cp-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+}
+
+.cp-grid-4 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 12px;
+}
+
 @media (max-width: 600px) {
     .cp-grid-2 {
         grid-template-columns: 1fr;
+    }
+
+    .cp-grid-3,
+    .cp-grid-4 {
+        grid-template-columns: 1fr 1fr;
     }
 
     .create-post-container {

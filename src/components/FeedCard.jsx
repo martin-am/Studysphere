@@ -332,6 +332,18 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
 
   const avatarBackground = getAvatarColor(post.author_id || post.id);
 
+  // Helper to render bold text
+  const renderTextWithBold = (text) => {
+    if (!text) return null;
+    const parts = text.split(/(\*\*.*?\*\*)/g);
+    return parts.map((part, index) => {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        return <strong key={index}>{part.slice(2, -2)}</strong>;
+      }
+      return part;
+    });
+  };
+
   return (
     <div className="feed-card premium-card">
       {/* Header */}
@@ -374,7 +386,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
       </div>
 
       {/* Body */}
-      <div className="fc-content">{cleanText}</div>
+      <div className="fc-content" style={{ whiteSpace: 'pre-wrap' }}>{renderTextWithBold(cleanText)}</div>
 
       {/* Images */}
       {displayImages.length > 0 && (
@@ -395,7 +407,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
           </button>
 
           <span className={`fc-vote-count ${(voteCount.up - voteCount.down) > 0 ? 'positive' :
-              (voteCount.up - voteCount.down) < 0 ? 'negative' : ''
+            (voteCount.up - voteCount.down) < 0 ? 'negative' : ''
             }`}>
             {(voteCount.up - voteCount.down)}
           </span>

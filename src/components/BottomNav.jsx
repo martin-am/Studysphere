@@ -1,12 +1,16 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { useState } from "react";
 import { useTheme } from "../ThemeContext";
+import { useNotifications } from "../hooks/useNotifications.jsx";
+
 
 export default function BottomNav({ isVisible = true }) {
     const navigate = useNavigate();
     const location = useLocation();
     const [hoveredTab, setHoveredTab] = useState(null);
     const { theme } = useTheme();
+    const { unreadCount } = useNotifications();
+
     // Derive isDarkMode from the theme string provided by useTheme
     const isDarkMode = theme === 'dark';
 
@@ -115,6 +119,29 @@ export default function BottomNav({ isVisible = true }) {
                                     zIndex: -1,
                                 }}
                             />
+                        )}
+
+                        {/* Notification Badge on Profile */}
+                        {tab.label === "Profile" && unreadCount > 0 && (
+                            <div style={{
+                                position: "absolute",
+                                top: "8px",
+                                right: "20%",
+                                width: "16px",
+                                height: "16px",
+                                backgroundColor: "#ef4444",
+                                color: "white",
+                                borderRadius: "50%",
+                                fontSize: "10px",
+                                fontWeight: "700",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                border: isDarkMode ? "2px solid #141414" : "2px solid white",
+                                zIndex: 10
+                            }}>
+                                {unreadCount > 9 ? "9+" : unreadCount}
+                            </div>
                         )}
 
                         <img

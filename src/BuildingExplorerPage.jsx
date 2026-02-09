@@ -5,14 +5,16 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { supabase } from './supabaseClient';
 import { getCurrentUser } from './services/authService';
 import { useUserCheckIn } from './hooks/useUserCheckIn';
-import { floorSpots as allSpotsData } from './floorSpotsData';
+// import { floorSpots as allSpotsData } from './floorSpotsData'; // Deprecated
 import { studySpots } from './studySpotsData'; // Import building data
 
 import FloorSelector from './components/FloorSelector';
 import SpotBrowser from './components/SpotBrowser';
 import SpotDetailsSheet from './components/SpotDetailsSheet';
-import CheckInModal from './CheckInModal';
+import SpotActionModal from './SpotActionModal';
 import SpotCarousel from './components/SpotCarousel'; // Fallback / Mobile specific
+import { useFavorites } from './hooks/useFavorites';
+import AmenityIcon from './components/AmenityIcon';
 
 export default function BuildingExplorerPage() {
     const { buildingId } = useParams();
@@ -21,6 +23,8 @@ export default function BuildingExplorerPage() {
     const [selectedFloorId, setSelectedFloorId] = useState(null);
     const [selectedSpot, setSelectedSpot] = useState(null);
     const [reviews, setReviews] = useState([]);
+    const [rooms, setRooms] = useState([]); // Replaces roomStatuses and allSpotsData
+
 
     // Animation Physics
     const shouldReduceMotion = useReducedMotion();
@@ -31,7 +35,12 @@ export default function BuildingExplorerPage() {
     const [isCheckInModalOpen, setIsCheckInModalOpen] = useState(false);
 
     // Check-in Hook
+    // Check-in Hook
     const { activeCheckIn, handleCheckIn, handleCheckOut } = useUserCheckIn();
+
+    // Favorites Hook
+    const { favorites, toggleFavorite, isAuthed } = useFavorites();
+
 
     // Data Parsing
     const buildingIdInt = parseInt(buildingId) || 1; // Default to 1 (Homer Babbidge)
@@ -60,17 +69,64 @@ export default function BuildingExplorerPage() {
         return () => window.removeEventListener('resize', handleResize);
     }, []);
 
-    // Authentication
     useEffect(() => {
         getCurrentUser().then(setUser);
     }, []);
 
-    // Filter Spots for Selected Floor
-    const currentFloorSpots = useMemo(() => {
+    // NEW: Fetch all rooms from DB
+    useEffect(() => {
+        const fetchRooms = async () => {
+            const { data, error } = await supabase
+                .from('rooms')
+                .select('*')
+                .eq('spot_id', buildingIdInt);
+
+            if (data) {
+                // Transform to UI format
+                const formattedRooms = data.map(r => ({
+                    id: r.room_id,
+                    buildingId: r.spot_id,
+                    floorCode: r.floor_code,
+                    name: r.name,
+                    description: r.description || "Community reported spot",
+                    imageUrl: r.image_url || "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=800",
+                    tags: r.tags || [],
+                    amenities: r.amenities || [],
+                    avgRating: r.avg_rating || 0,
+                    reviewCount: r.review_count || 0,
+                    currentStatus: r.current_status,
+                    roomId: r.room_id,
+                    isDynamic: !r.description // assumption: if no desc, it's a dynamic room (or just check migration)
+                }));
+                setRooms(formattedRooms);
+            }
+        };
+        fetchRooms();
+
+        // Real-time subscription for room updates
+        const channel = supabase
+            .channel(`rooms-status-${buildingIdInt}`)
+            .on('postgres_changes', {
+                event: '*', // Listen for INSERT and UPDATE
+                schema: 'public',
+                table: 'rooms',
+                filter: `spot_id=eq.${buildingIdInt}`
+            }, (payload) => {
+                // Refresh all rooms on any change (could optimize to just update state)
+                fetchRooms();
+            })
+            .subscribe();
+
+        return () => {
+            supabase.removeChannel(channel);
+        };
+    }, [buildingIdInt]);
+
+    const currentFloorSpotsWithStatus = useMemo(() => {
         if (!selectedFloorId) return [];
-        // Match floorCode "1" to id "1"
-        return allSpotsData.filter(s => s.buildingId === buildingIdInt && s.floorCode === selectedFloorId);
-    }, [buildingIdInt, selectedFloorId]);
+        return rooms.filter(s => s.floorCode === selectedFloorId);
+    }, [rooms, selectedFloorId]);
+
 
     // Handle Floor Switch
     const handleSwitchFloor = (newId) => {
@@ -83,10 +139,10 @@ export default function BuildingExplorerPage() {
     // Auto-select first spot on Desktop when floor changes (optional, mimics some desktop maps)
     // But user request said: "selected spot resets (top rated / first item)"
     useEffect(() => {
-        if (isDesktop && currentFloorSpots.length > 0 && !selectedSpot) {
-            // setSelectedSpot(currentFloorSpots[0]); // Optional: auto-select
+        if (isDesktop && currentFloorSpotsWithStatus.length > 0 && !selectedSpot) {
+            // setSelectedSpot(currentFloorSpotsWithStatus[0]); // Optional: auto-select
         }
-    }, [selectedFloorId, isDesktop, currentFloorSpots]);
+    }, [selectedFloorId, isDesktop, currentFloorSpotsWithStatus]);
 
 
     // Fetch reviews when spot selected
@@ -139,8 +195,7 @@ export default function BuildingExplorerPage() {
                 We use layoutId matching the SpotCard in SpotsPage.
             */}
             <motion.div
-                layoutId={shouldReduceMotion ? undefined : `card-container-${buildingIdInt}`}
-                transition={springTransition}
+                transition={shouldReduceMotion ? {} : springTransition}
                 style={{
                     flexShrink: 0,
                     backgroundColor: 'var(--bg-secondary)',
@@ -181,13 +236,42 @@ export default function BuildingExplorerPage() {
 
                     {/* Title (Morphing) */}
                     <div style={{ position: 'absolute', bottom: '16px', left: '20px', right: '20px' }}>
-                        <motion.h1
-                            layoutId={shouldReduceMotion ? undefined : `title-${buildingIdInt}`}
-                            transition={springTransition}
-                            style={{ margin: 0, fontSize: '1.6rem', color: 'white', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}
-                        >
-                            {buildingData.name}
-                        </motion.h1>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <motion.h1
+                                layoutId={shouldReduceMotion ? undefined : `title-${buildingIdInt}`}
+                                transition={springTransition}
+                                style={{ margin: 0, fontSize: '1.6rem', color: 'white', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}
+                            >
+                                {buildingData.name}
+                            </motion.h1>
+                            {isAuthed && (
+                                <motion.button
+                                    whileTap={{ scale: 0.9 }}
+                                    onClick={() => toggleFavorite(buildingIdInt)}
+                                    style={{
+                                        background: 'none',
+                                        border: 'none',
+                                        padding: 0,
+                                        cursor: 'pointer',
+                                        color: favorites.includes(buildingIdInt) ? '#ff4081' : 'rgba(255,255,255,0.7)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))'
+                                    }}
+                                >
+                                    <AmenityIcon
+                                        type="heart"
+                                        size={28}
+                                        style={{
+                                            fill: favorites.includes(buildingIdInt) ? '#ff4081' : 'none',
+                                            stroke: favorites.includes(buildingIdInt) ? '#ff4081' : 'white',
+                                            strokeWidth: 2.5
+                                        }}
+                                    />
+                                </motion.button>
+                            )}
+                        </div>
                         <motion.span
                             initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
                             style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.9)' }}
@@ -224,7 +308,7 @@ export default function BuildingExplorerPage() {
                 {isDesktop ? (
                     <div style={{ width: '400px', borderRight: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', zIndex: 10 }}>
                         <SpotBrowser
-                            spots={currentFloorSpots}
+                            spots={currentFloorSpotsWithStatus}
                             selectedSpot={selectedSpot}
                             onSelectSpot={setSelectedSpot}
                         />
@@ -237,7 +321,7 @@ export default function BuildingExplorerPage() {
                     */
                     <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
                         <SpotBrowser
-                            spots={currentFloorSpots}
+                            spots={currentFloorSpotsWithStatus}
                             selectedSpot={selectedSpot}
                             onSelectSpot={setSelectedSpot}
                         />
@@ -306,7 +390,7 @@ export default function BuildingExplorerPage() {
             </motion.div>
 
             {/* Check-In Modal */}
-            <CheckInModal
+            <SpotActionModal
                 isOpen={isCheckInModalOpen}
                 onClose={() => setIsCheckInModalOpen(false)}
                 location={{ id: selectedSpot?.buildingId || 1, name: selectedSpot?.name || 'This Spot' }}

@@ -14,6 +14,7 @@ import Header from "./Header";
 import { ThemeProvider } from "./ThemeContext";
 import { SpotBrowserProvider } from "./context/SpotBrowserContext";
 import BottomNav from "./components/BottomNav";
+import { NotificationProvider } from "./hooks/useNotifications.jsx";
 
 // --- 3. CREATE A NEW COMPONENT TO HANDLE THE SWITCH ---
 function AppLayout() {
@@ -95,9 +96,11 @@ export default function App() {
     <ThemeProvider>
       <RoutingProvider>
         <SpotBrowserProvider>
-          <Router>
-            <AppLayout />
-          </Router>
+          <NotificationProvider>
+            <Router>
+              <AppLayout />
+            </Router>
+          </NotificationProvider>
         </SpotBrowserProvider>
       </RoutingProvider>
     </ThemeProvider>

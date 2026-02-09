@@ -4,9 +4,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import AmenityIcon from './AmenityIcon';
 import ReviewForm from './ReviewForm';
 import { getHeroImage } from './SpotHero';
+import { supabase } from '../supabaseClient';
 
 export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, onCheckIn, isCheckedIn, isLoading = false }) {
     const [showReviewForm, setShowReviewForm] = useState(false);
+    const [statusHistory, setStatusHistory] = useState([]);
     const containerRef = useRef(null);
 
     // Reset scroll when spot changes
@@ -15,7 +17,24 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
         if (containerRef.current) {
             containerRef.current.scrollTop = 0;
         }
-    }, [spot?.id]);
+
+        // Fetch status history
+        const fetchStatusHistory = async () => {
+            if (spot?.roomId) {
+                const { data, error } = await supabase
+                    .from('feed_posts')
+                    .select('*')
+                    .eq('room_id', spot.roomId)
+                    .order('created_at', { ascending: false })
+                    .limit(5);
+
+                if (data) setStatusHistory(data);
+            } else {
+                setStatusHistory([]);
+            }
+        };
+        fetchStatusHistory();
+    }, [spot?.id, spot?.roomId]);
 
     // Safe Date Formatter
     const formatDate = (dateString) => {
@@ -109,10 +128,26 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                         <h2 style={{ margin: 0, fontSize: '1.6rem', fontWeight: '800', lineHeight: 1.2 }}>
                             {spot.name}
                         </h2>
-                        <div style={{ display: 'flex', gap: '8px', marginTop: '4px', opacity: 0.9, fontSize: '0.9rem' }}>
-                            <span style={{ color: '#fbbf24', fontWeight: 'bold' }}>★ {spot.avgRating || 'N/A'}</span>
-                            <span>•</span>
-                            <span>{spot.reviewCount || 0} Reviews</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '6px' }}>
+                            {spot.currentStatus && spot.currentStatus !== 'Unknown' && (
+                                <span style={{
+                                    backgroundColor: spot.currentStatus === 'Free' ? '#4caf50' : spot.currentStatus === 'Busy' ? '#f44336' : '#ff9800',
+                                    color: 'white',
+                                    fontSize: '0.7rem',
+                                    padding: '2px 8px',
+                                    borderRadius: '12px',
+                                    fontWeight: '800',
+                                    textTransform: 'uppercase',
+                                    letterSpacing: '0.5px'
+                                }}>
+                                    {spot.currentStatus}
+                                </span>
+                            )}
+                            <div style={{ display: 'flex', gap: '8px', opacity: 0.9, fontSize: '0.9rem', color: 'white' }}>
+                                <span style={{ color: '#fbbf24', fontWeight: 'bold' }}>★ {spot.avgRating || 'N/A'}</span>
+                                <span style={{ opacity: 0.6 }}>•</span>
+                                <span style={{ opacity: 0.8 }}>{spot.reviewCount || 0} Reviews</span>
+                            </div>
                         </div>
                     </motion.div>
                 </div>
@@ -198,6 +233,33 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                         ))}
                     </div>
                 </div>
+
+                {/* Status History Section */}
+                {statusHistory.length > 0 && (
+                    <div style={{ marginBottom: '24px' }}>
+                        <h3 style={{ margin: '0 0 12px 0', fontSize: '1.1rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ fontSize: '1.2rem' }}>🕒</span> Recent Activity
+                        </h3>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            {statusHistory.map(post => (
+                                <div key={post.id} style={{
+                                    padding: '10px 12px',
+                                    backgroundColor: 'rgba(0,0,0,0.02)',
+                                    borderRadius: '8px',
+                                    borderLeft: '3px solid #007bff',
+                                    fontSize: '0.85rem'
+                                }}>
+                                    <div style={{ color: 'var(--text-primary)', marginBottom: '4px' }}>
+                                        {post.text.split('\n')[0]}
+                                    </div>
+                                    <div style={{ color: 'var(--text-secondary)', fontSize: '0.75rem' }}>
+                                        {new Date(post.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • {new Date(post.created_at).toLocaleDateString()}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 {/* Divider */}
                 <hr style={{ border: 'none', height: '1px', backgroundColor: 'var(--border-color)', margin: '24px 0' }} />
