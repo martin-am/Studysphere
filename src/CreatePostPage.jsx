@@ -40,6 +40,7 @@ export default function CreatePostPage() {
   const [selectedRoom, setSelectedRoom] = useState("");
   const [isCustomRoom, setIsCustomRoom] = useState(false);
   const [customRoomName, setCustomRoomName] = useState("");
+  const [customRoomNoise, setCustomRoomNoise] = useState(""); // NEW: Noise Level state
   const [roomStatus, setRoomStatus] = useState(""); // 'Free', 'Busy', 'Class'
   const [availableRooms, setAvailableRooms] = useState([]);
   const [availableFloors, setAvailableFloors] = useState([]);
@@ -185,11 +186,26 @@ export default function CreatePostPage() {
     e.preventDefault();
 
     // Validate content
-    if (!content.trim()) {
-      setError("Please enter some content");
+    // Validation
+    if (!content.trim() && images.length === 0) {
+      setError("Please add some text or an image to your post.");
+      setIsLoading(false);
       return;
     }
 
+    // NEW: Custom Room Validation
+    if (isCustomRoom) {
+      if (!customRoomName.trim()) {
+        setError("Please enter a name for the custom room.");
+        setIsLoading(false);
+        return;
+      }
+      if (!customRoomNoise) {
+        setError("Please select a noise level for the custom room.");
+        setIsLoading(false);
+        return;
+      }
+    }
     if (postType === "event") {
       if (!title || !eventDetails.date || !eventDetails.startTime) {
         setError("Please fill in all required event fields");
@@ -276,37 +292,22 @@ export default function CreatePostPage() {
       // Handling room_id for post
       let finalRoomId = selectedRoom === "custom" ? null : (selectedRoom ? Number(selectedRoom) : null);
 
-      // If custom room, handle dynamic insertion
+      // If custom room, handle dynamic insertion via RPC
       if (isCustomRoom && customRoomName.trim() && selectedBuilding && selectedFloor) {
-        // 1. Check if room exists
-        const { data: existingRooms } = await supabase
-          .from('rooms')
-          .select('room_id')
-          .eq('spot_id', selectedBuilding)
-          .eq('name', customRoomName.trim())
-          .maybeSingle();
+        const { data: roomId, error: rpcError } = await supabase.rpc('get_or_create_room', {
+          p_spot_id: Number(selectedBuilding),
+          p_floor_code: selectedFloor,
+          p_name: customRoomName.trim(),
+          p_status: roomStatus || 'Free',
+          p_noise_level: customRoomNoise
+        });
 
-        if (existingRooms) {
-          finalRoomId = existingRooms.room_id;
+        if (rpcError) {
+          console.error("Error getting/creating room via RPC:", rpcError);
+          // Fallback: Just don't link the room if it fails, or show error?
+          // For now, log it. The post will go through without a room_id if this fails.
         } else {
-          // 2. Insert new room
-          const { data: newRoom, error: newRoomError } = await supabase
-            .from('rooms')
-            .insert([{
-              spot_id: selectedBuilding,
-              // Title Case normalization
-              name: customRoomName.trim().replace(/\w\S*/g, (w) => (w.replace(/^\w/, (c) => c.toUpperCase()))),
-              floor_code: selectedFloor,
-              current_status: roomStatus
-            }])
-            .select()
-            .single();
-
-          if (newRoomError) {
-            console.error("Error creating custom room:", newRoomError);
-          } else {
-            finalRoomId = newRoom.room_id;
-          }
+          finalRoomId = roomId;
         }
       }
 
@@ -377,7 +378,8 @@ export default function CreatePostPage() {
       // Success logic: If we have data, proceed with room updates and notifications
       if (data && data[0]) {
         // If tagged a room and set status, update the rooms table
-        if (selectedRoom && roomStatus) {
+        // Use finalRoomId (the actual ID) not selectedRoom (which might be "custom")
+        if (finalRoomId && roomStatus) {
           const { error: roomUpdateError } = await supabase
             .from('rooms')
             .update({
@@ -385,7 +387,7 @@ export default function CreatePostPage() {
               last_status_update: new Date().toISOString(),
               last_updated_by: user ? user.id : null
             })
-            .eq('room_id', selectedRoom);
+            .eq('room_id', finalRoomId);
 
           if (roomUpdateError) console.error("Error updating room status:", roomUpdateError);
         }
@@ -408,7 +410,10 @@ export default function CreatePostPage() {
       setSelectedFloor("");
       setSelectedRoom("");
       setIsCustomRoom(false);
+      setSelectedRoom("");
+      setIsCustomRoom(false);
       setCustomRoomName("");
+      setCustomRoomNoise("");
       setRoomStatus("");
 
       // Navigate back to feed
@@ -718,15 +723,30 @@ export default function CreatePostPage() {
 
               {/* Custom Room Input */}
               {isCustomRoom && (
-                <div className="cp-form-group" style={{ marginTop: '10px' }}>
-                  <label className="cp-label">Enter Room Name</label>
-                  <input
-                    type="text"
-                    className="cp-input"
-                    value={customRoomName}
-                    onChange={(e) => setCustomRoomName(e.target.value)}
-                    placeholder="e.g. Basement Wing B"
-                  />
+                <div className="cp-grid-2" style={{ marginTop: '10px' }}>
+                  <div className="cp-form-group">
+                    <label className="cp-label">Room Name *</label>
+                    <input
+                      type="text"
+                      className="cp-input"
+                      value={customRoomName}
+                      onChange={(e) => setCustomRoomName(e.target.value)}
+                      placeholder="e.g. Basement Wing B"
+                    />
+                  </div>
+                  <div className="cp-form-group">
+                    <label className="cp-label">Noise Level *</label>
+                    <select
+                      className="cp-input"
+                      value={customRoomNoise}
+                      onChange={(e) => setCustomRoomNoise(e.target.value)}
+                    >
+                      <option value="">Select Level...</option>
+                      <option value="quiet">Quiet 🤫</option>
+                      <option value="moderate">Moderate 💬</option>
+                      <option value="loud">Loud 🗣️</option>
+                    </select>
+                  </div>
                 </div>
               )}
             </div>

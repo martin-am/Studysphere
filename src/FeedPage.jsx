@@ -98,7 +98,6 @@ export default function FeedPage({ refreshTrigger = 0 }) {
 
   // NEW: Realtime Subscription for New Posts
   useEffect(() => {
-    console.log("🔌 Feed: Initializing Subscription...");
     const channel = supabase
       .channel('feed-updates')
       .on('postgres_changes', {
@@ -106,18 +105,12 @@ export default function FeedPage({ refreshTrigger = 0 }) {
         schema: 'public',
         table: 'feed_posts'
       }, (payload) => {
-        console.log("🔔 Feed: New Data Received!", payload);
         const newPost = payload.new;
 
         // Optimistically add to top of list
         setPosts((currentPosts) => {
           // Deduplication check
-          if (currentPosts.some(p => p.id === newPost.id)) {
-            console.log("⚠️ Feed: Duplicate post ignored", newPost.id);
-            return currentPosts;
-          }
-
-          console.log("✅ Feed: Adding new post to UI", newPost.id);
+          if (currentPosts.some(p => p.id === newPost.id)) return currentPosts;
 
           // Initialize with defaults for UI
           const postWithDefaults = {
@@ -131,12 +124,9 @@ export default function FeedPage({ refreshTrigger = 0 }) {
           return [postWithDefaults, ...currentPosts];
         });
       })
-      .subscribe((status, err) => {
-        console.log(`🔌 Feed: Subscription Status: ${status}`, err ? err : "");
-      });
+      .subscribe();
 
     return () => {
-      console.log("🔌 Feed: Cleaning up subscription");
       supabase.removeChannel(channel);
     };
   }, []);
