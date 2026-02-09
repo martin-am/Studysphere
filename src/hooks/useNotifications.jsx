@@ -9,6 +9,15 @@ export function NotificationProvider({ children }) {
     const [unreadCount, setUnreadCount] = useState(0);
     const [user, setUser] = useState(null);
 
+    // --- NEW: Global Toast State ---
+    const [toast, setToast] = useState(null); // { message, type }
+
+    // Helper to show toast
+    const showToast = (message, type = 'info') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3000);
+    };
+
     // 1. Monitor Auth State
     useEffect(() => {
         supabase.auth.getUser().then(({ data: { user } }) => {
@@ -30,25 +39,42 @@ export function NotificationProvider({ children }) {
             fetchNotifications();
 
             // Real-time subscription
+            // Real-time subscription
             channel = supabase
-                .channel(`public:notifications:user_id=eq.${user.id}`)
+                .channel('room-notifications')
                 .on('postgres_changes', {
                     event: 'INSERT',
                     schema: 'public',
-                    table: 'notifications',
-                    filter: `user_id=eq.${user.id}`
+                    table: 'notifications'
+                    // Removing explicit filter to rely on RLS/Client-side filtering
                 }, (payload) => {
-                    console.log("🔔 [Context] NOTIFICATION RECEIVED:", payload);
+                    console.log("🔔 [Context] RAW EVENT RECEIVED:", payload);
+
+                    // Client-side filter (Double safety)
+                    if (payload.new.user_id !== user.id) {
+                        console.log("🔔 [Context] Ignoring notification for another user:", payload.new.user_id);
+                        return;
+                    }
+
+                    console.log("🔔 [Context] PROCESSING NOTIFICATION:", payload.new);
                     setNotifications(prev => [payload.new, ...prev]);
                     setUnreadCount(prev => prev + 1);
 
-                    // Browser Push Notification
+                    // A. Trigger In-App Toast (Always visible)
+                    showToast(payload.new.content, 'info');
+
+                    // B. Trigger Browser Notification (If permitted)
                     if (Notification.permission === "granted") {
-                        const notif = payload.new;
-                        new Notification("New Activity in StudySphere", {
-                            body: notif.content,
-                            icon: "/icon.png"
-                        });
+                        try {
+                            new Notification("New Activity in StudySphere", {
+                                body: payload.new.content,
+                                icon: "https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png"
+                            });
+                        } catch (e) {
+                            console.error("Browser notification failed:", e);
+                        }
+                    } else {
+                        console.log("🔔 [Context] Browser permission state:", Notification.permission);
                     }
                 })
                 .subscribe((status) => {
@@ -117,12 +143,45 @@ export function NotificationProvider({ children }) {
         markAsRead,
         markAllAsRead,
         loading,
-        isAuthed: !!user
+        isAuthed: !!user,
+        showToast // Exposed for manual testing/triggering
     };
 
     return (
         <NotificationContext.Provider value={value}>
             {children}
+            {/* Global Toast Overlay */}
+            {toast && (
+                <div style={{
+                    position: 'fixed',
+                    top: '20px',
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    backgroundColor: '#1f2937',
+                    color: 'white',
+                    padding: '12px 24px',
+                    borderRadius: '12px',
+                    zIndex: 9999, // Ensure it's on top of everything
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                    fontWeight: '600',
+                    fontSize: '14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    pointerEvents: 'none', // Let clicks pass through if needed, or remove to interact
+                    animation: 'fadeInOut 3s ease-in-out'
+                }}>
+                    <span>🔔</span> {toast.message}
+                </div>
+            )}
+            <style>{`
+                @keyframes fadeInOut {
+                    0% { opacity: 0; transform: translate(-50%, -20px); }
+                    10% { opacity: 1; transform: translate(-50%, 0); }
+                    90% { opacity: 1; transform: translate(-50%, 0); }
+                    100% { opacity: 0; transform: translate(-50%, -20px); }
+                }
+            `}</style>
         </NotificationContext.Provider>
     );
 }

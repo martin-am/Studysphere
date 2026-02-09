@@ -96,6 +96,51 @@ export default function FeedPage({ refreshTrigger = 0 }) {
     }
   }, [refreshTrigger, anonClientUUID]); // Rerun fetch when UUID is available or refresh is triggered
 
+  // NEW: Realtime Subscription for New Posts
+  useEffect(() => {
+    console.log("🔌 Feed: Initializing Subscription...");
+    const channel = supabase
+      .channel('feed-updates')
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'feed_posts'
+      }, (payload) => {
+        console.log("🔔 Feed: New Data Received!", payload);
+        const newPost = payload.new;
+
+        // Optimistically add to top of list
+        setPosts((currentPosts) => {
+          // Deduplication check
+          if (currentPosts.some(p => p.id === newPost.id)) {
+            console.log("⚠️ Feed: Duplicate post ignored", newPost.id);
+            return currentPosts;
+          }
+
+          console.log("✅ Feed: Adding new post to UI", newPost.id);
+
+          // Initialize with defaults for UI
+          const postWithDefaults = {
+            ...newPost,
+            upvotes: 0,
+            downvotes: 0,
+            myVote: null,
+            comment_count: 0
+          };
+
+          return [postWithDefaults, ...currentPosts];
+        });
+      })
+      .subscribe((status, err) => {
+        console.log(`🔌 Feed: Subscription Status: ${status}`, err ? err : "");
+      });
+
+    return () => {
+      console.log("🔌 Feed: Cleaning up subscription");
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
   // Helper function to detect post type from text content
   const getPostTypeFromText = (text) => {
     if (!text) return 'generic';

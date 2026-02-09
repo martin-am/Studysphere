@@ -342,6 +342,8 @@ export default function CreatePostPage() {
             post_type: postType,
             user_id: user ? user.id : null,
             client_id: clientId,
+            spot_id: selectedBuilding ? Number(selectedBuilding) : null,
+            room_id: finalRoomId,
           };
 
           const { data: fbData, error: fbError } = await supabase
@@ -356,6 +358,8 @@ export default function CreatePostPage() {
           const fallbackData = {
             text: postContent + (imageUrls.length > 0 ? `\n\n[Images: ${imageUrls.join(', ')}]` : ''),
             user_id: clientId,
+            spot_id: selectedBuilding ? Number(selectedBuilding) : null,
+            room_id: finalRoomId,
           };
 
           const { data: fbData, error: fbError } = await supabase

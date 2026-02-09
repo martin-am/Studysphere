@@ -1,5 +1,6 @@
 // src/components/NotificationList.jsx
 import { useNotifications } from "../hooks/useNotifications.jsx";
+import { supabase } from "../supabaseClient";
 import { useNavigate } from "react-router-dom";
 import AmenityIcon from "./AmenityIcon";
 
