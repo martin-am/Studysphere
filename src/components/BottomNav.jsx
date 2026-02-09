@@ -1,7 +1,7 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { useState } from "react";
 import { useTheme } from "../ThemeContext";
-import { useNotifications } from "../hooks/useNotifications";
+import { useNotifications } from "../hooks/useNotifications.jsx";
 
 
 export default function BottomNav({ isVisible = true }) {

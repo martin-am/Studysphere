@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { studySpots } from './studySpotsData';
 import { useSpotBrowser } from './context/SpotBrowserContext';
+import { useFavorites } from './hooks/useFavorites';
 import './Spots.css'; // Import the new CSS
 import AmenityIcon from './components/AmenityIcon';
 
@@ -52,6 +53,7 @@ export default function SpotsPage() {
     setLastClickedId,
     scrollPosition, setScrollPosition
   } = useSpotBrowser();
+  const { favorites, toggleFavorite } = useFavorites();
 
   // Scroll Restoration
   useLayoutEffect(() => {
@@ -175,18 +177,64 @@ export default function SpotsPage() {
                 style={{ backgroundImage: `url(${spot.imageUrl})` }}
               >
                 <div className="spot-overlay" />
-                <motion.span
-                  layoutId={shouldReduceMotion ? undefined : `title-${spot.id}`}
-                  className="spot-name"
-                >
-                  {spot.nameShort || spot.name}
-                </motion.span>
-                <button
-                  className="spot-map-btn"
-                  onClick={(e) => handleShowOnMap(spot, e)}
-                >
-                  <AmenityIcon type="map_pin" size={16} /> Map
-                </button>
+                {/* Top Right: Map Button */}
+                <div style={{ position: 'absolute', top: '10px', right: '10px' }}>
+                  <button
+                    className="spot-map-btn"
+                    onClick={(e) => handleShowOnMap(spot, e)}
+                  >
+                    <AmenityIcon type="map_pin" size={16} /> Map
+                  </button>
+                </div>
+
+                {/* Bottom Left: Name + Favorite */}
+                <div className="spot-name-container" style={{
+                  position: 'absolute',
+                  bottom: '10px',
+                  left: '10px',
+                  right: '10px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px'
+                }}>
+                  <motion.span
+                    layoutId={shouldReduceMotion ? undefined : `title-${spot.id}`}
+                    className="spot-name-text"
+                    style={{
+                      color: 'white',
+                      fontWeight: 'bold',
+                      fontSize: '1.1rem',
+                      textShadow: '0 2px 4px rgba(0,0,0,0.5)'
+                    }}
+                  >
+                    {spot.nameShort || spot.name}
+                  </motion.span>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleFavorite(spot.id);
+                    }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      padding: '0',
+                      display: 'flex',
+                      alignItems: 'center',
+                      filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))'
+                    }}
+                  >
+                    <AmenityIcon
+                      type="heart"
+                      size={22}
+                      style={{
+                        fill: favorites.includes(spot.id) ? '#ff4081' : 'none',
+                        stroke: favorites.includes(spot.id) ? '#ff4081' : 'white',
+                        strokeWidth: 2.5
+                      }}
+                    />
+                  </button>
+                </div>
               </motion.div>
 
               <div className="spot-card-content">
@@ -208,8 +256,9 @@ export default function SpotsPage() {
               </div>
             </motion.div>
           ))
-        )}
-      </div>
-    </div>
+        )
+        }
+      </div >
+    </div >
   );
 }

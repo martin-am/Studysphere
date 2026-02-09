@@ -7,7 +7,7 @@ import floorImage from './assets/default.png'; // Fallback
 import SpotActionModal from './SpotActionModal';
 import { useUserCheckIn } from './hooks/useUserCheckIn';
 import { getUserLocation } from './utils/geofencing';
-import { floorSpots as allFloorSpots } from './floorSpotsData';
+// import { floorSpots as allFloorSpots } from './floorSpotsData'; // Removed
 
 import SpotCarousel from './components/SpotCarousel';
 import SpotDetailsSheet from './components/SpotDetailsSheet';
@@ -47,31 +47,66 @@ export default function FloorDetailPage() {
     }
     const buildingId = parseInt(spotId) || 0;
 
-    // Filter spots for this floor
-    const floorSpots = allFloorSpots.filter(s => s.floorCode === rawFloorNumber && s.buildingId === buildingId);
+    // State for spots
+    const [displaySpots, setDisplaySpots] = useState([]);
 
-    // Fallback spot if no data
-    const displaySpots = floorSpots.length > 0 ? floorSpots : [{
-        id: `general-${floorId}`,
-        name: `General Floor ${rawFloorNumber}`,
-        imageUrl: floorImage,
-        tags: ["General Area"],
-        amenities: ["wifi", "outlets"],
-        avgRating: 4.0,
-        reviewCount: 0,
-        description: "General seating area for this floor.",
-        floorId: floorId,
-        buildingId: buildingId
-    }];
-
-    // Initial Loading
+    // Initial Loading & Fetching
     useEffect(() => {
         getCurrentUser().then(setUser);
         getUserLocation().catch(console.error);
-        if (displaySpots.length > 0 && !selectedSpot) {
-            setSelectedSpot(displaySpots[0]);
-        }
-    }, [floorId]);
+
+        const fetchRooms = async () => {
+            if (!spotId) return;
+
+            // Query Supabase for rooms on this floor
+            const { data, error } = await supabase
+                .from('rooms')
+                .select('*')
+                .eq('spot_id', buildingId)
+                .eq('floor_code', rawFloorNumber);
+
+            if (error) {
+                console.error("Error fetching rooms:", error);
+            } else if (data && data.length > 0) {
+                // Map DB columns to component expected shape
+                const mappedSpots = data.map(r => ({
+                    id: r.room_id,
+                    name: r.name,
+                    imageUrl: r.image_url || floorImage,
+                    tags: r.tags || ["Study Room"],
+                    amenities: r.amenities || [],
+                    avgRating: r.avg_rating || 0,
+                    reviewCount: r.review_count || 0,
+                    description: r.description || "No description available.",
+                    floorId: floorId,
+                    buildingId: r.spot_id,
+                    status: r.current_status // Keep this for display if needed
+                }));
+                setDisplaySpots(mappedSpots);
+                if (!selectedSpot && mappedSpots.length > 0) {
+                    setSelectedSpot(mappedSpots[0]);
+                }
+            } else {
+                // Fallback if no rooms in DB yet
+                const fallback = [{
+                    id: `general-${floorId}`,
+                    name: `General Floor ${rawFloorNumber}`,
+                    imageUrl: floorImage,
+                    tags: ["General Area"],
+                    amenities: ["wifi", "outlets"],
+                    avgRating: 4.0,
+                    reviewCount: 0,
+                    description: "General seating area for this floor.",
+                    floorId: floorId,
+                    buildingId: buildingId
+                }];
+                setDisplaySpots(fallback);
+                if (!selectedSpot) setSelectedSpot(fallback[0]);
+            }
+        };
+
+        fetchRooms();
+    }, [floorId, spotId, rawFloorNumber, buildingId]); // Re-run when floor changes
 
     // Simulated Loading
     useEffect(() => {

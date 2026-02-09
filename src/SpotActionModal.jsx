@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import AmenityIcon from './components/AmenityIcon'; // Added missing import
 // 1. IMPORT GEOFENCING UTILS & DATA
 import { getUserLocation, isWithinRange } from './utils/geofencing';
 import { studySpots } from './studySpotsData';
 import { useSpotBrowser } from './context/SpotBrowserContext';
+import { useFavorites } from './hooks/useFavorites'; // Added import
 
 const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut, onClose, userLocation, initialMode = 'check-in' }) => {
   // viewState: 'menu' | 'check-in' | 'checking-in' | 'checked-in' | 'error' | 'idle'
@@ -11,6 +13,7 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
 
   const navigate = useNavigate();
   const { setLastClickedId } = useSpotBrowser();
+  const { favorites, toggleFavorite } = useFavorites(); // Added hook call
   const [checkInTime, setCheckInTime] = useState(null);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [errorMessage, setErrorMessage] = useState('');
@@ -230,14 +233,44 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
         <div className="checkin-modal-content">
           <div className="checkin-modal-header">
             <div style={{ position: 'relative', width: '100%', marginBottom: '12px' }}>
-              <h2 className="checkin-modal-title">{location.name}</h2>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                {/* Favorite Button (Top Left) */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleFavorite(location.id);
+                  }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    padding: '0',
+                    display: 'flex',
+                    alignItems: 'center',
+                    marginTop: '2px'
+                  }}
+                >
+                  <AmenityIcon
+                    type="heart"
+                    size={24}
+                    style={{
+                      fill: favorites.includes(location.id) ? '#ff4081' : 'none',
+                      stroke: favorites.includes(location.id) ? '#ff4081' : 'var(--text-primary)',
+                      strokeWidth: 2
+                    }}
+                  />
+                </button>
+                <h2 className="checkin-modal-title" style={{ flex: 1 }}>{location.name}</h2>
+              </div>
               {/* Close button if needed, but handle is usually enough */}
             </div>
             {/* Show busyness unless we are in the menu (visual clutter?) -> Let's keep it, it's useful info */}
             {viewState !== 'checked-in' && (
-              <div className="checkin-busyness-indicator">
-                <div className="checkin-busyness-dot" style={{ backgroundColor: getBusynessColor(location.busynessLevel) }} />
-                <span className="checkin-busyness-label">{getBusynessLabel(location.busynessLevel)} Activity</span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div className="checkin-busyness-indicator">
+                  <div className="checkin-busyness-dot" style={{ backgroundColor: getBusynessColor(location.busynessLevel) }} />
+                  <span className="checkin-busyness-label">{getBusynessLabel(location.busynessLevel)} Activity</span>
+                </div>
               </div>
             )}
           </div>

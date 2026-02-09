@@ -5,7 +5,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { supabase } from './supabaseClient';
 import { getCurrentUser } from './services/authService';
 import { useUserCheckIn } from './hooks/useUserCheckIn';
-import { floorSpots as allSpotsData } from './floorSpotsData';
+// import { floorSpots as allSpotsData } from './floorSpotsData'; // Deprecated
 import { studySpots } from './studySpotsData'; // Import building data
 
 import FloorSelector from './components/FloorSelector';
@@ -23,7 +23,7 @@ export default function BuildingExplorerPage() {
     const [selectedFloorId, setSelectedFloorId] = useState(null);
     const [selectedSpot, setSelectedSpot] = useState(null);
     const [reviews, setReviews] = useState([]);
-    const [roomStatuses, setRoomStatuses] = useState({});
+    const [rooms, setRooms] = useState([]); // Replaces roomStatuses and allSpotsData
 
 
     // Animation Physics
@@ -73,45 +73,47 @@ export default function BuildingExplorerPage() {
         getCurrentUser().then(setUser);
     }, []);
 
-    // NEW: Fetch and subscribe to room statuses
+    // NEW: Fetch all rooms from DB
     useEffect(() => {
-        const fetchRoomStatuses = async () => {
+        const fetchRooms = async () => {
             const { data, error } = await supabase
                 .from('rooms')
-                .select('room_id, name, current_status, floor_code')
+                .select('*')
                 .eq('spot_id', buildingIdInt);
 
             if (data) {
-                const statusMap = {};
-                data.forEach(r => {
-                    statusMap[r.name] = {
-                        status: r.current_status,
-                        id: r.room_id,
-                        floor_code: r.floor_code
-                    };
-                });
-                setRoomStatuses(statusMap);
+                // Transform to UI format
+                const formattedRooms = data.map(r => ({
+                    id: r.room_id,
+                    buildingId: r.spot_id,
+                    floorCode: r.floor_code,
+                    name: r.name,
+                    description: r.description || "Community reported spot",
+                    imageUrl: r.image_url || "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=800",
+                    tags: r.tags || [],
+                    amenities: r.amenities || [],
+                    avgRating: r.avg_rating || 0,
+                    reviewCount: r.review_count || 0,
+                    currentStatus: r.current_status,
+                    roomId: r.room_id,
+                    isDynamic: !r.description // assumption: if no desc, it's a dynamic room (or just check migration)
+                }));
+                setRooms(formattedRooms);
             }
         };
-        fetchRoomStatuses();
+        fetchRooms();
 
         // Real-time subscription for room updates
         const channel = supabase
             .channel(`rooms-status-${buildingIdInt}`)
             .on('postgres_changes', {
-                event: 'UPDATE',
+                event: '*', // Listen for INSERT and UPDATE
                 schema: 'public',
                 table: 'rooms',
                 filter: `spot_id=eq.${buildingIdInt}`
             }, (payload) => {
-                setRoomStatuses(prev => ({
-                    ...prev,
-                    [payload.new.name]: {
-                        status: payload.new.current_status,
-                        id: payload.new.room_id,
-                        floor_code: payload.new.floor_code
-                    }
-                }));
+                // Refresh all rooms on any change (could optimize to just update state)
+                fetchRooms();
             })
             .subscribe();
 
@@ -122,41 +124,9 @@ export default function BuildingExplorerPage() {
 
     const currentFloorSpotsWithStatus = useMemo(() => {
         if (!selectedFloorId) return [];
-        const floorSpots = allSpotsData.filter(s => s.buildingId === buildingIdInt && s.floorCode === selectedFloorId);
+        return rooms.filter(s => s.floorCode === selectedFloorId);
+    }, [rooms, selectedFloorId]);
 
-        // Track covered room names to avoid duplicates
-        const coveredRoomNames = new Set(floorSpots.map(s => s.name));
-
-        const combinedSpots = floorSpots.map(s => ({
-            ...s,
-            currentStatus: roomStatuses[s.name]?.status || 'Unknown',
-            roomId: roomStatuses[s.name]?.id || null
-        }));
-
-        // Add dynamic rooms from DB that aren't in static data
-        Object.entries(roomStatuses).forEach(([name, data]) => {
-            if (!coveredRoomNames.has(name) && data.floor_code === selectedFloorId) {
-                combinedSpots.push({
-                    id: `dynamic_${data.id}`,
-                    name: name,
-                    buildingId: buildingIdInt,
-                    floorCode: selectedFloorId,
-                    currentStatus: data.status,
-                    roomId: data.id,
-                    isDynamic: true,
-                    // Minimal fallback data for UI
-                    description: "Community reported spot",
-                    imageUrl: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=800",
-                    tags: ["Community Reported"],
-                    amenities: [],
-                    avgRating: 0,
-                    reviewCount: 0
-                });
-            }
-        });
-
-        return combinedSpots;
-    }, [buildingIdInt, selectedFloorId, roomStatuses]);
 
     // Handle Floor Switch
     const handleSwitchFloor = (newId) => {

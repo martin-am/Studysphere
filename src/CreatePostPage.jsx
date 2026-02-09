@@ -9,7 +9,7 @@ import SignInModal from "./components/SignInModal";
 import './CreatePost.css'; // Import the new CSS
 import AmenityIcon from './components/AmenityIcon';
 import { studySpots } from "./studySpotsData";
-import { floorSpots } from "./floorSpotsData";
+// import { floorSpots } from "./floorSpotsData"; // Deprecated
 
 
 export default function CreatePostPage() {
@@ -69,17 +69,27 @@ export default function CreatePostPage() {
 
   // Filter available floors when building changes
   useEffect(() => {
-    if (selectedBuilding) {
-      const buildingId = Number(selectedBuilding);
-      const floors = [...new Set(floorSpots
-        .filter(s => s.buildingId === buildingId)
-        .map(s => s.floorCode))].sort();
-      setAvailableFloors(floors);
-      setSelectedFloor(""); // Reset floor when building changes
-    } else {
-      setAvailableFloors([]);
-      setSelectedFloor("");
-    }
+    const fetchFloors = async () => {
+      if (selectedBuilding) {
+        // Fetch distinct floor codes from rooms table
+        const { data, error } = await supabase
+          .from('rooms')
+          .select('floor_code')
+          .eq('spot_id', selectedBuilding);
+
+        if (data) {
+          const dbFloors = [...new Set(data.map(r => r.floor_code))];
+          // Ensure we have at least 1-4 plus any from DB, sorted
+          const allFloors = [...new Set([...dbFloors, '1', '2', '3', '4'])].sort();
+          setAvailableFloors(allFloors);
+        }
+        setSelectedFloor(""); // Reset floor when building changes
+      } else {
+        setAvailableFloors([]);
+        setSelectedFloor("");
+      }
+    };
+    fetchFloors();
   }, [selectedBuilding]);
 
   // Fetch rooms when building and floor are selected
@@ -232,7 +242,8 @@ export default function CreatePostPage() {
         let roomName = "";
 
         if (isCustomRoom) {
-          roomName = customRoomName.trim() || "Unknown Room";
+          // Title Case the custom room name
+          roomName = customRoomName.trim().replace(/\w\S*/g, (w) => (w.replace(/^\w/, (c) => c.toUpperCase()))) || "Unknown Room";
         } else {
           const room = availableRooms.find(r => r.room_id === Number(selectedRoom));
           roomName = room?.name || "Unknown Room";
@@ -283,7 +294,8 @@ export default function CreatePostPage() {
             .from('rooms')
             .insert([{
               spot_id: selectedBuilding,
-              name: customRoomName.trim(),
+              // Title Case normalization
+              name: customRoomName.trim().replace(/\w\S*/g, (w) => (w.replace(/^\w/, (c) => c.toUpperCase()))),
               floor_code: selectedFloor,
               current_status: roomStatus
             }])
@@ -374,32 +386,8 @@ export default function CreatePostPage() {
           if (roomUpdateError) console.error("Error updating room status:", roomUpdateError);
         }
 
-        // Trigger Notifications logic
-        if (selectedBuilding) {
-          // Fetch users who favorited this building
-          const { data: favoritedUsers } = await supabase
-            .from('user_favorites')
-            .select('user_id')
-            .eq('spot_id', selectedBuilding);
-
-          if (favoritedUsers && favoritedUsers.length > 0) {
-            const buildingName = studySpots.find(b => b.id === Number(selectedBuilding))?.name || "A spot";
-            const notificationContent = `${buildingName}: ${selectedRoom ? `Status of ${availableRooms.find(r => r.room_id === Number(selectedRoom))?.name} updated to ${roomStatus}.` : 'New post available in your favorite building!'}`;
-
-            const notifications = favoritedUsers
-              .filter(fu => fu.user_id !== (user?.id)) // Don't notify self
-              .map(fu => ({
-                user_id: fu.user_id,
-                content: notificationContent,
-                related_post_id: data[0].id,
-                is_read: false
-              }));
-
-            if (notifications.length > 0) {
-              await supabase.from('notifications').insert(notifications);
-            }
-          }
-        }
+        // Notifications are now handled by a Database Trigger on 'feed_posts' insert.
+        // No client-side logic needed here.
       }
 
       // Cleanup preview URLs

@@ -1,5 +1,5 @@
 // src/components/NotificationList.jsx
-import { useNotifications } from "../hooks/useNotifications";
+import { useNotifications } from "../hooks/useNotifications.jsx";
 import { useNavigate } from "react-router-dom";
 import AmenityIcon from "./AmenityIcon";
 
@@ -40,21 +40,48 @@ export default function NotificationList() {
                 <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-primary)" }}>
                     Notifications ({unreadCount})
                 </span>
-                {unreadCount > 0 && (
-                    <button
-                        onClick={markAllAsRead}
-                        style={{
-                            background: "none",
-                            border: "none",
-                            color: "#007bff",
-                            fontSize: "12px",
-                            cursor: "pointer",
-                            padding: "4px"
-                        }}
-                    >
-                        Mark all as read
-                    </button>
-                )}
+                <div style={{ display: 'flex', gap: '8px' }}>
+                    {Notification.permission === 'default' && (
+                        <button
+                            onClick={() => {
+                                Notification.requestPermission().then(permission => {
+                                    if (permission === 'granted') {
+                                        new Notification("Notifications Enabled!", {
+                                            body: "You will now receive updates instantly.",
+                                            icon: "/icon.png"
+                                        });
+                                    }
+                                });
+                            }}
+                            style={{
+                                background: "var(--bg-secondary)",
+                                border: "1px solid var(--border-color)",
+                                color: "var(--text-primary)",
+                                fontSize: "11px",
+                                cursor: "pointer",
+                                padding: "4px 8px",
+                                borderRadius: "6px"
+                            }}
+                        >
+                            Enable Push
+                        </button>
+                    )}
+                    {unreadCount > 0 && (
+                        <button
+                            onClick={markAllAsRead}
+                            style={{
+                                background: "none",
+                                border: "none",
+                                color: "#007bff",
+                                fontSize: "12px",
+                                cursor: "pointer",
+                                padding: "4px"
+                            }}
+                        >
+                            Mark all as read
+                        </button>
+                    )}
+                </div>
             </div>
 
             <div style={{ maxHeight: "300px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "8px" }}>

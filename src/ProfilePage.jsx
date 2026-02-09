@@ -5,6 +5,7 @@ import { signIn, signUp, signOut, getCurrentUser } from "./services/authService"
 import { useFavorites } from "./hooks/useFavorites";
 import { studySpots } from "./studySpotsData";
 import NotificationList from "./components/NotificationList";
+// import DataMigration from "./components/DataMigration"; // Removed
 
 export default function ProfilePage() {
   const { theme, toggleTheme } = useTheme();
@@ -749,6 +750,8 @@ export default function ProfilePage() {
                 If you have questions about these Terms of Service, please contact us through the "Contact Support" option in the app.
               </p>
             </div>
+
+            {/* Data Migration Tool Removed */}
 
             <button
               style={closeButtonStyle}
