@@ -63,8 +63,8 @@ export function NotificationProvider({ children }) {
                     // A. Trigger In-App Toast (Always visible)
                     showToast(payload.new.content, 'info');
 
-                    // B. Trigger Browser Notification (If permitted)
-                    if (Notification.permission === "granted") {
+                    // B. Trigger Browser Notification (If supported and permitted)
+                    if ('Notification' in window && Notification.permission === "granted") {
                         try {
                             new Notification("New Activity in StudySphere", {
                                 body: payload.new.content,
@@ -73,7 +73,7 @@ export function NotificationProvider({ children }) {
                         } catch (e) {
                             console.error("Browser notification failed:", e);
                         }
-                    } else {
+                    } else if ('Notification' in window) {
                         console.log("🔔 [Context] Browser permission state:", Notification.permission);
                     }
                 })
