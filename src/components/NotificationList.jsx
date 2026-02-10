@@ -42,17 +42,20 @@ export default function NotificationList() {
                     Notifications ({unreadCount})
                 </span>
                 <div style={{ display: 'flex', gap: '8px' }}>
-                    {Notification.permission === 'default' && (
+                    {/* Only show Enable Push if supported and not granted */}
+                    {('Notification' in window) && Notification.permission === 'default' && (
                         <button
                             onClick={() => {
-                                Notification.requestPermission().then(permission => {
-                                    if (permission === 'granted') {
-                                        new Notification("Notifications Enabled!", {
-                                            body: "You will now receive updates instantly.",
-                                            icon: "/icon.png"
-                                        });
-                                    }
-                                });
+                                if ('Notification' in window) {
+                                    Notification.requestPermission().then(permission => {
+                                        if (permission === 'granted') {
+                                            new Notification("Notifications Enabled!", {
+                                                body: "You will now receive updates instantly.",
+                                                icon: "/icon.png"
+                                            });
+                                        }
+                                    });
+                                }
                             }}
                             style={{
                                 background: "var(--bg-secondary)",
