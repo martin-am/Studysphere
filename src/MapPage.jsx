@@ -1366,29 +1366,12 @@ export default function MapPage() {
           className="exit-directions-button"
           onClick={handleExitDirections}
           title="Exit Directions"
-          style={{
-            position: 'absolute',
-            bottom: '80px', // Just above typical recenter/zoom controls
-            right: '10px',
-            background: 'white',
-            border: 'none',
-            borderRadius: '4px',
-            padding: '8px',
-            boxShadow: '0 0 0 2px rgba(0,0,0,0.1)',
-            cursor: 'pointer',
-            zIndex: 10,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: '30px',
-            height: '30px'
-          }}
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
-          <span className="sr-only">Exit</span>
+          <span>Exit</span>
         </button>
       )}
 

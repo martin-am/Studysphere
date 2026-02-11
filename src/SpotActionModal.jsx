@@ -291,6 +291,7 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
         setCheckInTime(null);
         setHours(''); setMinutes(''); setSeconds('');
         setErrorMessage('');
+        setShowAuthModal(false);
       }, 300);
     }
   }, [isOpen, currentCheckIn, initialMode]);
