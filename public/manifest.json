@@ -9,7 +9,7 @@
     "orientation": "portrait",
     "icons": [
         {
-            "src": "/pwa-icon.png",
+            "src": "/paw-icon.png",
             "sizes": "192x192 512x512",
             "type": "image/png"
         }
