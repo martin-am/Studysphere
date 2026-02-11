@@ -1,12 +1,12 @@
-// src/BuildingExplorerPage.jsx
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react'; // Added useRef
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { supabase } from './supabaseClient';
 import { getCurrentUser } from './services/authService';
 import { useUserCheckIn } from './hooks/useUserCheckIn';
 // import { floorSpots as allSpotsData } from './floorSpotsData'; // Deprecated
-import { studySpots } from './studySpotsData'; // Import building data
+// import { studySpots } from './studySpotsData'; // Import building data
+import { useSpots } from './context/SpotsContext';
 
 import FloorSelector from './components/FloorSelector';
 import SpotBrowser from './components/SpotBrowser';
@@ -15,6 +15,8 @@ import SpotActionModal from './SpotActionModal';
 import SpotCarousel from './components/SpotCarousel'; // Fallback / Mobile specific
 import { useFavorites } from './hooks/useFavorites';
 import AmenityIcon from './components/AmenityIcon';
+import AuthRequiredModal from './components/AuthRequiredModal';
+import { useLocationContext } from './context/LocationContext';
 
 export default function BuildingExplorerPage() {
     const { buildingId } = useParams();
@@ -23,8 +25,7 @@ export default function BuildingExplorerPage() {
     const [selectedFloorId, setSelectedFloorId] = useState(null);
     const [selectedSpot, setSelectedSpot] = useState(null);
     const [reviews, setReviews] = useState([]);
-    const [rooms, setRooms] = useState([]); // Replaces roomStatuses and allSpotsData
-
+    const [rooms, setRooms] = useState([]);
 
     // Animation Physics
     const shouldReduceMotion = useReducedMotion();
@@ -33,34 +34,54 @@ export default function BuildingExplorerPage() {
     // UI State
     const [isDesktop, setIsDesktop] = useState(window.innerWidth > 768);
     const [isCheckInModalOpen, setIsCheckInModalOpen] = useState(false);
+    const [showAuthModal, setShowAuthModal] = useState(false);
 
-    // Check-in Hook
     // Check-in Hook
     const { activeCheckIn, handleCheckIn, handleCheckOut } = useUserCheckIn();
 
     // Favorites Hook
     const { favorites, toggleFavorite, isAuthed } = useFavorites();
 
+    // Location (From Context - Cached & Live)
+    const { location: userLocation } = useLocationContext();
+
+    // Timers for Auto-Checkout (NEW)
+    const autoCheckoutTimerRef = useRef(null);
+    const [toastMessage, setToastMessage] = useState(null);
 
     // Data Parsing
+    const { spots, loading: spotsLoading } = useSpots();
     const buildingIdInt = parseInt(buildingId) || 1; // Default to 1 (Homer Babbidge)
-    const buildingData = studySpots.find(b => b.id === buildingIdInt) || studySpots[0];
 
-    // Analyze available floors from data (or hardcode for this demo)
-    // TODO: In real app, fetch building metadata
-    const floors = [
-        { id: '1', label: 'Floor 1', dbFloorId: 'Floor_1' },
-        { id: '2', label: 'Floor 2', dbFloorId: 'Floor_2' },
-        { id: '3', label: 'Floor 3', dbFloorId: 'Floor_3' },
-        { id: '4', label: 'Floor 4', dbFloorId: 'Floor_4' }
-    ];
+    // Fallback object while loading or if not found
+    const fallbackSpot = {
+        id: buildingIdInt,
+        name: "Loading...",
+        imageUrl: "",
+        averageBusyness: 0,
+        amenities: {}
+    };
 
-    // Set default floor on mount
+    const buildingData = spots.find(b => b.id === buildingIdInt) || (spots.length > 0 ? spots[0] : fallbackSpot);
+
+    // Generate floors dynamically based on buildingData.totalFloors
+    const floors = useMemo(() => {
+        const total = buildingData.totalFloors || 1;
+        return Array.from({ length: total }, (_, i) => ({
+            id: (i + 1).toString(),
+            label: `Floor ${i + 1}`,
+            dbFloorId: `Floor_${i + 1}` // Legacy support if needed
+        }));
+    }, [buildingData.totalFloors]);
+
+    // Set default floor on mount or when building changes
     useEffect(() => {
-        if (!selectedFloorId) {
-            setSelectedFloorId(floors[0].id);
+        if (!selectedFloorId || !floors.find(f => f.id === selectedFloorId)) {
+            if (floors.length > 0) {
+                setSelectedFloorId(floors[0].id);
+            }
         }
-    }, []);
+    }, [floors, selectedFloorId]);
 
     // Layout Responsive Listener
     useEffect(() => {
@@ -76,6 +97,14 @@ export default function BuildingExplorerPage() {
     // NEW: Fetch all rooms from DB
     useEffect(() => {
         const fetchRooms = async () => {
+            // Optimistic load from cache
+            const cacheKey = `rooms_cache_${buildingIdInt}`;
+            const cached = localStorage.getItem(cacheKey);
+
+            if (cached) {
+                setRooms(JSON.parse(cached));
+            }
+
             const { data, error } = await supabase
                 .from('rooms')
                 .select('*')
@@ -86,7 +115,7 @@ export default function BuildingExplorerPage() {
                 const formattedRooms = data.map(r => ({
                     id: r.room_id,
                     buildingId: r.spot_id,
-                    floorCode: r.floor_code,
+                    floorCode: r.floor_level, // Used floor_level here as requested
                     name: r.name,
                     description: r.description || "Community reported spot",
                     imageUrl: r.image_url || "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=800",
@@ -98,6 +127,11 @@ export default function BuildingExplorerPage() {
                     roomId: r.room_id,
                     isDynamic: !r.description // assumption: if no desc, it's a dynamic room (or just check migration)
                 }));
+
+                // Update cache
+                localStorage.setItem(cacheKey, JSON.stringify(formattedRooms));
+
+                // Only update state if data changed (deep comparison not needed for now, just set it)
                 setRooms(formattedRooms);
             }
         };
@@ -179,6 +213,47 @@ export default function BuildingExplorerPage() {
         }
     };
 
+    // --- WRAPPER FOR CHECK-IN TO HANDLE TIMERS ---
+    const handleCheckInWithTimer = async (spotId, durationMs) => {
+        const success = await handleCheckIn(spotId);
+
+        if (success && durationMs && durationMs > 0) {
+            // Clear previous timers
+            if (autoCheckoutTimerRef.current) clearTimeout(autoCheckoutTimerRef.current);
+
+            // Set new timer
+            autoCheckoutTimerRef.current = setTimeout(() => {
+                // 1. Notification
+                if ("Notification" in window && Notification.permission === "granted") {
+                    try {
+                        const notif = new Notification("Study Session Complete", {
+                            body: "You have been automatically checked out.",
+                            icon: "https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png",
+                            requireInteraction: true
+                        });
+                        notif.onclick = function () { window.focus(); notif.close(); };
+                    } catch (e) {
+                        console.error("Notification failed", e);
+                    }
+                }
+
+                // 2. Toast
+                setToastMessage("⏱️ Time's up! Checking you out now...");
+                setTimeout(() => setToastMessage(null), 4000);
+
+                // 3. Checkout
+                handleCheckOut(); // Use the existing hook function
+            }, durationMs);
+        }
+        return success;
+    };
+
+    const handleCheckOutWrapper = async () => {
+        if (autoCheckoutTimerRef.current) clearTimeout(autoCheckoutTimerRef.current);
+        return await handleCheckOut();
+    };
+
+
     return (
         <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-primary)' }}>
             {/* Backdrop Fade for the whole page to avoid white flash */}
@@ -244,33 +319,38 @@ export default function BuildingExplorerPage() {
                             >
                                 {buildingData.name}
                             </motion.h1>
-                            {isAuthed && (
-                                <motion.button
-                                    whileTap={{ scale: 0.9 }}
-                                    onClick={() => toggleFavorite(buildingIdInt)}
+
+                            <motion.button
+                                whileTap={{ scale: 0.9 }}
+                                onClick={() => {
+                                    if (!isAuthed) {
+                                        setShowAuthModal(true);
+                                    } else {
+                                        toggleFavorite(buildingIdInt);
+                                    }
+                                }}
+                                style={{
+                                    background: 'none',
+                                    border: 'none',
+                                    padding: 0,
+                                    cursor: 'pointer',
+                                    color: favorites.includes(buildingIdInt) ? '#ff4081' : 'rgba(255,255,255,0.7)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))'
+                                }}
+                            >
+                                <AmenityIcon
+                                    type="heart"
+                                    size={28}
                                     style={{
-                                        background: 'none',
-                                        border: 'none',
-                                        padding: 0,
-                                        cursor: 'pointer',
-                                        color: favorites.includes(buildingIdInt) ? '#ff4081' : 'rgba(255,255,255,0.7)',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))'
+                                        fill: favorites.includes(buildingIdInt) ? '#ff4081' : 'none',
+                                        stroke: favorites.includes(buildingIdInt) ? '#ff4081' : 'white',
+                                        strokeWidth: 2.5
                                     }}
-                                >
-                                    <AmenityIcon
-                                        type="heart"
-                                        size={28}
-                                        style={{
-                                            fill: favorites.includes(buildingIdInt) ? '#ff4081' : 'none',
-                                            stroke: favorites.includes(buildingIdInt) ? '#ff4081' : 'white',
-                                            strokeWidth: 2.5
-                                        }}
-                                    />
-                                </motion.button>
-                            )}
+                                />
+                            </motion.button>
                         </div>
                         <motion.span
                             initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
@@ -294,39 +374,44 @@ export default function BuildingExplorerPage() {
                         onSelect={handleSwitchFloor}
                     />
                 </motion.div>
-            </motion.div>
+            </motion.div >
 
             {/* Main Content Area - Fade in slightly delayed to let expasion finish */}
-            <motion.div
-                initial={{ opacity: 0 }}
+            < motion.div
+                initial={{ opacity: 0 }
+                }
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.1, duration: 0.2 }}
                 style={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}
             >
 
                 {/* Left Panel (Desktop) / Full List (Mobile - hidden behind sheet? No, standard view) */}
-                {isDesktop ? (
-                    <div style={{ width: '400px', borderRight: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', zIndex: 10 }}>
-                        <SpotBrowser
-                            spots={currentFloorSpotsWithStatus}
-                            selectedSpot={selectedSpot}
-                            onSelectSpot={setSelectedSpot}
-                        />
-                    </div>
-                ) : (
-                    /* Mobile View: 
-                       Apple Maps Reference: Bottom sheet handles list. Background is Map.
-                       Here we don't have a map background yet (it's a list view app mostly).
-                       So we stack: List takes full space, Detail opens as Sheet over it.
-                    */
-                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                        <SpotBrowser
-                            spots={currentFloorSpotsWithStatus}
-                            selectedSpot={selectedSpot}
-                            onSelectSpot={setSelectedSpot}
-                        />
-                    </div>
-                )}
+                {
+                    isDesktop ? (
+                        <div style={{ width: '400px', borderRight: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', zIndex: 10 }}>
+                            <SpotBrowser
+                                spots={currentFloorSpotsWithStatus}
+                                selectedSpot={selectedSpot}
+                                onSelectSpot={setSelectedSpot}
+                                showFavorite={false}
+                            />
+                        </div>
+                    ) : (
+                        /* Mobile View: 
+                           Apple Maps Reference: Bottom sheet handles list. Background is Map.
+                           Here we don't have a map background yet (it's a list view app mostly).
+                           So we stack: List takes full space, Detail opens as Sheet over it.
+                        */
+                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                            <SpotBrowser
+                                spots={currentFloorSpotsWithStatus}
+                                selectedSpot={selectedSpot}
+                                onSelectSpot={setSelectedSpot}
+                                showFavorite={false}
+                            />
+                        </div>
+                    )
+                }
 
                 {/* Right Panel (Desktop) / Bottom Sheet (Mobile) */}
                 <AnimatePresence>
@@ -387,17 +472,42 @@ export default function BuildingExplorerPage() {
                     )}
                 </AnimatePresence>
 
-            </motion.div>
+            </motion.div >
+
+            {/* Notification Toast */}
+            {toastMessage && (
+                <div style={{
+                    position: 'absolute', top: '20px', left: '50%', transform: 'translateX(-50%)',
+                    backgroundColor: '#333', color: 'white', padding: '12px 24px',
+                    borderRadius: '30px', zIndex: 3000, boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+                    fontWeight: '600', fontSize: '14px', width: 'max-content'
+                }}>
+                    {toastMessage}
+                </div>
+            )}
 
             {/* Check-In Modal */}
-            <SpotActionModal
+            < SpotActionModal
                 isOpen={isCheckInModalOpen}
                 onClose={() => setIsCheckInModalOpen(false)}
-                location={{ id: selectedSpot?.buildingId || 1, name: selectedSpot?.name || 'This Spot' }}
-                onCheckIn={async () => await handleCheckIn(selectedSpot?.buildingId || 1)}
-                onCheckOut={handleCheckOut}
+                location={{
+                    id: selectedSpot?.buildingId || buildingIdInt,
+                    name: buildingData?.name || 'This Spot',
+                    coords: buildingData?.coords // Pass coords to avoid lookup failure
+                }}
+                // Pass the WRAPPED handler that deals with the timer
+                onCheckIn={async (id, duration) => await handleCheckInWithTimer(selectedSpot?.buildingId || buildingIdInt, duration)}
+                onCheckOut={handleCheckOutWrapper}
                 activeCheckIn={activeCheckIn}
+                // PASS LIVE LOCATION TO FIX DOUBLE TAP
+                userLocation={userLocation && { lat: userLocation.latitude, lng: userLocation.longitude }}
             />
-        </div>
+            {/* Auth Modal */}
+            < AuthRequiredModal
+                isOpen={showAuthModal}
+                onClose={() => setShowAuthModal(false)}
+                message="Sign in to favorite spots."
+            />
+        </div >
     );
 }

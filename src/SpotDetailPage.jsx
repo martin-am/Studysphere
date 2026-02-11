@@ -1,11 +1,17 @@
 // src/SpotDetailPage.jsx
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { buildingDetails } from './detailedSpotsData';
+// import { buildingDetails } from './detailedSpotsData'; // Removed static import
+import { getSpotDetails } from './services/spotsService';
 import { BusynessIndicator as RealTimeBusynessIndicator } from './components/BusynessIndicator';
 import { CheckInForm } from './components/CheckInForm';
 import { useCheckIns } from './hooks/useCheckIns';
 import { useBusynessTimer } from './hooks/useBusynessTimer';
+import { useFavorites } from './hooks/useFavorites';
+import AmenityIcon from './components/AmenityIcon';
+import AuthRequiredModal from './components/AuthRequiredModal';
+
+// ... (Metric Components remain the same) ...
 
 // ============================================================================
 // METRIC DISPLAY COMPONENTS
@@ -160,15 +166,17 @@ const ReviewCard = ({ review }) => {
     <div style={styles.reviewCard}>
       <div style={styles.reviewHeader}>
         <div>
-          <div style={styles.reviewAuthor}>{review.author}</div>
-          <div style={styles.reviewDate}>{new Date(review.date).toLocaleDateString()}</div>
+          <div style={styles.reviewAuthor}>{review.author || 'Anonymous'}</div>
+          {/* Handle date format if string or Date object */}
+          <div style={styles.reviewDate}>{review.created_at ? new Date(review.created_at).toLocaleDateString() : 'Recent'}</div>
         </div>
         <div style={styles.reviewRating}>
+          {/* Average rating logic if separated? Or just show general stars. Assuming review.rating_outlets etc exist, or a mapped 'rating' */}
           {[...Array(5)].map((_, i) => (
             <span
               key={i}
               style={{
-                color: i < review.rating ? '#fbbf24' : '#d1d5db',
+                color: i < (review.rating_outlets || 5) ? '#fbbf24' : '#d1d5db',
                 fontSize: '1rem'
               }}
             >
@@ -177,7 +185,7 @@ const ReviewCard = ({ review }) => {
           ))}
         </div>
       </div>
-      <div style={styles.reviewComment}>{review.comment}</div>
+      <div style={styles.reviewComment}>{review.text}</div>
     </div>
   );
 };
@@ -239,7 +247,11 @@ const SpotCard = ({ spot, buildingId }) => {
 
   // Extract numeric spot ID from the string ID (e.g., "hbl-1f-1" -> 1)
   // Or use building ID as the spot ID for now
+  // In the NEW DB schema, buildingId is spot_id. The "room" has its own ID.
+  // The check-in system currently works on building ID (spot_id) or room ID?
+  // Let's assume buildingId for now until check-in is refactored for rooms.
   const spotId = buildingId;
+  // TODO: Update check-ins to support room-level granularity if needed
 
   // Get user ID from localStorage (anonymous client UUID)
   const userId = localStorage.getItem('anon_client_uuid');
@@ -286,6 +298,7 @@ const SpotCard = ({ spot, buildingId }) => {
           ))}
         </div>
 
+
         {/* Real-Time Busyness Section */}
         <div style={{ marginBottom: '20px' }}>
           <div style={{
@@ -298,9 +311,25 @@ const SpotCard = ({ spot, buildingId }) => {
               fontSize: '1.1rem',
               fontWeight: '700',
               margin: 0,
-              color: '#111827'
+              color: '#111827',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px'
             }}>
               Real-Time Busyness
+              {spot.currentStatus && spot.currentStatus !== 'Unknown' && (
+                <span style={{
+                  backgroundColor: spot.currentStatus === 'Free' ? '#4caf50' : spot.currentStatus === 'Busy' ? '#f44336' : '#ff9800',
+                  color: 'white',
+                  fontSize: '0.7rem',
+                  padding: '2px 8px',
+                  borderRadius: '10px',
+                  fontWeight: '700',
+                  textTransform: 'uppercase'
+                }}>
+                  {spot.currentStatus}
+                </span>
+              )}
             </h4>
             <button
               onClick={() => setShowCheckInForm(!showCheckInForm)}
@@ -323,6 +352,7 @@ const SpotCard = ({ spot, buildingId }) => {
           {showCheckInForm ? (
             <CheckInForm
               spotId={spotId}
+              roomId={spot.id} // Pass the room ID
               spotName={spot.name}
               userId={userId}
               onSubmit={handleCheckInSubmit}
@@ -349,6 +379,7 @@ const SpotCard = ({ spot, buildingId }) => {
           <LightingIndicator rating={spot.lighting} />
           <WiFiIndicator speed={spot.wifiSpeed} />
         </div>
+
 
         {/* Reviews Section */}
         {spot.reviews && spot.reviews.length > 0 && (
@@ -377,27 +408,102 @@ export default function SpotDetailPage() {
   const navigate = useNavigate();
   const [selectedFloor, setSelectedFloor] = useState(0);
 
-  const building = buildingDetails[parseInt(buildingId)];
+  // State for dynamic data
+  const [building, setBuilding] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  if (!building) {
+  // Favorites
+  const { favorites, toggleFavorite, isAuthed } = useFavorites();
+  const [showAuthModal, setShowAuthModal] = useState(false);
+
+  useEffect(() => {
+    async function loadBuildingDetails() {
+      try {
+        setLoading(true);
+        const data = await getSpotDetails(buildingId);
+        setBuilding(data);
+      } catch (err) {
+        console.error("Failed to load building details:", err);
+        setError(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    if (buildingId) {
+      loadBuildingDetails();
+    }
+  }, [buildingId]);
+
+  if (loading) {
     return (
       <div style={styles.container}>
-        <div style={styles.errorMessage}>Building not found</div>
+        <div style={{ textAlign: 'center', padding: '40px' }}>Loading building details...</div>
       </div>
     );
   }
 
-  const currentFloor = building.floors[selectedFloor];
+  if (error || !building) {
+    return (
+      <div style={styles.container}>
+        <div style={styles.errorMessage}>Building not found or error loading data.</div>
+        <button onClick={() => navigate('/spots')} style={{ ...styles.backButton, display: 'block', margin: '20px auto' }}>
+          Back to Spots
+        </button>
+      </div>
+    );
+  }
+
+  // Ensure selected floor exists (fallback to 0)
+  const floorIndex = (selectedFloor < building.floors.length) ? selectedFloor : 0;
+  const currentFloor = building.floors[floorIndex];
+  const buildingIdInt = parseInt(buildingId);
 
   return (
     <div style={styles.container}>
       {/* Header */}
       <div style={styles.header}>
-        <button onClick={() => navigate('/spots')} style={styles.backButton}>
-          ‹ Back
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <button onClick={() => navigate('/spots')} style={styles.backButton}>
+            ‹ Back
+          </button>
+          <button
+            onClick={() => {
+              if (!isAuthed) {
+                setShowAuthModal(true);
+              } else {
+                toggleFavorite(buildingIdInt);
+              }
+            }}
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              padding: '8px'
+            }}
+          >
+            <AmenityIcon
+              type="heart"
+              size={28}
+              style={{
+                fill: favorites.includes(buildingIdInt) ? '#ff4081' : 'none',
+                stroke: favorites.includes(buildingIdInt) ? '#ff4081' : '#111827',
+                strokeWidth: 2
+              }}
+            />
+          </button>
+        </div>
         <h1 style={styles.buildingTitle}>{building.name}</h1>
       </div>
+
+      <AuthRequiredModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        message="Sign in to favorite spots."
+      />
 
       {/* Floor Navigation */}
       {building.floors.length > 1 && (
@@ -419,9 +525,14 @@ export default function SpotDetailPage() {
 
       {/* Spots List */}
       <div style={styles.spotsList}>
-        {currentFloor.spots.map((spot) => (
+        {currentFloor && currentFloor.spots.map((spot) => (
           <SpotCard key={spot.id} spot={spot} buildingId={parseInt(buildingId)} />
         ))}
+        {(!currentFloor || currentFloor.spots.length === 0) && (
+          <div style={{ padding: '20px', textAlign: 'center', color: '#666' }}>
+            No spots listed for this floor.
+          </div>
+        )}
       </div>
     </div>
   );
@@ -582,9 +693,9 @@ const styles = {
   },
   metricsGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))',
     gap: '12px',
-    marginBottom: '24px',
+    marginBottom: '20px',
   },
   metricBox: {
     display: 'flex',

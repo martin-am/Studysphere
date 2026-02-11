@@ -37,7 +37,7 @@ export function useUserCheckIn() {
         setLoading(false);
     };
 
-    const handleCheckIn = async (locationId) => {
+    const handleCheckIn = async (locationId, roomId = null) => {
         setError('');
         // 1. CHECK: Does this user already have a row in the table?
         const { data: existingRows, error: fetchError } = await supabase
@@ -57,11 +57,13 @@ export function useUserCheckIn() {
         // 2. DECIDE: Update existing OR Insert new
         if (existingRows && existingRows.length > 0) {
             // REUSE: Update the location_id to the NEW spot, reset created_at to NOW
+            // Also update room_id (nullable)
             const rowId = existingRows[0].id;
             const response = await supabase
                 .from('check_ins')
                 .update({
                     location_id: locationId,
+                    room_id: roomId, // Can be null
                     created_at: new Date().toISOString(), // Reset the clock
                     checked_out_at: null // Make them active again
                 })
@@ -77,6 +79,7 @@ export function useUserCheckIn() {
                 .from('check_ins')
                 .insert({
                     location_id: locationId,
+                    room_id: roomId,
                     client_id: clientId,
                     created_at: new Date().toISOString(),
                     checked_out_at: null

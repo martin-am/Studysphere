@@ -3,7 +3,8 @@ import { useState, useEffect } from "react";
 import { useTheme } from "./ThemeContext";
 import { signIn, signUp, signOut, getCurrentUser } from "./services/authService";
 import { useFavorites } from "./hooks/useFavorites";
-import { studySpots } from "./studySpotsData";
+// import { studySpots } from "./studySpotsData"; // Removed static import
+import { useSpots } from "./context/SpotsContext";
 import NotificationList from "./components/NotificationList";
 // import DataMigration from "./components/DataMigration"; // Removed
 
@@ -25,6 +26,7 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState(null);
   const { favorites, toggleFavorite, loading: favLoading } = useFavorites();
+  const { spots: studySpots } = useSpots(); // Use context data
 
 
   useEffect(() => {

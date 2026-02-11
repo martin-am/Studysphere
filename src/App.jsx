@@ -15,6 +15,8 @@ import { ThemeProvider } from "./ThemeContext";
 import { SpotBrowserProvider } from "./context/SpotBrowserContext";
 import BottomNav from "./components/BottomNav";
 import { NotificationProvider } from "./hooks/useNotifications.jsx";
+import { SpotsProvider } from "./context/SpotsContext";
+import { LocationProvider } from "./context/LocationContext"; // Added Import
 
 // --- 3. CREATE A NEW COMPONENT TO HANDLE THE SWITCH ---
 function AppLayout() {
@@ -94,15 +96,19 @@ export default function App() {
   return (
     // --- 4. WRAP EVERYTHING IN THE RoutingProvider AND ThemeProvider ---
     <ThemeProvider>
-      <RoutingProvider>
-        <SpotBrowserProvider>
-          <NotificationProvider>
-            <Router>
-              <AppLayout />
-            </Router>
-          </NotificationProvider>
-        </SpotBrowserProvider>
-      </RoutingProvider>
+      <LocationProvider>
+        <RoutingProvider>
+          <SpotBrowserProvider>
+            <SpotsProvider>
+              <NotificationProvider>
+                <Router>
+                  <AppLayout />
+                </Router>
+              </NotificationProvider>
+            </SpotsProvider>
+          </SpotBrowserProvider>
+        </RoutingProvider>
+      </LocationProvider>
     </ThemeProvider>
   );
 }

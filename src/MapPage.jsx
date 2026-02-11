@@ -4,7 +4,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./index.css";
-import { studySpots } from './studySpotsData';
+// import { studySpots } from './studySpotsData'; // Removed static import
+import { useSpots } from './context/SpotsContext';
+import { useLocationContext } from './context/LocationContext';
 import { supabase } from './supabaseClient';
 import { useCheckIns } from './hooks/useCheckIns';
 import { getBusynessColor } from './components/BusynessIndicator';
@@ -56,6 +58,8 @@ export default function MapPage() {
   const [anonClientId] = useState(getAnonClientId()); // The persistent anonymous ID (UUID string)
   const [nearbyCounts, setNearbyCounts] = useState({}); // { spotId: count, ... }
   const [checkInCounts, setCheckInCounts] = useState({}); // Stores live check-in totals
+  const { spots: studySpots, loading: spotsLoading } = useSpots(); // Use context data
+  const { location: globalLocation } = useLocationContext(); // <-- ADDED GLOBAL LOCATION FROM CONTEXT
 
   const pingerIntervalRef = useRef(null);
   const updaterIntervalRef = useRef(null); // <-- FIX: Declared here
@@ -86,6 +90,7 @@ export default function MapPage() {
 
   const location = useLocation();
   const navigate = useNavigate();
+  const [isRouteActive, setIsRouteActive] = useState(false); // State for Exit Directions button
 
   // --- NEW: Get real-time busyness data for all spots ---
   const { checkIns: allSpotsBusyness } = useCheckIns(null, 10000); // null = fetch all spots
@@ -549,121 +554,67 @@ export default function MapPage() {
       }
     };
 
-  }, []);
+  }, [studySpots]); // Re-run when spots data loads
 
-  // --- NEW EFFECT TO START GEOLOCATION (THE BLUE DOT) ---
+  // --- SYNC GLOBAL LOCATION TO MAP MARKER (Replaces local watcher) ---
   useEffect(() => {
-    // 1. Wait for map to load before starting
-    if (!isMapLoaded) return;
+    if (!isMapLoaded || !globalLocation) return;
 
-    const startWatching = () => {
-      if (watchIdRef.current) return;
+    // We have a location! Update status
+    setGeoPermissionStatus('granted');
 
-      watchIdRef.current = navigator.geolocation.watchPosition(
-        async (position) => {
-          // --- CRITICAL FIX: Update status without restarting the watcher ---
-          // We set this to 'granted' so the Pinger knows it can start.
-          setGeoPermissionStatus('granted');
+    const { latitude, longitude } = globalLocation;
+    const map = mapRef.current;
+    if (!map) return;
 
-          const { longitude, latitude } = position.coords;
-          const map = mapRef.current; if (!map) return;
-          const userCoords = [longitude, latitude];
+    // Update Ref for other components
+    userLocationRef.current = { latitude, longitude };
 
-          // Update the Ref so the Pinger can read it
-          userLocationRef.current = { longitude, latitude };
-
-          // --- REVERSE GEOCODING & POPUP LOGIC ---
-          const fallbackAddress = `Coords: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
-          let address = fallbackAddress;
-          let nameFromAPI = "";
-
-          const addrUrl = `https://api.maptiler.com/geocoding/${longitude},${latitude}.json?key=${MAPTILER_KEY}`;
-          const poiUrl = `https://api.maptiler.com/geocoding/${longitude},${latitude}.json?key=${MAPTILER_KEY}&types=poi&limit=1`;
-
-          try {
-            const [addrResponse, poiResponse] = await Promise.all([fetch(addrUrl), fetch(poiUrl)]);
-            if (addrResponse.ok) {
-              const addrData = await addrResponse.json();
-              address = addrData?.features?.[0]?.place_name || fallbackAddress;
-            }
-            if (poiResponse.ok) {
-              const poiData = await poiResponse.json();
-              nameFromAPI = poiData?.features?.[0]?.text || "";
-            }
-          } catch (err) {
-            console.warn("User location reverse geocode error:", err);
-          }
-
-          const finalTitle = "Your Location";
-          const hasValidName = nameFromAPI && nameFromAPI.trim() !== "" && !nameFromAPI.startsWith("-");
-          const subtitleText = hasValidName ? escapeHtml(nameFromAPI) : escapeHtml(address);
-
-          const popupHtml = `<div class="custom-spot-popup custom-click-popup" style="padding:10px;">
-                                <strong>${escapeHtml(finalTitle)}</strong>
-                                <div style="font-size:12px;color:#333;margin-top:2px;">${subtitleText}</div>
-                                <button class="custom-popup-close-button maplibregl-popup-close-button">&times;</button>
-                             </div>`;
-
-          if (!userLocationMarkerRef.current) {
-            const el = document.createElement('div');
-            const innerEl = document.createElement('div');
-            innerEl.className = 'custom-user-marker';
-            el.appendChild(innerEl);
-
-            const userPopup = new maplibregl.Popup({ offset: 25, closeButton: false }).setHTML(popupHtml);
-
-            userPopup.on("open", () => {
-              const closeBtn = userPopup.getElement().querySelector('.custom-popup-close-button');
-              if (closeBtn) closeBtn.onclick = () => userPopup.remove();
-            });
-
-            userLocationMarkerRef.current = new maplibregl.Marker({ element: el, anchor: 'bottom' })
-              .setLngLat(userCoords)
-              .setPopup(userPopup)
-              .addTo(map);
-
-            if (isAutoPanEnabledRef.current && !location.state?.id) {
-              map.flyTo({ center: userCoords, zoom: 17, essential: true });
-            }
-          } else {
-            userLocationMarkerRef.current.setLngLat(userCoords);
-            const userPopup = userLocationMarkerRef.current.getPopup();
-            if (userPopup) {
-              userPopup.setHTML(popupHtml);
-              userPopup.once("open", () => {
-                const closeBtn = userPopup.getElement().querySelector('.custom-popup-close-button');
-                if (closeBtn) closeBtn.onclick = () => userPopup.remove();
-              });
-              userPopup.setLngLat(userCoords);
-            }
-          }
-
-          if (isAutoPanEnabledRef.current && !isUserInteractingRef.current) {
-            map.panTo(userCoords);
-          }
-          updateRecenterButtonVisibility();
-        },
-        (error) => {
-          console.warn(`watchPosition error: ${error.message}`);
-          if (error.code === 1) setGeoPermissionStatus('denied');
-        },
-        { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
-      );
-    };
-
-    // 2. Start immediately if browser supports it
-    if (navigator.geolocation) {
-      startWatching();
+    // DETECT STALE MARKER (from HMR or previous state)
+    if (userLocationMarkerRef.current) {
+      const el = userLocationMarkerRef.current.getElement();
+      // Check if our custom inner element exists. If not, it's stale/wrong.
+      if (el && !el.querySelector('.custom-user-marker')) {
+        userLocationMarkerRef.current.remove();
+        userLocationMarkerRef.current = null;
+      }
     }
 
-    return () => {
-      if (watchIdRef.current) { navigator.geolocation.clearWatch(watchIdRef.current); }
-    };
+    // Create or Update Marker
+    if (!userLocationMarkerRef.current) {
+      const el = document.createElement('div');
+      el.className = 'user-marker-container';
+      // Ensure container has size
+      el.style.width = '40px';
+      el.style.height = '40px';
 
-    // --- DEPENDENCY CHANGE ---
-    // We REMOVED 'geoPermissionStatus' from here. 
-    // This ensures the watcher doesn't reset when we grant permission.
-  }, [isMapLoaded, location.state?.id]);
+      const innerEl = document.createElement('div');
+      innerEl.className = 'custom-user-marker';
+
+      // INLINE STYLES TO FORCE VISIBILITY
+      innerEl.style.width = '100%';
+      innerEl.style.height = '100%';
+      innerEl.style.backgroundImage = "url('https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/location_marker.png')";
+      innerEl.style.backgroundSize = 'contain';
+      innerEl.style.backgroundRepeat = 'no-repeat';
+      innerEl.style.backgroundPosition = 'center';
+
+      el.appendChild(innerEl);
+
+      userLocationMarkerRef.current = new maplibregl.Marker({ element: el })
+        .setLngLat([longitude, latitude])
+        .addTo(map);
+
+    } else {
+      userLocationMarkerRef.current.setLngLat([longitude, latitude]);
+    }
+
+    // Auto-pan logic
+    if (isAutoPanEnabledRef.current && !isUserInteractingRef.current) {
+      map.panTo([longitude, latitude]);
+    }
+
+  }, [globalLocation, isMapLoaded]);
 
   // --- NEW EFFECT TO HANDLE SPOT NAVIGATION (WITH OPENROUTESERVICE) ---
   useEffect(() => {
@@ -742,6 +693,7 @@ export default function MapPage() {
           if (data.features && data.features.length > 0) {
             const geometry = data.features[0].geometry; // The line data
             map.getSource('route').setData(geometry); // Draw line
+            setIsRouteActive(true); // Show Exit Button
 
             // Fit map to route
             const bounds = new maplibregl.LngLatBounds();
@@ -766,27 +718,32 @@ export default function MapPage() {
         });
     };
 
-    // 7. MAIN LOGIC
-    if (geoPermissionStatus === 'denied' || geoPermissionStatus === 'unsupported') {
-      // User has blocked location, just show the spot
-      // showSpotOnly("Location disabled. Showing spot only."); //Comment for showing spot only
-    } else if (geoPermissionStatus === 'granted' || geoPermissionStatus === 'prompt') {
-      // User has *either* already granted, or will be prompted now.
-      // We use getCurrentPosition() because it's a one-time request that
-      // will also trigger the permission prompt if needed.
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          // SUCCESS: We have the user's location
-          const { longitude, latitude } = position.coords;
-          fetchAndDrawRoute(longitude, latitude);
-        },
-        (error) => {
-          // ERROR: User clicked "Block" or GPS failed
-          console.warn(`Geolocation error (${error.code}): ${error.message}`);
-          showSpotOnly("Location denied or unavailable. Showing spot only.");
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 } // 10 sec timeout
-      );
+    // 7. MAIN LOGIC (Updated to use Global Context)
+    if (globalLocation) {
+      // We have location from context! Use it immediately.
+      const { longitude, latitude } = globalLocation;
+      fetchAndDrawRoute(longitude, latitude);
+    } else {
+      // No global location yet? 
+      // We could try to fetch it, but usually globalLocation should be available if permission is granted.
+      // If it's loading, maybe we wait? But for now, let's keep the fallback simple.
+
+      if (geoPermissionStatus === 'denied' || geoPermissionStatus === 'unsupported') {
+        showSpotOnly("Location disabled. Showing spot only.");
+      } else {
+        // Fallback to trying to get it manually if context is null (rare cases)
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const { longitude, latitude } = position.coords;
+            fetchAndDrawRoute(longitude, latitude);
+          },
+          (error) => {
+            console.warn(`Geolocation error (${error.code}): ${error.message}`);
+            showSpotOnly("Location denied or unavailable. Showing spot only.");
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+      }
     }
   }, [location.state?.id, navigate, isMapLoaded, geoPermissionStatus]); // <-- Add geoPermissionStatus
 
@@ -1047,7 +1004,19 @@ export default function MapPage() {
         const placeName = f.text || "Result";
         const fullAddress = f.place_name || "";
         const popup = createPopup(lon, lat, placeName, fullAddress);
-        const marker = new maplibregl.Marker({ color: "#007bff" }).setLngLat([lon, lat]).setPopup(popup).addTo(map);
+
+        // CREATE CUSTOM MARKER ELEMENT (Paw Icon)
+        const el = document.createElement('div');
+        el.className = 'search-result-marker';
+        el.style.width = '35px'; // Slightly larger for visibility
+        el.style.height = '35px';
+        el.style.backgroundImage = "url('https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png')";
+        el.style.backgroundSize = 'contain';
+        el.style.backgroundRepeat = 'no-repeat';
+        el.style.backgroundPosition = 'center';
+        el.style.cursor = 'pointer';
+
+        const marker = new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).setPopup(popup).addTo(map);
         resultMarkersRef.current.push(marker);
       });
 
@@ -1110,6 +1079,7 @@ export default function MapPage() {
           'geometry': { 'type': 'LineString', 'coordinates': [] }
         });
       }
+      setIsRouteActive(false); // Hide Exit Button
 
       // --- ADDED THIS BLOCK ---
       // This cancels the "spot view" or "click view"
@@ -1291,6 +1261,29 @@ export default function MapPage() {
     setIsModalOpen(false);
   };
 
+  // Handler for Exit Directions
+  const handleExitDirections = () => {
+    const map = mapRef.current;
+    if (map) {
+      // Clear route
+      const routeSource = map.getSource('route');
+      if (routeSource) {
+        routeSource.setData({
+          'type': 'Feature', 'properties': {},
+          'geometry': { 'type': 'LineString', 'coordinates': [] }
+        });
+      }
+
+      // Remove popups and click marker
+      if (popupRef.current) { popupRef.current.remove(); popupRef.current = null; }
+      if (clickMarkerRef.current) { clickMarkerRef.current.remove(); clickMarkerRef.current = null; }
+
+      setIsRouteActive(false);
+      isNavigatingRef.current = false;
+      setIsAutoPanEnabled(true);
+    }
+  };
+
   return (
     <div style={{ position: "relative", height: "100%", width: "100%", overflow: "hidden" }}>
       {/* Sidebar (Corrected) */}
@@ -1335,15 +1328,13 @@ export default function MapPage() {
           )}
         </div>
 
-        {/* --- THIS IS THE MISSING LINE --- */}
         <div className="results-note">Results limited to UConn Storrs area.</div>
-        {/* --- END OF MISSING LINE --- */}
 
       </div>
 
       <div ref={mapContainerRef} className="map-container" />
-      {/* 4. ADD THE SATELLITE TOGGLE BUTTON */}
-      {/* Positioned absolutely to sit below the standard +/- zoom controls */}
+
+      {/* Satellite Toggle */}
       <button
         className="map-style-toggle-btn"
         onClick={() => setIsSatellite(!isSatellite)}
@@ -1357,7 +1348,7 @@ export default function MapPage() {
 
       {errorMessage && (<div className="error-message">{errorMessage}</div>)}
 
-      {/* --- NEW: Toast Notification --- */}
+      {/* Toast Notification */}
       {toastMessage && (
         <div style={{
           position: 'absolute', top: '20px', left: '50%', transform: 'translateX(-50%)',
@@ -1368,9 +1359,40 @@ export default function MapPage() {
           {toastMessage}
         </div>
       )}
-      {/* ------------------------------- */}
 
-      {/* Recenter Button JSX (Unchanged) */}
+      {/* Exit Directions Button (Above Recenter) */}
+      {isRouteActive && (
+        <button
+          className="exit-directions-button"
+          onClick={handleExitDirections}
+          title="Exit Directions"
+          style={{
+            position: 'absolute',
+            bottom: '80px', // Just above typical recenter/zoom controls
+            right: '10px',
+            background: 'white',
+            border: 'none',
+            borderRadius: '4px',
+            padding: '8px',
+            boxShadow: '0 0 0 2px rgba(0,0,0,0.1)',
+            cursor: 'pointer',
+            zIndex: 10,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '30px',
+            height: '30px'
+          }}
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+          <span className="sr-only">Exit</span>
+        </button>
+      )}
+
+      {/* Recenter Button JSX */}
       {showRecenterButton && (
         <button className="recenter-button" onClick={handleRecenter}>
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
@@ -1382,9 +1404,9 @@ export default function MapPage() {
       <SpotActionModal
         isOpen={isModalOpen}
         location={selectedLocation}
-        userLocation={userLocationRef.current}
+        userLocation={userLocationRef.current && { lat: userLocationRef.current.latitude, lng: userLocationRef.current.longitude }}
         currentCheckIn={activeCheckIn && activeCheckIn.location_id === (selectedLocation?.id || selectedLocation) ? activeCheckIn : null}
-        onCheckIn={activeCheckIn ? handleCheckOut : handleCheckIn} // Fix props based on implementation
+        onCheckIn={handleCheckIn}
         onCheckOut={handleCheckOut}
         onClose={() => setIsModalOpen(false)}
         initialMode={modalInitialMode}
