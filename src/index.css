@@ -716,6 +716,29 @@ html.dark-mode .custom-user-marker {
   /* Slightly longer, smoother */
 }
 
+
+/* Custom User Location Marker (Black Icon) */
+.custom-user-marker {
+  width: 40px;
+  height: 40px;
+  background-image: url('https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/location_marker.png');
+  background-size: cover;
+  background-position: center;
+  cursor: pointer;
+  z-index: 100;
+  /* Ensure it's above other markers */
+}
+
+/* Dark Mode: Make the marker black */
+[data-theme='dark'] .custom-user-marker {
+  filter: brightness(0) invert(0);
+  /* Force black. If image is transparent png, this makes non-transparent parts black. */
+}
+
+/* Dark mode support: Invert to make it white/black if needed, or if the user meant it *becomes* black */
+/* The user said "Dark mode changed this image black". If the image is white, maybe they want it black in dark mode? */
+/* Or maybe it was just a statement of fact. Let's just stick to the URL for now. */
+
 /* --- Check-In Modal Styles --- */
 /* Mobile-first bottom sheet modal for study space check-ins */
 

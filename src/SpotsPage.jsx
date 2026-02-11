@@ -2,11 +2,13 @@
 import { useState, useMemo, useLayoutEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { studySpots } from './studySpotsData';
+// import { studySpots } from './studySpotsData'; // Removed static import
+import { useSpots } from './context/SpotsContext';
 import { useSpotBrowser } from './context/SpotBrowserContext';
 import { useFavorites } from './hooks/useFavorites';
 import './Spots.css'; // Import the new CSS
 import AmenityIcon from './components/AmenityIcon';
+import SpotCard from './components/SpotCard';
 
 // --- Helper Components ---
 const BusynessBar = ({ percentage }) => {
@@ -54,6 +56,7 @@ export default function SpotsPage() {
     scrollPosition, setScrollPosition
   } = useSpotBrowser();
   const { favorites, toggleFavorite } = useFavorites();
+  const { spots: studySpots, loading } = useSpots(); // Use context data
 
   // Scroll Restoration
   useLayoutEffect(() => {
@@ -160,105 +163,24 @@ export default function SpotsPage() {
       </div>
 
       <div className="spots-grid">
-        {filteredSpots.length === 0 ? (
+        {loading ? (
+          <div style={{ color: 'var(--text-secondary)', padding: '20px', textAlign: 'center' }}>Loading spots...</div>
+        ) : filteredSpots.length === 0 ? (
           <p className="spots-empty">No spots match your filters.</p>
         ) : (
           filteredSpots.map((spot) => (
-            <motion.div
-              key={spot.id}
-              className="spot-card"
-              onClick={() => handleSpotClick(spot)}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              <motion.div
-                layoutId={shouldReduceMotion ? undefined : `image-${spot.id}`}
-                className="spot-card-image"
-                style={{ backgroundImage: `url(${spot.imageUrl})` }}
-              >
-                <div className="spot-overlay" />
-                {/* Top Right: Map Button */}
-                <div style={{ position: 'absolute', top: '10px', right: '10px' }}>
-                  <button
-                    className="spot-map-btn"
-                    onClick={(e) => handleShowOnMap(spot, e)}
-                  >
-                    <AmenityIcon type="map_pin" size={16} /> Map
-                  </button>
-                </div>
-
-                {/* Bottom Left: Name + Favorite */}
-                <div className="spot-name-container" style={{
-                  position: 'absolute',
-                  bottom: '10px',
-                  left: '10px',
-                  right: '10px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}>
-                  <motion.span
-                    layoutId={shouldReduceMotion ? undefined : `title-${spot.id}`}
-                    className="spot-name-text"
-                    style={{
-                      color: 'white',
-                      fontWeight: 'bold',
-                      fontSize: '1.1rem',
-                      textShadow: '0 2px 4px rgba(0,0,0,0.5)'
-                    }}
-                  >
-                    {spot.nameShort || spot.name}
-                  </motion.span>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleFavorite(spot.id);
-                    }}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      cursor: 'pointer',
-                      padding: '0',
-                      display: 'flex',
-                      alignItems: 'center',
-                      filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))'
-                    }}
-                  >
-                    <AmenityIcon
-                      type="heart"
-                      size={22}
-                      style={{
-                        fill: favorites.includes(spot.id) ? '#ff4081' : 'none',
-                        stroke: favorites.includes(spot.id) ? '#ff4081' : 'white',
-                        strokeWidth: 2.5
-                      }}
-                    />
-                  </button>
-                </div>
-              </motion.div>
-
-              <div className="spot-card-content">
-                <BusynessBar percentage={spot.averageBusyness} />
-
-                <div className="spot-rating">
-                  <span className="star-icon">★</span>
-                  <span>{spot.rating}</span>
-                  <span className="review-count">({spot.reviewCount})</span>
-                </div>
-
-                {/* Visual amenities icons for the card footer */}
-                <div className="spot-amenities-list">
-                  {spot.amenities?.hasWifi && <span title="WiFi" className="amenity-icon"><AmenityIcon type="wifi" size={18} /></span>}
-                  {spot.amenities?.hasOutlets && <span title="Outlets" className="amenity-icon"><AmenityIcon type="outlets" size={18} /></span>}
-                  {spot.amenities?.isQuiet && <span title="Quiet Area" className="amenity-icon"><AmenityIcon type="noise" size={18} /></span>}
-                  {spot.amenities?.hasFood && <span title="Food Nearby" className="amenity-icon"><AmenityIcon type="food" size={18} /></span>}
-                </div>
-              </div>
-            </motion.div>
+            <div key={spot.id} className="spot-card-wrapper">
+              <SpotCard
+                spot={spot}
+                onClick={() => handleSpotClick(spot)}
+                verboseStatus={true}
+                style={{ height: '100%' }}
+              />
+            </div>
           ))
         )
         }
-      </div >
-    </div >
+      </div>
+    </div>
   );
 }

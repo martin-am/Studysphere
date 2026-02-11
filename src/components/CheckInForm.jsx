@@ -2,7 +2,8 @@
 import React, { useState, useEffect } from 'react';
 import { getBusynessColor } from './BusynessIndicator';
 import { getUserLocation, isWithinRange } from '../utils/geofencing';
-import { studySpots } from '../studySpotsData';
+// import { studySpots } from '../studySpotsData'; // Removed static import
+import { useSpots } from '../context/SpotsContext';
 
 /**
  * CheckInForm Component
@@ -18,12 +19,14 @@ import { studySpots } from '../studySpotsData';
  */
 export function CheckInForm({
   spotId,
+  roomId = null, // Added optional roomId
   spotName = 'Study Spot',
   userId = null,
   onSubmit,
   onCancel = null,
   existingCheckIn = null
 }) {
+  const { spots: studySpots } = useSpots(); // Use context data
   const [busynessLevel, setBusynessLevel] = useState(3);
   const [comment, setComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);

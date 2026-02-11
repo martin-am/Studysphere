@@ -1,6 +1,7 @@
 // src/FloorBusyness.jsx
 import { useParams, useNavigate } from 'react-router-dom';
-import { studySpots } from './studySpotsData';
+// import { studySpots } from './studySpotsData'; // Removed static import
+import { useSpots } from './context/SpotsContext';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import AmenityIcon from './components/AmenityIcon';
@@ -8,7 +9,8 @@ import AmenityIcon from './components/AmenityIcon';
 export default function FloorBusyness() {
     const { buildingId } = useParams();
     const navigate = useNavigate();
-    const spot = studySpots.find(s => s.id === parseInt(buildingId));
+    const { spots } = useSpots(); // Use context data
+    const spot = spots.find(s => s.id === parseInt(buildingId));
 
     if (!spot) {
         return <div style={{ padding: '20px', textAlign: 'center' }}>Building not found</div>;

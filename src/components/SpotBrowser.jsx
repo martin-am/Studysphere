@@ -3,7 +3,7 @@ import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import SpotCard from './SpotCard';
 
-export default function SpotBrowser({ spots, selectedSpot, onSelectSpot }) {
+export default function SpotBrowser({ spots, selectedSpot, onSelectSpot, showFavorite = true }) {
     const [searchQuery, setSearchQuery] = useState('');
     const [activeFilters, setActiveFilters] = useState([]);
     const [sortBy, setSortBy] = useState('rating'); // rating, reviews, newest
@@ -73,12 +73,14 @@ export default function SpotBrowser({ spots, selectedSpot, onSelectSpot }) {
                         onChange={(e) => setSearchQuery(e.target.value)}
                         style={{
                             width: '100%',
+                            boxSizing: 'border-box', // Fix overflow
                             padding: '10px 12px 10px 40px',
                             borderRadius: '8px',
                             border: '1px solid var(--border-color)',
                             backgroundColor: 'var(--bg-secondary)',
                             color: 'var(--text-primary)',
-                            fontSize: '0.95rem'
+                            fontSize: '0.95rem',
+                            outline: 'none'
                         }}
                     />
                     <span style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', opacity: 0.5 }}>
@@ -132,25 +134,45 @@ export default function SpotBrowser({ spots, selectedSpot, onSelectSpot }) {
                 <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                     {sortedAndFilteredSpots.length} results
                 </span>
-                <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    style={{
-                        background: 'none',
-                        border: 'none',
-                        color: 'var(--text-primary)',
-                        fontSize: '0.85rem',
-                        fontWeight: '600',
-                        cursor: 'pointer'
-                    }}
-                >
-                    <option value="rating">Top Rated</option>
-                    <option value="reviews">Most Reviewed</option>
-                </select>
+
+                <div style={{ position: 'relative' }}>
+                    <select
+                        value={sortBy}
+                        onChange={(e) => setSortBy(e.target.value)}
+                        style={{
+                            appearance: 'none',
+                            backgroundColor: 'var(--bg-secondary)',
+                            border: '1px solid var(--border-color)',
+                            color: 'var(--text-primary)',
+                            padding: '4px 24px 4px 10px',
+                            borderRadius: '6px',
+                            fontSize: '0.85rem',
+                            fontWeight: '500',
+                            cursor: 'pointer',
+                            outline: 'none',
+                            boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
+                        }}
+                    >
+                        <option value="rating">Top Rated</option>
+                        <option value="reviews">Most Reviewed</option>
+                    </select>
+                    {/* Custom Arrow */}
+                    <div style={{
+                        position: 'absolute',
+                        right: '8px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        pointerEvents: 'none',
+                        color: 'var(--text-secondary)',
+                        fontSize: '0.7rem'
+                    }}>
+                        ▼
+                    </div>
+                </div>
             </div>
 
             {/* List */}
-            <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
+            <div style={{ flex: 1, overflowY: 'auto', padding: '16px', paddingBottom: '100px' }}>
                 <AnimatePresence mode='popLayout'>
                     {sortedAndFilteredSpots.map(spot => (
                         <div key={spot.id} style={{ marginBottom: '16px' }}>
@@ -158,6 +180,7 @@ export default function SpotBrowser({ spots, selectedSpot, onSelectSpot }) {
                                 spot={spot}
                                 isSelected={selectedSpot?.id === spot.id}
                                 onClick={() => onSelectSpot(spot)}
+                                showFavorite={showFavorite}
                             />
                         </div>
                     ))}

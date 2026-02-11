@@ -1,24 +1,70 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import AmenityIcon from './components/AmenityIcon'; // Added missing import
-// 1. IMPORT GEOFENCING UTILS & DATA
-import { getUserLocation, isWithinRange } from './utils/geofencing';
-import { studySpots } from './studySpotsData';
 import { useSpotBrowser } from './context/SpotBrowserContext';
-import { useFavorites } from './hooks/useFavorites'; // Added import
+import { useSpots } from './context/SpotsContext';
+import { useFavorites } from './hooks/useFavorites';
+import AuthRequiredModal from './components/AuthRequiredModal';
+import AmenityIcon from './components/AmenityIcon';
+
+// --- GEOLOCATION HELPERS ---
+const getUserLocation = () => {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("Geolocation is not supported by your browser."));
+    } else {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          resolve({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude
+          });
+        },
+        (error) => {
+          reject(error);
+        }
+      );
+    }
+  });
+};
+
+const getDistanceFromLatLonInM = (lat1, lon1, lat2, lon2) => {
+  var R = 6371; // Radius of the earth in km
+  var dLat = deg2rad(lat2 - lat1);  // deg2rad below
+  var dLon = deg2rad(lon2 - lon1);
+  var a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2)
+    ;
+  var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  var d = R * c; // Distance in km
+  return d * 1000; // Distance in meters
+};
+
+const deg2rad = (deg) => {
+  return deg * (Math.PI / 180);
+};
+
+const isWithinRange = (userCoords, spotCoords, rangeMeters) => {
+  if (!userCoords || !spotCoords) return false;
+  const distance = getDistanceFromLatLonInM(userCoords.lat, userCoords.lng, spotCoords.lat, spotCoords.lng);
+  return distance <= rangeMeters;
+};
 
 const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut, onClose, userLocation, initialMode = 'check-in' }) => {
   // viewState: 'menu' | 'check-in' | 'checking-in' | 'checked-in' | 'error' | 'idle'
   const [viewState, setViewState] = useState(initialMode);
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   const navigate = useNavigate();
   const { setLastClickedId } = useSpotBrowser();
-  const { favorites, toggleFavorite } = useFavorites(); // Added hook call
+  const { spots: studySpots } = useSpots(); // Use context data
+  const { favorites, toggleFavorite, isAuthed } = useFavorites(); // Added hook call
   const [checkInTime, setCheckInTime] = useState(null);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [errorMessage, setErrorMessage] = useState('');
 
-  // Time Inputs
+  // ... (rest of state)
   const [hours, setHours] = useState('');
   const [minutes, setMinutes] = useState('');
   const [seconds, setSeconds] = useState('');
@@ -41,6 +87,17 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
     });
   };
 
+  const handleFavoriteClick = (e) => {
+    e.stopPropagation();
+    if (!isAuthed) {
+      setShowAuthModal(true);
+      return;
+    }
+    toggleFavorite(location.id);
+  };
+
+  // ... (handleMoreInfoClick, handleStartCheckInClick, etc. - keep existing)
+
   const handleMoreInfoClick = () => {
     navigate(`/spots/${location.id}`);
   };
@@ -48,6 +105,8 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
   const handleStartCheckInClick = () => {
     setViewState('check-in'); // Switch to the timer form
   };
+
+  // ... (getBusynessColor, getBusynessLabel, triggerHaptic, formatElapsedTime - keep existing)
 
   const getBusynessColor = (level) => {
     if (!level) return 'gray';
@@ -92,40 +151,88 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
       return;
     }
 
-    if ("Notification" in window && Notification.permission === "default") {
-      await Notification.requestPermission();
-    }
-
     setViewState('checking-in');
 
     try {
-      // 1. Check Location / Verification Logic would go here
-      // For brevity, assuming verified or trusting parent props for now
-      // (Restoring the verification logic if needed, but keeping it simple for this UI rework)
-
+      // 1. Get User Location (Use prop if available, else fetch)
       let userCoords = userLocation;
-      if (!userCoords) userCoords = await getUserLocation();
+      if (!userCoords) {
+        try {
+          userCoords = await getUserLocation();
+        } catch (e) {
+          console.warn("Location fetch failed:", e);
+          // Proceeding without userCoords will fail the range check below
+          // unless we decide to skip it. For now, we enforce it.
+        }
+      }
 
-      const targetSpot = studySpots.find(s => s.id === parseInt(location.id));
-      if (!targetSpot) throw new Error("Spot data not found.");
+      // 2. Determine Target Coordinates
+      // Priority: location.coords prop > studySpots lookup
+      let targetCoords = location.coords;
+      let targetName = location.name;
 
-      const isCloseEnough = isWithinRange(userCoords, targetSpot.coords, 150);
-      if (!isCloseEnough) throw new Error(`Too far from ${targetSpot.name}. Must be within 150m.`);
+      if (!targetCoords) {
+        // Fallback to finding it in the context data
+        const targetSpot = studySpots.find(s => s.id === parseInt(location.id));
+        if (targetSpot) {
+          targetCoords = targetSpot.coords;
+          targetName = targetSpot.name;
+        }
+      }
 
+      if (!targetCoords) {
+        throw new Error("Could not determine spot location coordinates.");
+      }
+
+      // 3. Verify Range
+      // Relaxed range to 150m as requested (Strict Geofence)
+      const MAX_RANGE_METERS = 150; // 800m range
+      if (userCoords) {
+        const isCloseEnough = isWithinRange(userCoords, { lat: targetCoords[1], lng: targetCoords[0] }, MAX_RANGE_METERS);
+        // data usually [lng, lat] for MapLibre/GeoJSON, verify!
+        // studySpotsData.js says: coords: [-72.25..., 41.80...] (lng, lat)
+        // isWithinRange expects { lat, lng } objects usually?
+        // Let's check getDistanceFromLatLonInM: lat1, lon1...
+        // isWithinRange implementation:
+        // const distance = getDistanceFromLatLonInM(userCoords.lat, userCoords.lng, spotCoords.lat, spotCoords.lng);
+        // So spotCoords must be { lat, lng }.
+
+        // If targetCoords is array [lng, lat]:
+        const spotCoordsObj = Array.isArray(targetCoords)
+          ? { lng: targetCoords[0], lat: targetCoords[1] }
+          : targetCoords;
+
+        const dist = getDistanceFromLatLonInM(userCoords.lat, userCoords.lng, spotCoordsObj.lat, spotCoordsObj.lng);
+
+        if (dist > MAX_RANGE_METERS) {
+          throw new Error(`You are too far from ${targetName}. (${Math.round(dist)}m away, max ${MAX_RANGE_METERS}m)`);
+        }
+      } else {
+        // Optionally allow check-in if GPS fails? User req implies "even if I am near".
+        // If we don't have userCoords, we can't verify.
+        throw new Error("Could not determine your location. Please ensure GPS is enabled.");
+      }
+
+      // 4. Submit
       const success = await onCheckIn(location.id, totalMs);
 
       if (success === false) {
-        setViewState('check-in'); // Go back to form
+        setViewState('check-in'); // Go back
       } else {
         setViewState('checked-in');
         setCheckInTime(Date.now());
         setElapsedTime(0);
         setHours(''); setMinutes(''); setSeconds('');
+
+        // Non-blocking notification request AFTER success
+        if ("Notification" in window && Notification.permission === "default") {
+          Notification.requestPermission().catch(() => { });
+        }
       }
     } catch (error) {
       console.error("Check-in failed:", error);
       setViewState('error');
-      setErrorMessage(error.message || 'Failed to check in.');
+      setErrorMessage(error.message);
     }
   };
 
@@ -140,15 +247,13 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
       setTimeout(() => { onClose(); }, 300);
     } catch (error) {
       setViewState('error');
-      setErrorMessage(error.message || 'Failed to check out.');
+      setErrorMessage("Failed to check out. Please try again.");
     }
   };
 
   const handleRetry = () => {
     triggerHaptic();
     // If we failed during check-in, go back to check-in form
-    // If we failed during check-out, go back to checked-in state (conceptually)
-    // For now, let's go to 'check-in' default or 'menu' if that was start
     setViewState(initialMode === 'menu' ? 'menu' : 'check-in');
     setErrorMessage('');
   };
@@ -236,10 +341,7 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 {/* Favorite Button (Top Left) */}
                 <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleFavorite(location.id);
-                  }}
+                  onClick={handleFavoriteClick}
                   style={{
                     background: 'none',
                     border: 'none',
@@ -275,10 +377,10 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
             )}
           </div>
 
+          {/* ... (Menu and Form Content check-in-menu-container etc - keep existing) */}
           {/* --- MENU STATE --- */}
           {viewState === 'menu' && (
             <div className="checkin-menu-container" style={{ display: 'flex', gap: '12px', marginTop: '10px' }}>
-              {/* 1. Map Button */}
               <button onClick={handleMapClick} className="cm-menu-btn map-btn">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
@@ -287,7 +389,6 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
                 <span>Map</span>
               </button>
 
-              {/* 2. More Info Button */}
               <button onClick={handleMoreInfoClick} className="cm-menu-btn info-btn">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon">
                   <path strokeLinecap="round" strokeLinejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
@@ -295,7 +396,6 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
                 <span>More Info</span>
               </button>
 
-              {/* 3. Check In Button */}
               <button onClick={handleStartCheckInClick} className="cm-menu-btn checkin-btn">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
@@ -375,6 +475,12 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
               <button className="checkin-button retry-button" onClick={handleRetry}>Try Again</button>
             </div>
           )}
+
+          <AuthRequiredModal
+            isOpen={showAuthModal}
+            onClose={() => setShowAuthModal(false)}
+            message="Sign in to favorite spots and check in."
+          />
 
           {/* Inline Styles for new Menu Buttons */}
           <style>{`

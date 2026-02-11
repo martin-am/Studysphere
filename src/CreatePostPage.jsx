@@ -8,7 +8,8 @@ import ImageUpload from "./components/ImageUpload";
 import SignInModal from "./components/SignInModal";
 import './CreatePost.css'; // Import the new CSS
 import AmenityIcon from './components/AmenityIcon';
-import { studySpots } from "./studySpotsData";
+// import { studySpots } from "./studySpotsData"; // Removed static import
+import { useSpots } from "./context/SpotsContext";
 // import { floorSpots } from "./floorSpotsData"; // Deprecated
 
 
@@ -19,8 +20,10 @@ export default function CreatePostPage() {
   const [title, setTitle] = useState("");
   const [images, setImages] = useState([]); // Array of { file, preview, id }
   const [isLoading, setIsLoading] = useState(false);
+  // const [uploadProgress, setUploadProgress] = useState(0); // Duplicate removed (this line is effectively deleted by replacing with empty string or just removing)
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState("");
+  const { spots: studySpots } = useSpots(); // Use context data
 
   const [eventDetails, setEventDetails] = useState({
     date: "",
@@ -41,6 +44,13 @@ export default function CreatePostPage() {
   const [isCustomRoom, setIsCustomRoom] = useState(false);
   const [customRoomName, setCustomRoomName] = useState("");
   const [customRoomNoise, setCustomRoomNoise] = useState(""); // NEW: Noise Level state
+  const [customTags, setCustomTags] = useState(""); // NEW: Tags (comma separated)
+  const [customAmenities, setCustomAmenities] = useState({
+    hasWifi: true,
+    hasOutlets: false,
+    hasComputers: false,
+    hasWhiteboard: false
+  }); // NEW: Amenities checkboxes
   const [roomStatus, setRoomStatus] = useState(""); // 'Free', 'Busy', 'Class'
   const [availableRooms, setAvailableRooms] = useState([]);
   const [availableFloors, setAvailableFloors] = useState([]);
@@ -72,18 +82,23 @@ export default function CreatePostPage() {
   useEffect(() => {
     const fetchFloors = async () => {
       if (selectedBuilding) {
-        // Fetch distinct floor codes from rooms table
-        const { data, error } = await supabase
-          .from('rooms')
-          .select('floor_code')
-          .eq('spot_id', selectedBuilding);
+        // Fetch building details to get total_floors
+        const { data: buildingData, error } = await supabase
+          .from('spots')
+          .select('total_floors')
+          .eq('spot_id', selectedBuilding)
+          .single();
 
-        if (data) {
-          const dbFloors = [...new Set(data.map(r => r.floor_code))];
-          // Ensure we have at least 1-4 plus any from DB, sorted
-          const allFloors = [...new Set([...dbFloors, '1', '2', '3', '4'])].sort();
+        if (buildingData) {
+          const total = buildingData.total_floors || 1;
+          // Generate array ['1', '2', ..., 'total']
+          const allFloors = Array.from({ length: total }, (_, i) => (i + 1).toString());
           setAvailableFloors(allFloors);
+        } else {
+          // Fallback if fetch fails
+          setAvailableFloors(['1']);
         }
+
         setSelectedFloor(""); // Reset floor when building changes
       } else {
         setAvailableFloors([]);
@@ -101,7 +116,7 @@ export default function CreatePostPage() {
           .from('rooms')
           .select('*')
           .eq('spot_id', selectedBuilding)
-          .eq('floor_code', selectedFloor)
+          .eq('floor_level', selectedFloor)
           .order('name', { ascending: true });
 
         if (error) {
@@ -296,10 +311,12 @@ export default function CreatePostPage() {
       if (isCustomRoom && customRoomName.trim() && selectedBuilding && selectedFloor) {
         const { data: roomId, error: rpcError } = await supabase.rpc('get_or_create_room', {
           p_spot_id: Number(selectedBuilding),
-          p_floor_code: selectedFloor,
+          p_floor_level: selectedFloor,
           p_name: customRoomName.trim(),
           p_status: roomStatus || 'Free',
-          p_noise_level: customRoomNoise
+          p_noise_level: customRoomNoise,
+          p_tags: customTags.split(',').map(t => t.trim()).filter(t => t),
+          p_amenities: Object.keys(customAmenities).filter(k => customAmenities[k])
         });
 
         if (rpcError) {
@@ -721,33 +738,61 @@ export default function CreatePostPage() {
                 </div>
               </div>
 
-              {/* Custom Room Input */}
               {isCustomRoom && (
-                <div className="cp-grid-2" style={{ marginTop: '10px' }}>
-                  <div className="cp-form-group">
-                    <label className="cp-label">Room Name *</label>
+                <>
+                  <div className="cp-grid-2" style={{ marginTop: '10px' }}>
+                    <div className="cp-form-group">
+                      <label className="cp-label">Room Name *</label>
+                      <input
+                        type="text"
+                        className="cp-input"
+                        value={customRoomName}
+                        onChange={(e) => setCustomRoomName(e.target.value)}
+                        placeholder="e.g. Basement Wing B"
+                      />
+                    </div>
+                    <div className="cp-form-group">
+                      <label className="cp-label">Noise Level *</label>
+                      <select
+                        className="cp-input"
+                        value={customRoomNoise}
+                        onChange={(e) => setCustomRoomNoise(e.target.value)}
+                      >
+                        <option value="">Select Level...</option>
+                        <option value="quiet">Quiet 🤫</option>
+                        <option value="moderate">Moderate 💬</option>
+                        <option value="loud">Loud 🗣️</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="cp-form-group" style={{ marginTop: '10px' }}>
+                    <label className="cp-label">Tags (comma separated)</label>
                     <input
                       type="text"
                       className="cp-input"
-                      value={customRoomName}
-                      onChange={(e) => setCustomRoomName(e.target.value)}
-                      placeholder="e.g. Basement Wing B"
+                      value={customTags}
+                      onChange={(e) => setCustomTags(e.target.value)}
+                      placeholder="e.g. Hidden, Cozy, Group Tables"
                     />
                   </div>
+
                   <div className="cp-form-group">
-                    <label className="cp-label">Noise Level *</label>
-                    <select
-                      className="cp-input"
-                      value={customRoomNoise}
-                      onChange={(e) => setCustomRoomNoise(e.target.value)}
-                    >
-                      <option value="">Select Level...</option>
-                      <option value="quiet">Quiet 🤫</option>
-                      <option value="moderate">Moderate 💬</option>
-                      <option value="loud">Loud 🗣️</option>
-                    </select>
+                    <label className="cp-label">Amenities</label>
+                    <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+                      {Object.keys(customAmenities).map(key => (
+                        <label key={key} style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '0.9rem' }}>
+                          <input
+                            type="checkbox"
+                            checked={customAmenities[key]}
+                            onChange={(e) => setCustomAmenities({ ...customAmenities, [key]: e.target.checked })}
+                          />
+                          {key.replace('has', '').replace(/([A-Z])/g, ' $1').trim()}
+                        </label>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                </>
               )}
             </div>
 
