@@ -161,8 +161,25 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
 
                 {/* Card Content */}
                 <div style={{ padding: '12px', flex: 1, display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <div style={{ fontWeight: '600', fontSize: '1rem', lineHeight: '1.2', color: 'var(--text-primary)' }}>
-                        {spot.name}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <div style={{ fontWeight: '600', fontSize: '1rem', lineHeight: '1.2', color: 'var(--text-primary)' }}>
+                            {spot.name}
+                        </div>
+                        {spot.isOfficial && (
+                            <span style={{
+                                fontSize: '0.65rem',
+                                fontWeight: '700',
+                                padding: '2px 6px',
+                                borderRadius: '4px',
+                                backgroundColor: 'rgba(34, 197, 94, 0.15)',
+                                color: '#16a34a',
+                                whiteSpace: 'nowrap',
+                                letterSpacing: '0.3px',
+                                flexShrink: 0
+                            }}>
+                                ✓ Official
+                            </span>
+                        )}
                     </div>
 
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>

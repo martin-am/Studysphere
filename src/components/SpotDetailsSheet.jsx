@@ -143,6 +143,20 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                                     {spot.currentStatus}
                                 </span>
                             )}
+                            {spot.isOfficial && (
+                                <span style={{
+                                    backgroundColor: 'rgba(34, 197, 94, 0.25)',
+                                    color: '#86efac',
+                                    fontSize: '0.7rem',
+                                    padding: '2px 8px',
+                                    borderRadius: '12px',
+                                    fontWeight: '800',
+                                    textTransform: 'uppercase',
+                                    letterSpacing: '0.5px'
+                                }}>
+                                    ✓ Official
+                                </span>
+                            )}
                             <div style={{ display: 'flex', gap: '8px', opacity: 0.9, fontSize: '0.9rem', color: 'white' }}>
                                 <span style={{ color: '#fbbf24', fontWeight: 'bold' }}>★ {spot.avgRating || 'N/A'}</span>
                                 <span style={{ opacity: 0.6 }}>•</span>
