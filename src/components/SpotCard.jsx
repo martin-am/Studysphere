@@ -171,7 +171,7 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
                                 fontWeight: '700',
                                 padding: '2px 6px',
                                 borderRadius: '4px',
-                                backgroundColor: 'rgba(34, 197, 94, 0.15)',
+                                backgroundColor: 'hsla(142, 71%, 45%, 0.15)',
                                 color: '#16a34a',
                                 whiteSpace: 'nowrap',
                                 letterSpacing: '0.3px',
