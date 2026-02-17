@@ -265,7 +265,6 @@ const RecommendSpotModal = ({ isOpen, onClose }) => {
     );
 };
 
-// Sub-component for Star Rating (unchanged logic)
 const StarRating = ({ rating, onChange, icon = "wifi" }) => {
     return (
         <div style={{ display: 'flex', gap: '4px' }}>
@@ -279,19 +278,19 @@ const StarRating = ({ rating, onChange, icon = "wifi" }) => {
                         border: 'none',
                         padding: '4px',
                         cursor: 'pointer',
-                        color: val <= rating ? '#eab308' : 'var(--border-color)',
                         transition: 'transform 0.1s'
                     }}
                 >
-                    {icon === "wifi" ? (
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style={{ width: '24px', height: '24px' }}>
-                            <path fillRule="evenodd" d="M1.371 8.143c5.858-5.857 15.356-5.857 21.213 0a.75.75 0 0 1 0 1.061l-.53.53a.75.75 0 0 1-1.06 0c-4.98-4.979-13.053-4.979-18.032 0a.75.75 0 0 1-1.06 0l-.53-.53a.75.75 0 0 1 0-1.06Zm3.182 3.182c4.1-4.1 10.749-4.1 14.85 0a.75.75 0 0 1 0 1.06l-.53.53a.75.75 0 0 1-1.062 0 8.25 8.25 0 0 0-11.667 0 .75.75 0 0 1-1.06 0l-.53-.53a.75.75 0 0 1 0-1.06Zm3.204 3.182a6 6 0 0 1 8.486 0 .75.75 0 0 1 0 1.061l-.53.53a.75.75 0 0 1-1.061 0 3.75 3.75 0 0 0-5.304 0 .75.75 0 0 1-1.06 0l-.53-.53a.75.75 0 0 1 0-1.061Zm3.182 3.182a3 3 0 0 1 4.242 0 .75.75 0 0 1 0 1.06l-2.121 2.121a.75.75 0 0 1-1.06 0l-2.121-2.121a.75.75 0 0 1 1.06-1.06Z" clipRule="evenodd" />
-                        </svg>
-                    ) : (
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style={{ width: '24px', height: '24px' }}>
-                            <path fillRule="evenodd" d="M11.47 2.47a.75.75 0 0 1 1.06 0l4.5 4.5a.75.75 0 0 1-1.06 1.06l-3.22-3.22V16.5a.75.75 0 0 1-1.5 0V4.81L8.03 8.03a.75.75 0 0 1-1.06-1.06l4.5-4.5ZM3 15.75a.75.75 0 0 1 .75.75v2.25a1.5 1.5 0 0 0 1.5 1.5h13.5a1.5 1.5 0 0 0 1.5-1.5V16.5a.75.75 0 0 1 1.5 0v2.25a3 3 0 0 1-3 3H5.25a3 3 0 0 1-3-3V16.5a.75.75 0 0 1 .75-.75Z" clipRule="evenodd" />
-                        </svg>
-                    )}
+                    <AmenityIcon
+                        type={icon}
+                        size={24}
+                        style={{
+                            fill: val <= rating ? '#eab308' : 'none', // Filled if active
+                            stroke: val <= rating ? '#eab308' : 'var(--text-secondary)', // Gold if active, visible gray if inactive
+                            strokeOpacity: val <= rating ? 1 : 0.5, // Lower opacity for inactive to look "empty" but visible
+                            strokeWidth: 2
+                        }}
+                    />
                 </button>
             ))}
         </div>
