@@ -17,7 +17,8 @@ export async function getSpots() {
       has_basement,
       rooms (
         avg_rating,
-        review_count
+        review_count,
+        capacity
       )
     `)
     .order('name', { ascending: true });
@@ -27,11 +28,23 @@ export async function getSpots() {
     throw error;
   }
 
+  // Fetch busyness data first
+  let busynessMap = {};
+  if (true) { // wrapping in block to avoid redeclaration issues if copied
+    const { data: busynessData, error: busynessError } = await supabase.rpc('get_spots_busyness');
+    if (busynessData && !busynessError) {
+      busynessData.forEach(row => {
+        busynessMap[row.spot_id] = row.total_score;
+      });
+    }
+  }
+
   // Transform to match the app's internal format
   return data.map(spot => {
     // Calculate aggregate rating from rooms
     let totalRating = 0;
     let totalReviews = 0;
+    let totalCapacity = 0;
 
     if (spot.rooms && spot.rooms.length > 0) {
       spot.rooms.forEach(room => {
@@ -39,10 +52,21 @@ export async function getSpots() {
           totalRating += (room.avg_rating * room.review_count);
           totalReviews += room.review_count;
         }
+        // Sum capacity if available, else assume default
+        totalCapacity += (room.capacity || 20);
       });
     }
 
+    // Default capacity for whole building if no rooms defined or small
+    if (totalCapacity < 20) totalCapacity = 50;
+
     const avgRating = totalReviews > 0 ? (totalRating / totalReviews) : 0;
+
+    // Calculate Busyness Percentage
+    // Score is (checkins * 1.5 + nearby). 
+    // If score = capacity, then 100% busy.
+    const score = busynessMap[spot.spot_id] || 0;
+    const busynessPct = Math.round((Number(score) / totalCapacity) * 100);
 
     return {
       id: spot.spot_id,
@@ -55,7 +79,8 @@ export async function getSpots() {
       totalFloors: spot.total_floors || 1, // Default to 1 if not set
       has_basement: spot.has_basement,
       avgRating: Number(avgRating.toFixed(1)), // Add calculated rating
-      reviewCount: totalReviews
+      reviewCount: totalReviews,
+      busynessPercentage: busynessPct
     };
   });
 }
