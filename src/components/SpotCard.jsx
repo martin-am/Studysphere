@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import AmenityIcon from './AmenityIcon';
+import BusynessBar from './BusynessBar';
 import { getHeroImage } from './SpotHero';
 import { useFavorites } from '../hooks/useFavorites';
 import AuthRequiredModal from './AuthRequiredModal';
@@ -181,6 +182,8 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
                             </span>
                         )}
                     </div>
+
+                    <BusynessBar percentage={spot.busynessPercentage || 0} />
 
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                         {spot.reviewCount || 0} reviews
