@@ -101,7 +101,7 @@ export function useUserCheckIn() {
     };
 
     const handleCheckOut = async () => {
-        if (!activeCheckIn) return;
+        // if (!activeCheckIn) return; // Removed to fix stale closure bug with setTimeout
 
         const { error } = await supabase
             .from('check_ins')
