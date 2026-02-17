@@ -99,6 +99,15 @@ export async function getSpotDetails(spotId) {
     };
   }
 
+  // Prepend Basement if exists
+  if (spot.has_basement) {
+    floorsMap['0'] = {
+      floorNumber: 0,
+      floorName: 'Basement',
+      spots: []
+    };
+  }
+
   rooms.forEach(room => {
     const floorNum = room.floor_level || '1';
 
