@@ -14,6 +14,7 @@ export async function getSpots() {
       description, 
       amenities,
       total_floors,
+      has_basement,
       rooms (
         avg_rating,
         review_count
@@ -52,6 +53,7 @@ export async function getSpots() {
       amenities: spot.amenities || {},
       description: spot.description,
       totalFloors: spot.total_floors || 1, // Default to 1 if not set
+      has_basement: spot.has_basement,
       avgRating: Number(avgRating.toFixed(1)), // Add calculated rating
       reviewCount: totalReviews
     };
