@@ -314,15 +314,31 @@ export default function MapPage() {
             'geometry': { 'type': 'LineString', 'coordinates': [] }
           }
         });
+
+        // 1. Glow Layer (Underneath)
+        map.addLayer({
+          'id': 'route-glow',
+          'type': 'line',
+          'source': 'route',
+          'layout': { 'line-join': 'round', 'line-cap': 'round' },
+          'paint': {
+            'line-color': '#00ffff', // Cyan/Electric Blue Glow
+            'line-width': 12,        // Wider
+            'line-opacity': 0.4,     // See-through
+            'line-blur': 4           // Blurry neon effect
+          }
+        });
+
+        // 2. Core Line (Top)
         map.addLayer({
           'id': 'route',
           'type': 'line',
           'source': 'route',
           'layout': { 'line-join': 'round', 'line-cap': 'round' },
           'paint': {
-            'line-color': '#007bff',
-            'line-width': 7,
-            'line-opacity': 0.8
+            'line-color': '#ffffff', // White Core
+            'line-width': 4,         // Sharp
+            'line-opacity': 1
           }
         });
       }
@@ -397,10 +413,19 @@ export default function MapPage() {
         'type': 'geojson',
         'data': { 'type': 'Feature', 'properties': {}, 'geometry': { 'type': 'LineString', 'coordinates': [] } }
       });
+
+      // 1. Glow Layer (Underneath)
+      map.addLayer({
+        'id': 'route-glow', 'type': 'line', 'source': 'route',
+        'layout': { 'line-join': 'round', 'line-cap': 'round' },
+        'paint': { 'line-color': '#00ffff', 'line-width': 12, 'line-opacity': 0.4, 'line-blur': 4 }
+      });
+
+      // 2. Core Line (Top)
       map.addLayer({
         'id': 'route', 'type': 'line', 'source': 'route',
         'layout': { 'line-join': 'round', 'line-cap': 'round' },
-        'paint': { 'line-color': '#007bff', 'line-width': 7, 'line-opacity': 0.8 }
+        'paint': { 'line-color': '#ffffff', 'line-width': 4, 'line-opacity': 1 }
       });
 
       // --- ADD CUSTOM SPOT MARKERS (FIXED INITIALIZATION) ---
@@ -671,9 +696,10 @@ export default function MapPage() {
 
     // 6. Define the "Draw Route" function
     const fetchAndDrawRoute = (userLng, userLat) => {
-      const url = `https://api.openrouteservice.org/v2/directions/cycling-regular/geojson`; //Drawing cycling-regular line
+      const url = `https://api.openrouteservice.org/v2/directions/cycling-regular/geojson`;
       const body = JSON.stringify({
-        "coordinates": [[userLng, userLat], [spotLng, spotLat]]
+        "coordinates": [[userLng, userLat], [spotLng, spotLat]],
+        "preference": "fastest"
       });
 
       fetch(url, {
@@ -692,7 +718,43 @@ export default function MapPage() {
         .then(data => {
           if (data.features && data.features.length > 0) {
             const geometry = data.features[0].geometry; // The line data
-            map.getSource('route').setData(geometry); // Draw line
+            const fullCoordinates = geometry.coordinates;
+
+            // --- ANIMATION LOGIC ---
+            let animationFrameId;
+            let currentIdx = 0;
+            const speed = 2; // Points per frame (higher = faster)
+
+            const animateLine = () => {
+              if (currentIdx < fullCoordinates.length) {
+                // Add next chunk of points
+                const currentCoords = fullCoordinates.slice(0, currentIdx + speed);
+
+                // Update map data
+                const routeSource = map.getSource('route');
+                if (routeSource) {
+                  routeSource.setData({
+                    'type': 'Feature',
+                    'properties': {},
+                    'geometry': {
+                      'type': 'LineString',
+                      'coordinates': currentCoords
+                    }
+                  });
+                }
+
+                currentIdx += speed;
+                animationFrameId = requestAnimationFrame(animateLine);
+              } else {
+                // Ensure full line is drawn at end
+                const routeSource = map.getSource('route');
+                if (routeSource) routeSource.setData(geometry);
+              }
+            };
+
+            // Start Animation
+            animateLine();
+
             setIsRouteActive(true); // Show Exit Button
 
             // Fit map to route
@@ -1366,29 +1428,12 @@ export default function MapPage() {
           className="exit-directions-button"
           onClick={handleExitDirections}
           title="Exit Directions"
-          style={{
-            position: 'absolute',
-            bottom: '80px', // Just above typical recenter/zoom controls
-            right: '10px',
-            background: 'white',
-            border: 'none',
-            borderRadius: '4px',
-            padding: '8px',
-            boxShadow: '0 0 0 2px rgba(0,0,0,0.1)',
-            cursor: 'pointer',
-            zIndex: 10,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: '30px',
-            height: '30px'
-          }}
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
-          <span className="sr-only">Exit</span>
+          <span>Exit</span>
         </button>
       )}
 

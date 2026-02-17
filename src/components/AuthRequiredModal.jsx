@@ -43,7 +43,7 @@ export default function AuthRequiredModal({ isOpen, onClose, message = "Sign in 
                         bottom: 0,
                         backgroundColor: 'rgba(0,0,0,0.5)',
                         backdropFilter: 'blur(8px)',
-                        zIndex: 3000,
+                        zIndex: 10001,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',

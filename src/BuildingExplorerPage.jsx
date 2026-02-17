@@ -67,12 +67,22 @@ export default function BuildingExplorerPage() {
     // Generate floors dynamically based on buildingData.totalFloors
     const floors = useMemo(() => {
         const total = buildingData.totalFloors || 1;
-        return Array.from({ length: total }, (_, i) => ({
+        const floorList = Array.from({ length: total }, (_, i) => ({
             id: (i + 1).toString(),
             label: `Floor ${i + 1}`,
             dbFloorId: `Floor_${i + 1}` // Legacy support if needed
         }));
-    }, [buildingData.totalFloors]);
+
+        if (buildingData.has_basement) {
+            floorList.unshift({
+                id: "0",
+                label: "Basement",
+                dbFloorId: "Floor_0"
+            });
+        }
+
+        return floorList;
+    }, [buildingData.totalFloors, buildingData.has_basement]);
 
     // Set default floor on mount or when building changes
     useEffect(() => {

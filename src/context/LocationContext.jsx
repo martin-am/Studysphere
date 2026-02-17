@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { supabase } from '../supabaseClient';
 
 const LocationContext = createContext(null);
 
@@ -52,6 +53,39 @@ export function LocationProvider({ children }) {
 
             // Update Cache
             localStorage.setItem('cached_user_location', JSON.stringify(newLoc));
+
+            // Sync to Database (live_location_pings)
+            const clientId = localStorage.getItem('anon_client_uuid');
+            if (clientId) {
+                // Throttle updates (e.g., once every 2 mins) to avoid spamming DB
+                const lastDbUpdate = localStorage.getItem('last_location_db_update');
+                const now = Date.now();
+                if (!lastDbUpdate || now - parseInt(lastDbUpdate) > 1000 * 120) { // 2 minutes
+                    const updateDb = async () => {
+                        try {
+                            const { error: upsertError } = await supabase
+                                .from('live_location_pings')
+                                .upsert({
+                                    client_id: clientId,
+                                    // Use explicit casting or text format for PostGIS geography if needed, 
+                                    // but Supabase JS client handles GeoJSON-like objects or WKT often.
+                                    // For simple points: `POINT(lon lat)` or standard GeoJSON
+                                    current_location: `POINT(${longitude} ${latitude})`,
+                                    last_ping_at: new Date().toISOString()
+                                }, { onConflict: 'client_id' });
+
+                            if (!upsertError) {
+                                localStorage.setItem('last_location_db_update', now.toString());
+                            } else {
+                                console.error("Failed to sync location to DB:", upsertError);
+                            }
+                        } catch (err) {
+                            console.error("Error syncing location:", err);
+                        }
+                    };
+                    updateDb();
+                }
+            }
         };
 
         const handleError = (err) => {
