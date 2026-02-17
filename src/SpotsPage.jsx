@@ -11,6 +11,9 @@ import AmenityIcon from './components/AmenityIcon';
 import SpotCard from './components/SpotCard';
 
 // --- Helper Components ---
+import RecommendSpotCard from './components/RecommendSpotCard';
+import RecommendSpotModal from './components/RecommendSpotModal';
+
 const BusynessBar = ({ percentage }) => {
   const getBusynessColor = (pct) => {
     if (pct >= 80) return '#ef4444'; // Red for very busy
@@ -57,6 +60,7 @@ export default function SpotsPage() {
   } = useSpotBrowser();
   const { favorites, toggleFavorite } = useFavorites();
   const { spots: studySpots, loading } = useSpots(); // Use context data
+  const [isRecommendModalOpen, setIsRecommendModalOpen] = useState(false); // State for Recommend Modal
 
   // Scroll Restoration
   useLayoutEffect(() => {
@@ -168,19 +172,29 @@ export default function SpotsPage() {
         ) : filteredSpots.length === 0 ? (
           <p className="spots-empty">No spots match your filters.</p>
         ) : (
-          filteredSpots.map((spot) => (
-            <div key={spot.id} className="spot-card-wrapper">
-              <SpotCard
-                spot={spot}
-                onClick={() => handleSpotClick(spot)}
-                verboseStatus={true}
-                style={{ height: '100%' }}
-              />
+          <>
+            {filteredSpots.map((spot) => (
+              <div key={spot.id} className="spot-card-wrapper">
+                <SpotCard
+                  spot={spot}
+                  onClick={() => handleSpotClick(spot)}
+                  verboseStatus={true}
+                  style={{ height: '100%' }}
+                />
+              </div>
+            ))}
+            {/* Recommend a Spot Card - Always at the end */}
+            <div className="spot-card-wrapper">
+              <RecommendSpotCard onClick={() => setIsRecommendModalOpen(true)} />
             </div>
-          ))
-        )
-        }
+          </>
+        )}
       </div>
-    </div>
+
+      <RecommendSpotModal
+        isOpen={isRecommendModalOpen}
+        onClose={() => setIsRecommendModalOpen(false)}
+      />
+    </div >
   );
 }
