@@ -80,6 +80,7 @@ export default function FloorDetailPage() {
                     description: r.description || "No description available.",
                     floorId: floorId,
                     buildingId: r.spot_id,
+                    isOfficial: r.is_official || false,
                     status: r.current_status // Keep this for display if needed
                 }));
                 setDisplaySpots(mappedSpots);

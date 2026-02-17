@@ -16,24 +16,27 @@ export default function FloorBusyness() {
         return <div style={{ padding: '20px', textAlign: 'center' }}>Building not found</div>;
     }
 
-    // Define floors based on building with RICH data
+    // Generate floors dynamically from building data
     const getFloors = () => {
-        if (spot.name.includes("Homer Babbidge")) {
-            return [
-                { name: "Floor 4", busyness: 65, capacity: "Moderate", tags: ["Silent Study"], amenities: ["outlets", "view"], description: "Perimeter seating with views." },
-                { name: "Floor 3", busyness: 85, capacity: "Very Busy", tags: ["Quiet Area"], amenities: ["computers", "outlets"], description: "Individual carrels and PC stations." },
-                { name: "Floor 2", busyness: 45, capacity: "Quiet", tags: ["Collaborative"], amenities: ["whiteboards", "food"], description: "Group tables near the cafe." },
-                { name: "Floor 1", busyness: 90, capacity: "Full", tags: ["Social"], amenities: ["printers", "help_desk"], description: "High traffic, active environment." },
-                { name: "Basement 1", busyness: 30, capacity: "Quiet", tags: ["Deep Focus"], amenities: ["archives", "outlets"], description: "Isolated desks, very quiet." },
-                { name: "Basement 2", busyness: 15, capacity: "Empty", tags: ["Hidden Gem"], amenities: ["labs"], description: "Computer labs and classrooms." },
-            ];
+        const totalFloors = spot.totalFloors || 3; // Default to 3 if not set
+        const floors = [];
+
+        for (let i = totalFloors; i >= 1; i--) {
+            // Mock busyness — in production this would come from real-time check-in data
+            const baseBusyness = Math.floor(Math.random() * 70) + 15;
+            const capacity = baseBusyness >= 80 ? "Full" : baseBusyness >= 60 ? "Very Busy" : baseBusyness >= 40 ? "Moderate" : baseBusyness >= 20 ? "Quiet" : "Empty";
+
+            floors.push({
+                name: `Floor ${i}`,
+                busyness: baseBusyness,
+                capacity: capacity,
+                tags: i === totalFloors ? ["Upper Floor"] : i === 1 ? ["Ground Level"] : ["Mid Level"],
+                amenities: ["outlets", "wifi"],
+                description: `Floor ${i} study areas and seating.`
+            });
         }
-        // Generic floors for other buildings
-        return [
-            { name: "Floor 3", busyness: Math.floor(Math.random() * 40) + 20, capacity: "Quiet", tags: ["Study Hall"], amenities: ["outlets"] },
-            { name: "Floor 2", busyness: Math.floor(Math.random() * 60) + 30, capacity: "Moderate", tags: ["Group Work"], amenities: ["whiteboards"] },
-            { name: "Floor 1", busyness: Math.floor(Math.random() * 50) + 40, capacity: "Busy", tags: ["Lobby"], amenities: ["vending"] },
-        ];
+
+        return floors;
     };
 
     const floors = getFloors();

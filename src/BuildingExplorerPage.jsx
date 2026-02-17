@@ -125,6 +125,7 @@ export default function BuildingExplorerPage() {
                     reviewCount: r.review_count || 0,
                     currentStatus: r.current_status,
                     roomId: r.room_id,
+                    isOfficial: r.is_official || false,
                     isDynamic: !r.description // assumption: if no desc, it's a dynamic room (or just check migration)
                 }));
 
