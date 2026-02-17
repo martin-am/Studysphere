@@ -82,10 +82,10 @@ export default function CreatePostPage() {
   useEffect(() => {
     const fetchFloors = async () => {
       if (selectedBuilding) {
-        // Fetch building details to get total_floors
+        // Fetch building details to get total_floors and has_basement
         const { data: buildingData, error } = await supabase
           .from('spots')
-          .select('total_floors')
+          .select('total_floors, has_basement') // Fetch has_basement
           .eq('spot_id', selectedBuilding)
           .single();
 
@@ -93,6 +93,12 @@ export default function CreatePostPage() {
           const total = buildingData.total_floors || 1;
           // Generate array ['1', '2', ..., 'total']
           const allFloors = Array.from({ length: total }, (_, i) => (i + 1).toString());
+
+          // Prepend '0' if basement exists
+          if (buildingData.has_basement) {
+            allFloors.unshift('0');
+          }
+
           setAvailableFloors(allFloors);
         } else {
           // Fallback if fetch fails
@@ -697,7 +703,7 @@ export default function CreatePostPage() {
                   >
                     <option value="">Floor...</option>
                     {availableFloors.map(f => (
-                      <option key={f} value={f}>Floor {f}</option>
+                      <option key={f} value={f}>{f === '0' ? 'Basement' : `Floor ${f}`}</option>
                     ))}
                   </select>
                 </div>
