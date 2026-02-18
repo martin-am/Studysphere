@@ -47,7 +47,7 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }) {
   const titleStyle = {
     fontSize: "24px",
     fontWeight: "bold",
-    color: "#333",
+    color: "#330",
     marginBottom: "20px",
   };
 
