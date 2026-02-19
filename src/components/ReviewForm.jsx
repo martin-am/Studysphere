@@ -1,43 +1,125 @@
 // src/components/ReviewForm.jsx
-import { useState } from 'react';
+// Inline section — uses CSS variables for theme awareness.
+// Parent controls visibility via AnimatePresence; this just renders the form content.
+import { useState, useCallback } from 'react';
 import { supabase } from '../supabaseClient';
+import { motion, AnimatePresence } from 'framer-motion';
 
+// ─── SVG Icons (Lucide-style, 1.5px stroke) ────────────────────────
+const icons = {
+    outlet: (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="3" />
+            <line x1="9" y1="9" x2="9" y2="12" />
+            <line x1="15" y1="9" x2="15" y2="12" />
+            <path d="M10 16h4" />
+        </svg>
+    ),
+    temperature: (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
+        </svg>
+    ),
+    restroom: (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M18 20V6a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14" />
+            <path d="M2 20h20" />
+            <path d="M14 12v.01" />
+        </svg>
+    ),
+    vibe: (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z" />
+            <path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+        </svg>
+    ),
+};
+
+const CATEGORIES = [
+    { key: 'outlets', label: 'Outlet Availability', icon: icons.outlet },
+    { key: 'temperature', label: 'Temperature', icon: icons.temperature },
+    { key: 'bathroom', label: 'Restroom Access', icon: icons.restroom },
+    { key: 'food', label: 'Vibe / Noise Level', icon: icons.vibe },
+];
+
+// ─── Star Rating (amber-400 active, theme-aware inactive) ───────────
+function StarRating({ value, onChange }) {
+    const [hovered, setHovered] = useState(0);
+
+    return (
+        <div style={{ display: 'flex', gap: '2px' }}>
+            {[1, 2, 3, 4, 5].map(star => {
+                const isActive = star <= (hovered || value);
+                return (
+                    <motion.button
+                        key={star}
+                        type="button"
+                        onClick={() => onChange(star)}
+                        onMouseEnter={() => setHovered(star)}
+                        onMouseLeave={() => setHovered(0)}
+                        whileTap={{ scale: 0.85 }}
+                        style={{
+                            background: 'none',
+                            border: 'none',
+                            padding: '3px',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            lineHeight: 0,
+                        }}
+                    >
+                        <svg
+                            width="22"
+                            height="22"
+                            viewBox="0 0 24 24"
+                            fill={isActive ? '#fbbf24' : 'none'}
+                            stroke={isActive ? '#fbbf24' : 'var(--border-color)'}
+                            strokeWidth="1.5"
+                            strokeLinejoin="round"
+                            style={{ transition: 'fill 0.15s, stroke 0.15s' }}
+                        >
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                        </svg>
+                    </motion.button>
+                );
+            })}
+        </div>
+    );
+}
+
+// ─── ReviewForm (theme-aware, inline content) ───────────────────────
 export default function ReviewForm({ floorId, buildingId, spotId, user, onReviewSubmitted, onCancel }) {
     const [ratings, setRatings] = useState({
-        outlets: 0,
-        temperature: 0,
-        bathroom: 0,
-        food: 0
+        outlets: 0, temperature: 0, bathroom: 0, food: 0,
     });
-    const [text, setText] = useState("");
+    const [text, setText] = useState('');
     const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState("");
+    const [error, setError] = useState('');
+    const [success, setSuccess] = useState(false);
 
-    const categories = [
-        { key: 'outlets', label: 'Outlet Availability', icon: '🔌' },
-        { key: 'temperature', label: 'Temperature Comfort', icon: '🌡️' },
-        { key: 'bathroom', label: 'Bathroom Accessibility', icon: '🚻' },
-        { key: 'food', label: 'Food/Drink Nearby', icon: '☕' }
-    ];
-
-    const handleRatingChange = (category, value) => {
+    const handleRatingChange = useCallback((category, value) => {
         setRatings(prev => ({ ...prev, [category]: value }));
+    }, []);
+
+    const clearForm = () => {
+        setRatings({ outlets: 0, temperature: 0, bathroom: 0, food: 0 });
+        setText('');
+        setError('');
+        setSuccess(false);
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setError("");
+        setError('');
 
         if (Object.values(ratings).some(r => r === 0)) {
-            setError("Please rate all categories.");
+            setError('Please rate all categories before submitting.');
             return;
         }
 
         setSubmitting(true);
 
         try {
-            // Embed spotId in text for filtering since we lack a schema column
-            // In a real app, we'd add a 'spot_id' column
             const finalText = `[SpotID: ${spotId}]\n\n${text.trim()}`;
 
             const { data, error: submitError } = await supabase
@@ -50,122 +132,250 @@ export default function ReviewForm({ floorId, buildingId, spotId, user, onReview
                     rating_temperature: ratings.temperature,
                     rating_bathroom: ratings.bathroom,
                     rating_food: ratings.food,
-                    text: finalText
+                    text: finalText,
                 })
                 .select()
                 .single();
 
             if (submitError) throw submitError;
 
-            // Return the raw data plus semantic spotId for the UI to use
-            onReviewSubmitted({ ...data, spotId });
+            setSuccess(true);
+            if (onReviewSubmitted) {
+                setTimeout(() => {
+                    onReviewSubmitted({ ...data, spotId });
+                    clearForm();
+                }, 1200);
+            }
         } catch (err) {
-            console.error("Review submission error:", err);
-            setError(err.message || "Failed to submit review.");
+            console.error('Review submission error:', err);
+            setError(err.message || 'Failed to submit review.');
         } finally {
             setSubmitting(false);
         }
     };
 
-    return (
-        <div style={{ padding: '20px', backgroundColor: 'var(--bg-secondary)', borderRadius: '12px' }}>
-            <h3 style={{ marginTop: 0, color: 'var(--text-primary)' }}>Rate this Spot</h3>
+    const completedCount = Object.values(ratings).filter(r => r > 0).length;
 
-            {error && (
-                <div style={{ color: '#dc3545', backgroundColor: '#f8d7da', padding: '10px', borderRadius: '6px', marginBottom: '15px' }}>
-                    {error}
+    // ─── Success State ──────────────────────────────────────────
+    if (success) {
+        return (
+            <div style={{ padding: '40px 0', textAlign: 'center' }}>
+                <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 260, damping: 14 }}
+                    style={{ marginBottom: '10px' }}
+                >
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                        <polyline points="22 4 12 14.01 9 11.01" />
+                    </svg>
+                </motion.div>
+                <div style={{ color: 'var(--text-primary)', fontSize: '1rem', fontWeight: '600' }}>
+                    Review Submitted
                 </div>
-            )}
+                <div style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginTop: '4px' }}>
+                    Thanks for helping others find great spots.
+                </div>
+            </div>
+        );
+    }
+
+    // ─── Form Content ───────────────────────────────────────────
+    return (
+        <div style={{ paddingTop: '4px', paddingBottom: '8px' }}>
+            {/* Section title */}
+            <h3 style={{
+                margin: '0 0 20px 0',
+                color: 'var(--text-primary)',
+                fontSize: '1.2rem',
+                fontWeight: '600',
+                letterSpacing: '-0.01em',
+            }}>
+                Rate this Spot
+            </h3>
+
+            {/* Error */}
+            <AnimatePresence>
+                {error && (
+                    <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        style={{
+                            padding: '10px 14px',
+                            borderRadius: '8px',
+                            backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                            border: '1px solid rgba(239, 68, 68, 0.18)',
+                            color: '#f87171',
+                            fontSize: '0.825rem',
+                            marginBottom: '16px',
+                            overflow: 'hidden',
+                        }}
+                    >
+                        {error}
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
             <form onSubmit={handleSubmit}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '15px', marginBottom: '20px' }}>
-                    {categories.map(cat => (
-                        <div key={cat.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{ color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <span>{cat.icon}</span> {cat.label}
-                            </span>
-                            <div style={{ display: 'flex', gap: '5px' }}>
-                                {[1, 2, 3, 4, 5].map(star => (
-                                    <button
-                                        key={star}
-                                        type="button"
-                                        onClick={() => handleRatingChange(cat.key, star)}
-                                        style={{
-                                            background: 'none',
-                                            border: 'none',
-                                            fontSize: '20px',
-                                            cursor: 'pointer',
-                                            color: star <= ratings[cat.key] ? '#ffc107' : 'var(--text-secondary)',
-                                            transition: 'transform 0.1s'
-                                        }}
-                                        onMouseEnter={(e) => e.target.style.transform = 'scale(1.2)'}
-                                        onMouseLeave={(e) => e.target.style.transform = 'scale(1)'}
-                                    >
-                                        ★
-                                    </button>
-                                ))}
+                {/* Rating rows — flat list items with hairline borders */}
+                <div>
+                    {CATEGORIES.map((cat, idx) => (
+                        <div
+                            key={cat.key}
+                            style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                padding: '14px 0',
+                                borderBottom: idx < CATEGORIES.length - 1
+                                    ? '1px solid var(--border-color)'
+                                    : 'none',
+                            }}
+                        >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <span style={{
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    width: '32px', height: '32px', borderRadius: '50%',
+                                    backgroundColor: 'var(--bg-secondary)',
+                                    color: ratings[cat.key] > 0 ? '#10b981' : 'var(--text-secondary)',
+                                    transition: 'color 0.2s',
+                                    flexShrink: 0,
+                                }}>
+                                    {cat.icon}
+                                </span>
+                                <span style={{
+                                    color: 'var(--text-primary)',
+                                    fontWeight: '500',
+                                    fontSize: '0.875rem',
+                                }}>
+                                    {cat.label}
+                                </span>
                             </div>
+                            <StarRating
+                                value={ratings[cat.key]}
+                                onChange={(val) => handleRatingChange(cat.key, val)}
+                            />
                         </div>
                     ))}
                 </div>
 
-                <textarea
-                    value={text}
-                    onChange={(e) => setText(e.target.value)}
-                    placeholder="How is the vibe? Quiet? Crowded?"
-                    style={{
-                        width: '100%',
-                        padding: '12px',
-                        borderRadius: '8px',
-                        border: '1px solid var(--border-color)',
-                        backgroundColor: 'var(--bg-primary)',
-                        color: 'var(--text-primary)',
-                        minHeight: '80px',
-                        marginBottom: '20px',
-                        fontSize: '14px',
-                        resize: 'vertical',
-                        boxSizing: 'border-box'
-                    }}
-                />
-
-                <div style={{ display: 'flex', gap: '10px' }}>
-                    <button
-                        type="button"
-                        onClick={onCancel}
-                        disabled={submitting}
+                {/* Textarea */}
+                <div style={{ marginTop: '20px' }}>
+                    <label style={{
+                        display: 'block',
+                        color: 'var(--text-secondary)',
+                        fontSize: '0.75rem',
+                        fontWeight: '500',
+                        marginBottom: '8px',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.06em',
+                    }}>
+                        How is the vibe?
+                    </label>
+                    <textarea
+                        value={text}
+                        onChange={(e) => setText(e.target.value.slice(0, 500))}
+                        placeholder="Quiet corners, good lighting, crowded during finals week..."
+                        rows={4}
                         style={{
-                            flex: 1,
-                            padding: '12px',
+                            width: '100%',
+                            padding: '12px 14px',
                             borderRadius: '8px',
                             border: '1px solid var(--border-color)',
+                            backgroundColor: 'var(--bg-secondary)',
+                            color: 'var(--text-primary)',
+                            fontSize: '0.875rem',
+                            lineHeight: '1.6',
+                            resize: 'none',
+                            boxSizing: 'border-box',
+                            outline: 'none',
+                            transition: 'border-color 0.2s, box-shadow 0.2s',
+                        }}
+                        onFocus={(e) => {
+                            e.target.style.borderColor = '#10b981';
+                            e.target.style.boxShadow = '0 0 0 2px rgba(16, 185, 129, 0.2)';
+                        }}
+                        onBlur={(e) => {
+                            e.target.style.borderColor = '';
+                            e.target.style.boxShadow = 'none';
+                        }}
+                    />
+                    <div style={{
+                        textAlign: 'right',
+                        color: 'var(--text-secondary)',
+                        fontSize: '0.7rem',
+                        marginTop: '6px',
+                    }}>
+                        {text.length}/500
+                    </div>
+                </div>
+
+                {/* Actions — right-aligned */}
+                <div style={{
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    gap: '10px',
+                    marginTop: '16px',
+                }}>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            clearForm();
+                            if (onCancel) onCancel();
+                        }}
+                        disabled={submitting}
+                        style={{
+                            padding: '10px 20px',
+                            borderRadius: '8px',
+                            border: 'none',
                             backgroundColor: 'transparent',
                             color: 'var(--text-secondary)',
                             cursor: 'pointer',
-                            fontWeight: 600
+                            fontWeight: '500',
+                            fontSize: '0.875rem',
+                            transition: 'color 0.15s, background-color 0.15s',
+                        }}
+                        onMouseEnter={(e) => {
+                            e.currentTarget.style.color = 'var(--text-primary)';
+                            e.currentTarget.style.backgroundColor = 'var(--bg-secondary)';
+                        }}
+                        onMouseLeave={(e) => {
+                            e.currentTarget.style.color = 'var(--text-secondary)';
+                            e.currentTarget.style.backgroundColor = 'transparent';
                         }}
                     >
                         Cancel
                     </button>
                     <button
                         type="submit"
-                        disabled={submitting}
+                        disabled={submitting || completedCount < 4}
                         style={{
-                            flex: 1,
-                            padding: '12px',
+                            padding: '10px 28px',
                             borderRadius: '8px',
                             border: 'none',
-                            backgroundColor: '#007bff',
-                            color: 'white',
-                            cursor: submitting ? 'not-allowed' : 'pointer',
-                            fontWeight: 600,
-                            opacity: submitting ? 0.7 : 1
+                            backgroundColor: '#059669',
+                            color: '#fff',
+                            fontWeight: '600',
+                            fontSize: '0.875rem',
+                            opacity: (submitting || completedCount < 4) ? 0.45 : 1,
+                            cursor: (submitting || completedCount < 4) ? 'not-allowed' : 'pointer',
+                            transition: 'background-color 0.15s, opacity 0.2s',
+                        }}
+                        onMouseEnter={(e) => {
+                            if (completedCount >= 4 && !submitting) {
+                                e.currentTarget.style.backgroundColor = '#047857';
+                            }
+                        }}
+                        onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = '#059669';
                         }}
                     >
-                        {submitting ? 'Submitting...' : 'Post Review'}
+                        {submitting ? 'Submitting\u2026' : 'Post Review'}
                     </button>
                 </div>
             </form>
         </div>
     );
 }
-

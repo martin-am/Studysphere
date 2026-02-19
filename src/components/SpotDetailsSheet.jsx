@@ -7,13 +7,23 @@ import { getHeroImage } from './SpotHero';
 import { supabase } from '../supabaseClient';
 
 export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, onCheckIn, isCheckedIn, isLoading = false }) {
-    const [showReviewForm, setShowReviewForm] = useState(false);
+    const [isFormOpen, setIsFormOpen] = useState(false);
     const [statusHistory, setStatusHistory] = useState([]);
     const containerRef = useRef(null);
+    const reviewFormRef = useRef(null);
 
-    // Reset scroll when spot changes
+    // Scroll to the form after it opens
     useEffect(() => {
-        setShowReviewForm(false);
+        if (isFormOpen && reviewFormRef.current) {
+            setTimeout(() => {
+                reviewFormRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 150);
+        }
+    }, [isFormOpen]);
+
+    // Reset state when spot changes
+    useEffect(() => {
+        setIsFormOpen(false);
         if (containerRef.current) {
             containerRef.current.scrollTop = 0;
         }
@@ -193,21 +203,21 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                         {isCheckedIn ? 'Check Out' : 'Check In Here'}
                     </button>
                     <button
-                        onClick={() => setShowReviewForm(true)}
+                        onClick={() => setIsFormOpen(prev => !prev)}
                         style={{
                             flex: 1,
                             padding: '12px',
                             borderRadius: '12px',
                             border: '1px solid var(--border-color)',
-                            backgroundColor: 'var(--bg-secondary)',
-                            color: 'var(--text-primary)',
+                            backgroundColor: isFormOpen ? 'var(--text-primary)' : 'var(--bg-secondary)',
+                            color: isFormOpen ? 'var(--bg-primary)' : 'var(--text-primary)',
                             fontWeight: '600',
                             fontSize: '0.95rem',
                             cursor: 'pointer',
-                            transition: 'background 0.2s',
+                            transition: 'all 0.2s',
                         }}
                     >
-                        Write Review
+                        {isFormOpen ? 'Hide Review Form' : 'Write Review'}
                     </button>
                 </div>
 
@@ -278,56 +288,83 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                 {/* Divider */}
                 <hr style={{ border: 'none', height: '1px', backgroundColor: 'var(--border-color)', margin: '24px 0' }} />
 
-                {/* Review Form or List */}
-                {showReviewForm ? (
-                    <ReviewForm
-                        floorId={spot.floorId}
-                        buildingId={spot.buildingId || 0}
-                        spotId={spot.id} // Pass spotId
-                        user={user}
-                        onCancel={() => setShowReviewForm(false)}
-                        onReviewSubmitted={(data) => {
-                            if (onPostReview) onPostReview(data);
-                            setShowReviewForm(false);
-                        }}
-                    />
-                ) : (
-                    <div>
-                        <h3 style={{ margin: '0 0 16px 0', fontSize: '1.2rem', color: 'var(--text-primary)' }}>Reviews</h3>
-                        {!reviews || reviews.length === 0 ? (
-                            <div style={{ textAlign: 'center', padding: '30px 0', color: 'var(--text-secondary)' }}>
-                                <div style={{ fontSize: '32px', marginBottom: '8px', opacity: 0.5 }}>💬</div>
-                                <div>No reviews for this spot yet.</div>
-                            </div>
-                        ) : (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                                {reviews.map(review => (
-                                    <div
-                                        key={review.id || Math.random()}
-                                        style={{
-                                            padding: '14px',
-                                            backgroundColor: 'var(--bg-secondary)',
-                                            borderRadius: '12px',
-                                            border: '1px solid var(--border-color)'
-                                        }}
-                                    >
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                                            <span style={{ fontWeight: '600', fontSize: '0.9rem', color: 'var(--text-primary)' }}>
-                                                {review.user_id ? 'Verified Student' : 'Anonymous'}
-                                            </span>
-                                            <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                                                {formatDate(review.created_at)}
-                                            </span>
+                {/* Collapsible Review Form */}
+                <AnimatePresence>
+                    {isFormOpen && (
+                        <motion.div
+                            ref={reviewFormRef}
+                            initial={{ height: 0, opacity: 0, marginBottom: 0 }}
+                            animate={{ height: 'auto', opacity: 1, marginBottom: 24 }}
+                            exit={{ height: 0, opacity: 0, marginBottom: 0 }}
+                            transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+                            style={{ overflow: 'hidden' }}
+                        >
+                            <ReviewForm
+                                floorId={spot.floorId}
+                                buildingId={spot.buildingId || 0}
+                                spotId={spot.id}
+                                user={user}
+                                onCancel={() => setIsFormOpen(false)}
+                                onReviewSubmitted={(data) => {
+                                    if (onPostReview) onPostReview(data);
+                                    setIsFormOpen(false);
+                                }}
+                            />
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+
+                {/* Reviews List — hidden when form is open */}
+                <AnimatePresence mode="wait">
+                    {!isFormOpen && (
+                        <motion.div
+                            key="reviews-list"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.2 }}
+                        >
+                            {/* Divider */}
+                            <hr style={{ border: 'none', height: '1px', backgroundColor: 'var(--border-color)', margin: '0 0 24px 0' }} />
+
+                            <h3 style={{ margin: '0 0 16px 0', fontSize: '1.2rem', color: 'var(--text-primary)' }}>Reviews</h3>
+                            {!reviews || reviews.length === 0 ? (
+                                <div style={{ textAlign: 'center', padding: '30px 0', color: 'var(--text-secondary)' }}>
+                                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.4, marginBottom: '8px' }}>
+                                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                                    </svg>
+                                    <div>No reviews for this spot yet.</div>
+                                </div>
+                            ) : (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                                    {reviews.map(review => (
+                                        <div
+                                            key={review.id || Math.random()}
+                                            style={{
+                                                padding: '14px',
+                                                backgroundColor: 'var(--bg-secondary)',
+                                                borderRadius: '10px',
+                                                border: '1px solid var(--border-color)'
+                                            }}
+                                        >
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                                                <span style={{ fontWeight: '600', fontSize: '0.9rem', color: 'var(--text-primary)' }}>
+                                                    {review.user_id ? 'Verified Student' : 'Anonymous'}
+                                                </span>
+                                                <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                                                    {formatDate(review.created_at)}
+                                                </span>
+                                            </div>
+                                            <p style={{ margin: 0, color: 'var(--text-primary)', lineHeight: '1.4', fontSize: '0.95rem' }}>
+                                                "{review.text.replace(/\[SpotID:.*?\]\s*/, '')}"
+                                            </p>
                                         </div>
-                                        <p style={{ margin: 0, color: 'var(--text-primary)', lineHeight: '1.4', fontSize: '0.95rem' }}>
-                                            "{review.text.replace(/\[SpotID:.*?\]\s*/, '')}" {/* Clean tag from valid display */}
-                                        </p>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                )}
+                                    ))}
+                                </div>
+                            )}
+                        </motion.div>
+                    )}
+                </AnimatePresence>
             </div>
         </div>
     );
