@@ -6,7 +6,7 @@ import { getHeroImage } from './SpotHero';
 import { useFavorites } from '../hooks/useFavorites';
 import AuthRequiredModal from './AuthRequiredModal';
 
-export default function SpotCard({ spot, isSelected, onClick, style = {}, verboseStatus = false, showFavorite = true }) {
+export default function SpotCard({ spot, isSelected, onClick, style = {}, verboseStatus = false, showFavorite = true, showLiveStatus = false }) {
     const { favorites, toggleFavorite, isAuthed } = useFavorites();
     const [showAuthModal, setShowAuthModal] = useState(false);
 
@@ -169,7 +169,9 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
                         {/* Official Checkmark Removed */}
                     </div>
 
-                    <BusynessBar percentage={spot.busynessPercentage || 0} />
+                    {showLiveStatus && (
+                        <BusynessBar percentage={spot.busynessPercentage || 0} showLabel={true} />
+                    )}
 
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                         {spot.reviewCount || 0} reviews

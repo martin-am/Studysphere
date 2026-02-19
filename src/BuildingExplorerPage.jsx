@@ -237,11 +237,12 @@ export default function BuildingExplorerPage() {
     const fetchReviews = async (spot) => {
         if (!supabase) return;
 
-        // Query the REAL reviews table
-        // We filter by room_id (which corresponds to spot.roomId in our app logic)
+        console.log("Fetching reviews for spot:", spot.roomId);
+
+        // Explicitly select columns to avoid potential RLS or hidden column issues with *
         const { data, error } = await supabase
             .from('reviews')
-            .select('*')
+            .select('id, floor_id, building_id, user_id, rating_outlets, rating_temperature, rating_bathroom, rating_food, text, created_at, room_id')
             .eq('room_id', spot.roomId)
             .order('created_at', { ascending: false });
 
@@ -251,6 +252,7 @@ export default function BuildingExplorerPage() {
         }
 
         if (data) {
+            console.log("Reviews fetched:", data.length);
             setReviews(data);
         }
     };
@@ -478,7 +480,9 @@ export default function BuildingExplorerPage() {
                                 flex: 1,
                                 height: '100%',
                                 overflow: 'hidden',
-                                position: 'relative'
+                                position: 'relative',
+                                display: 'flex',
+                                flexDirection: 'column'
                             } : {
                                 position: 'absolute',
                                 // Let's simplify: Full screen cover for mobile detail for now, or nice card stack

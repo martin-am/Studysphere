@@ -1,6 +1,6 @@
 import React from 'react';
 
-const BusynessBar = ({ percentage }) => {
+const BusynessBar = ({ percentage, showLabel = false }) => {
     const getBusynessColor = (pct) => {
         // 0-30: Green
         // 30-60: Yellow
@@ -24,8 +24,8 @@ const BusynessBar = ({ percentage }) => {
 
     return (
         <div className="busyness-wrapper" style={{ marginTop: '8px', marginBottom: '4px' }}>
-            <div className="busyness-header" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginBottom: '4px' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>Live Status</span>
+            <div className="busyness-header" style={{ display: 'flex', justifyContent: showLabel ? 'space-between' : 'flex-end', fontSize: '0.75rem', marginBottom: '4px' }}>
+                {showLabel && <span style={{ color: 'var(--text-secondary)' }}>Live Status</span>}
                 <span style={{ color: getBusynessColor(safePct), fontWeight: '600' }}>
                     {getBusynessLabel(safePct)}
                 </span>

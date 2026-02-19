@@ -277,46 +277,7 @@ export default function MapPage() {
       : (theme === 'dark' ? STYLE_DARK : STYLE_LIGHT);
     map.setStyle(targetStyle);
 
-    // 2. Restore the blue route line (MapLibre clears layers on style change)
-    map.once('styledata', () => {
-      if (!map.getSource('route')) {
-        map.addSource('route', {
-          'type': 'geojson',
-          'data': {
-            'type': 'Feature',
-            'properties': {},
-            'geometry': { 'type': 'LineString', 'coordinates': [] }
-          }
-        });
-
-        // 1. Glow Layer (Underneath)
-        map.addLayer({
-          'id': 'route-glow',
-          'type': 'line',
-          'source': 'route',
-          'layout': { 'line-join': 'round', 'line-cap': 'round' },
-          'paint': {
-            'line-color': '#00ffff', // Cyan/Electric Blue Glow
-            'line-width': 12,        // Wider
-            'line-opacity': 0.4,     // See-through
-            'line-blur': 4           // Blurry neon effect
-          }
-        });
-
-        // 2. Core Line (Top)
-        map.addLayer({
-          'id': 'route',
-          'type': 'line',
-          'source': 'route',
-          'layout': { 'line-join': 'round', 'line-cap': 'round' },
-          'paint': {
-            'line-color': '#ffffff', // White Core
-            'line-width': 4,         // Sharp
-            'line-opacity': 1
-          }
-        });
-      }
-    });
+    // Note: The 'styledata' listener in the main useEffect handles restoring layers
   }, [theme, isSatellite]); // Run whenever 'theme' changes
 
 
@@ -378,29 +339,41 @@ export default function MapPage() {
       updateRecenterButtonVisibility();
     });
 
+    // Helper to ensure route layers exist
+    const ensureRouteLayers = () => {
+      if (!map.getSource('route')) {
+        map.addSource('route', {
+          'type': 'geojson',
+          'data': { 'type': 'Feature', 'properties': {}, 'geometry': { 'type': 'LineString', 'coordinates': [] } }
+        });
+      }
+
+      if (!map.getLayer('route-glow')) {
+        map.addLayer({
+          'id': 'route-glow', 'type': 'line', 'source': 'route',
+          'layout': { 'line-join': 'round', 'line-cap': 'round' },
+          'paint': { 'line-color': '#00ffff', 'line-width': 12, 'line-opacity': 0.4, 'line-blur': 4 }
+        });
+      }
+
+      if (!map.getLayer('route')) {
+        map.addLayer({
+          'id': 'route', 'type': 'line', 'source': 'route',
+          'layout': { 'line-join': 'round', 'line-cap': 'round' },
+          'paint': { 'line-color': '#ffffff', 'line-width': 4, 'line-opacity': 1 }
+        });
+      }
+    };
+
+    map.on('styledata', ensureRouteLayers);
+
     map.on("load", async () => {
       try { map.resize(); } catch (e) { }
       setGeoPermissionStatus('prompt');
 
-      // ... (Route source/layer code remains the same) ...
-      map.addSource('route', {
-        'type': 'geojson',
-        'data': { 'type': 'Feature', 'properties': {}, 'geometry': { 'type': 'LineString', 'coordinates': [] } }
-      });
+      // Ensure layers are present on initial load
+      ensureRouteLayers();
 
-      // 1. Glow Layer (Underneath)
-      map.addLayer({
-        'id': 'route-glow', 'type': 'line', 'source': 'route',
-        'layout': { 'line-join': 'round', 'line-cap': 'round' },
-        'paint': { 'line-color': '#00ffff', 'line-width': 12, 'line-opacity': 0.4, 'line-blur': 4 }
-      });
-
-      // 2. Core Line (Top)
-      map.addLayer({
-        'id': 'route', 'type': 'line', 'source': 'route',
-        'layout': { 'line-join': 'round', 'line-cap': 'round' },
-        'paint': { 'line-color': '#ffffff', 'line-width': 4, 'line-opacity': 1 }
-      });
 
       // --- CUSTOM SPOT MARKERS MOVED TO SEPARATE EFFECT ---
       setIsMapLoaded(true);

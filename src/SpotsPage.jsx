@@ -179,6 +179,7 @@ export default function SpotsPage() {
                   spot={spot}
                   onClick={() => handleSpotClick(spot)}
                   verboseStatus={true}
+                  showLiveStatus={true}
                   style={{ height: '100%' }}
                 />
               </div>
