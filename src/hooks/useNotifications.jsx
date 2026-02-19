@@ -78,7 +78,8 @@ export function NotificationProvider({ children }) {
                     }
                 })
                 .subscribe((status) => {
-                    console.log("🔔 [Context] Subscription Status:", status);
+                    // Log Removed
+                    // console.log("🔔 [Context] Subscription Status:", status);
                 });
 
         } else {

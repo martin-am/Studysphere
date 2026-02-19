@@ -798,6 +798,11 @@ html.dark-mode .custom-user-marker {
 }
 
 /* Dark Mode: Make the marker black */
+
+.user-marker-container {
+  z-index: 9999 !important;
+}
+
 [data-theme='dark'] .custom-user-marker {
   filter: brightness(0) invert(0);
   /* Force black. If image is transparent png, this makes non-transparent parts black. */

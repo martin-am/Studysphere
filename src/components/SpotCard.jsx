@@ -166,21 +166,7 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
                         <div style={{ fontWeight: '600', fontSize: '1rem', lineHeight: '1.2', color: 'var(--text-primary)' }}>
                             {spot.name}
                         </div>
-                        {spot.isOfficial && (
-                            <span style={{
-                                fontSize: '0.65rem',
-                                fontWeight: '700',
-                                padding: '2px 6px',
-                                borderRadius: '4px',
-                                backgroundColor: 'hsla(142, 71%, 45%, 0.15)',
-                                color: '#16a34a',
-                                whiteSpace: 'nowrap',
-                                letterSpacing: '0.3px',
-                                flexShrink: 0
-                            }}>
-                                ✓ Official
-                            </span>
-                        )}
+                        {/* Official Checkmark Removed */}
                     </div>
 
                     <BusynessBar percentage={spot.busynessPercentage || 0} />

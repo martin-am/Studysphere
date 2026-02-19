@@ -28,15 +28,16 @@ export async function getSpots() {
     throw error;
   }
 
-  // Fetch busyness data first
+  // Busyness data is now fetched separately in fetchBusynessData
+  // We initialize with 0 here, or we can fetch it once if we want to keep getSpots self-contained for initial load.
+  // For Real-time refactor, we will rely on converting getSpots to return raw data, 
+  // and let the Context merge it. OR we can keep getSpots as is for initial load, 
+  // and let Context override it. Let's keep getSpots robust for now.
+
   let busynessMap = {};
-  if (true) { // wrapping in block to avoid redeclaration issues if copied
-    const { data: busynessData, error: busynessError } = await supabase.rpc('get_spots_busyness');
-    if (busynessData && !busynessError) {
-      busynessData.forEach(row => {
-        busynessMap[row.spot_id] = row.total_score;
-      });
-    }
+  if (true) {
+    const data = await fetchBusynessData();
+    busynessMap = data;
   }
 
   // Transform to match the app's internal format
@@ -80,7 +81,8 @@ export async function getSpots() {
       has_basement: spot.has_basement,
       avgRating: Number(avgRating.toFixed(1)), // Add calculated rating
       reviewCount: totalReviews,
-      busynessPercentage: busynessPct
+      busynessPercentage: busynessPct,
+      capacity: totalCapacity
     };
   });
 }
@@ -174,3 +176,15 @@ export async function getSpotDetails(spotId) {
   };
 }
 
+
+export async function fetchBusynessData() {
+  const { data: busynessData, error } = await supabase.rpc('get_spots_busyness');
+  const busynessMap = {};
+
+  if (busynessData && !error) {
+    busynessData.forEach(row => {
+      busynessMap[row.spot_id] = row.total_score;
+    });
+  }
+  return busynessMap;
+}

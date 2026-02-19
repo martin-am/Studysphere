@@ -1,5 +1,5 @@
 // src/MapPage.jsx
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -93,7 +93,9 @@ export default function MapPage() {
   const [isRouteActive, setIsRouteActive] = useState(false); // State for Exit Directions button
 
   // --- NEW: Get real-time busyness data for all spots ---
-  const { checkIns: allSpotsBusyness } = useCheckIns(null, 10000); // null = fetch all spots
+  // REMOVED: useCheckIns(null) caused infinite refresh and 404 error. 
+  // We use fetchCheckInCounts() instead.
+  // const { checkIns: allSpotsBusyness } = useCheckIns(null, 10000); 
 
   // --- UNCHANGED FUNCTIONS ---
   const showErrorMessage = (message) => {
@@ -223,34 +225,6 @@ export default function MapPage() {
       setCheckInCounts(counts);
     }
   };
-
-  // Function to start the location pinger
-  // const startPinger = () => {
-  //     if (pingerIntervalRef.current) return; 
-
-  //     const pinger = () => {
-  //         // Request the user's current location (single shot)
-  //         navigator.geolocation.getCurrentPosition(
-  //             (position) => {
-  //                 // SUCCESS: Location retrieved. Send update.
-  //                 const { longitude, latitude } = position.coords;
-  //                 sendLocationPing(longitude, latitude); 
-  //             },
-  //             (error) => {
-  //                 // ERROR: Location access failed. This often means permission was revoked.
-  //                 console.warn("Pinger: Failed to get location.", error);
-
-  //                 if (error.code === error.PERMISSION_DENIED || error.code === error.POSITION_UNAVAILABLE) {
-  //                     deleteLocationPing();
-  //                 }
-  //             },
-  //             { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 }
-  //         );
-  //     };
-
-  //     pingerIntervalRef.current = setInterval(pinger, PING_FREQUENCY_MS);
-  //     pinger(); // Run once immediately
-  // };
 
   // Function to start the location pinger (RESTORED OLD VERSION)
   const startPinger = () => {
@@ -428,82 +402,8 @@ export default function MapPage() {
         'paint': { 'line-color': '#ffffff', 'line-width': 4, 'line-opacity': 1 }
       });
 
-      // --- ADD CUSTOM SPOT MARKERS (FIXED INITIALIZATION) ---
-      studySpots.forEach(spot => {
-        const [lng, lat] = spot.coords;
-
-        // 1. Parent
-        const el = document.createElement('div');
-        el.className = 'spot-marker';
-        el.dataset.spotId = spot.id;
-
-        // 2. Image
-        const innerEl = document.createElement('div');
-        innerEl.className = 'spot-marker-image';
-        innerEl.style.backgroundImage = `url(${spot.imageUrl})`;
-        // Set Default Border immediately so it's not invisible
-        innerEl.style.border = "3px solid #fff";
-        innerEl.style.boxShadow = "0 2px 4px rgba(0,0,0,0.3)";
-        el.appendChild(innerEl);
-
-        // 3. Count Bubble (Initialize with default "0" so it shows up!)
-        const countDisplay = document.createElement('div');
-        countDisplay.className = 'spot-marker-count';
-        countDisplay.dataset.spotId = spot.id;
-        countDisplay.style.display = 'flex';
-        // --- FORCE INITIAL CONTENT ---
-        countDisplay.innerHTML = `
-            <div class="spot-bubble-nearby">
-                0 users nearby
-            </div>
-        `;
-        el.appendChild(countDisplay);
-
-        // 4. Popup
-        const customPopupEl = document.createElement('div');
-        customPopupEl.className = 'custom-spot-popup';
-        customPopupEl.style.display = 'none';
-        el.appendChild(customPopupEl);
-
-        // 5. Add to map
-        const marker = new maplibregl.Marker({ element: el })
-          .setLngLat([lng, lat])
-          .addTo(map);
-
-        // 6. Click Listener (Unchanged)
-        el.addEventListener('click', async (e) => {
-          e.stopPropagation();
-          innerEl.classList.add('pulse-animation');
-          innerEl.addEventListener('animationend', () => { innerEl.classList.remove('pulse-animation'); }, { once: true });
-
-          document.querySelectorAll('.custom-spot-popup').forEach(p => p.style.display = 'none');
-          if (popupRef.current) popupRef.current.remove();
-          if (clickMarkerRef.current) clickMarkerRef.current.remove();
-
-          const routeSource = map.getSource('route');
-          if (routeSource) { routeSource.setData({ 'type': 'Feature', 'properties': {}, 'geometry': { 'type': 'LineString', 'coordinates': [] } }); }
-
-          const userCount = nearbyCounts[spot.id] || 0;
-          let busynessLevel = 'low';
-          if (userCount >= 10) busynessLevel = 'high';
-          else if (userCount >= 5) busynessLevel = 'medium';
-
-          setSelectedLocation({
-            id: spot.id,
-            name: spot.name,
-            coords: [lng, lat],
-            busynessLevel: busynessLevel,
-            userCount: userCount
-          });
-          setModalInitialMode('menu'); // Open in Menu Mode
-          setIsModalOpen(true);
-          map.flyTo({ center: [lng, lat], zoom: 16, essential: true });
-        });
-
-        // 7. Store the marker
-        spotMarkersRef.current.push(marker);
-      });
-      // --- END CUSTOM SPOT MARKERS ---
+      // --- CUSTOM SPOT MARKERS MOVED TO SEPARATE EFFECT ---
+      setIsMapLoaded(true);
       setIsMapLoaded(true);
     });
 
@@ -564,10 +464,13 @@ export default function MapPage() {
     }); // End map.on("click")
 
 
-    // Cleanup function (Unchanged from last time, this is correct)
+    // Cleanup function
     return () => {
       if (watchIdRef.current) { navigator.geolocation.clearWatch(watchIdRef.current); }
-      spotMarkersRef.current = []; // Clear the markers array
+      // Clean up markers
+      spotMarkersRef.current.forEach(marker => marker.remove());
+      spotMarkersRef.current = [];
+
       if (mapRef.current) {
         mapRef.current.off('dragstart', onInteractionStart);
         mapRef.current.off('touchstart', onInteractionStart);
@@ -579,44 +482,215 @@ export default function MapPage() {
       }
     };
 
-  }, [studySpots]); // Re-run when spots data loads
+  }, []); // CHANGED: Empty dependency array so map only initializes ONCE.
+
+  const nearbyCountsRef = useRef(nearbyCounts);
+
+  // Update ref when state changes
+  useEffect(() => {
+    nearbyCountsRef.current = nearbyCounts;
+  }, [nearbyCounts]);
+
+  // --- STABLE DEPENDENCY FOR MARKERS ---
+  // This ensures we only recreate DOM elements if the spots THEMSELVES change (id, coords, img),
+  // not just when the busyness/context updates.
+  const spotsStable = useMemo(() => {
+    return JSON.stringify(studySpots.map(s => ({
+      id: s.id,
+      coords: s.coords,
+      imageUrl: s.imageUrl,
+      name: s.name
+    })));
+  }, [studySpots]);
+
+  // --- EFFECT 1: INITIALIZE MARKERS (Run once when spots STRUCTURE changes) ---
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !isMapLoaded) return;
+
+    // Clear existing markers to be safe
+    spotMarkersRef.current.forEach(marker => marker.remove());
+    spotMarkersRef.current = [];
+
+    // Parse back the stable spots or just use studySpots (stable deps ensures we are in sync)
+    studySpots.forEach(spot => {
+      const [lng, lat] = spot.coords;
+
+      // Parent
+      const el = document.createElement('div');
+      el.className = 'spot-marker';
+      el.dataset.spotId = spot.id;
+
+      // Image
+      const innerEl = document.createElement('div');
+      innerEl.className = 'spot-marker-image';
+      innerEl.style.backgroundImage = `url(${spot.imageUrl})`;
+      innerEl.style.border = "3px solid #fff";
+      innerEl.style.boxShadow = "0 2px 4px rgba(0,0,0,0.3)";
+      el.appendChild(innerEl);
+
+      // Count Bubble Container
+      const countDisplay = document.createElement('div');
+      countDisplay.className = 'spot-marker-count';
+      countDisplay.dataset.spotId = spot.id;
+      countDisplay.style.display = 'flex';
+
+      // --- INITIALIZE CONTENT WITH CURRENT STATE ---
+      const currentCount = nearbyCounts[spot.id] || 0;
+      const isCheckedIn = activeCheckIn && String(activeCheckIn.location_id) === String(spot.id);
+      const userText = currentCount === 1 ? 'user' : 'users';
+
+      let htmlContent = `
+            <div class="spot-bubble-nearby">
+                ${currentCount} ${userText} nearby
+            </div>
+        `;
+      if (isCheckedIn) {
+        htmlContent = `
+                <div class="spot-bubble-checkin-count" style="background-color: #22c55e; color: white; border: none; margin-bottom: 2px;">
+                    You are checked in here
+                </div>
+                ${htmlContent}
+             `;
+        // Initial style for check-in
+        innerEl.style.borderColor = '#22c55e';
+        innerEl.style.boxShadow = '0 0 10px #22c55e';
+      }
+
+      countDisplay.innerHTML = htmlContent;
+      el.appendChild(countDisplay);
+
+      // Popup
+      const customPopupEl = document.createElement('div');
+      customPopupEl.className = 'custom-spot-popup';
+      customPopupEl.style.display = 'none';
+      el.appendChild(customPopupEl);
+
+      // Add to map
+      const marker = new maplibregl.Marker({ element: el })
+        .setLngLat([lng, lat])
+        .addTo(map);
+
+      // Click Listener
+      el.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        innerEl.classList.add('pulse-animation');
+        innerEl.addEventListener('animationend', () => { innerEl.classList.remove('pulse-animation'); }, { once: true });
+
+        document.querySelectorAll('.custom-spot-popup').forEach(p => p.style.display = 'none');
+        if (popupRef.current) popupRef.current.remove();
+        if (clickMarkerRef.current) clickMarkerRef.current.remove();
+
+        // Clear route
+        const routeSource = map.getSource('route');
+        if (routeSource) { routeSource.setData({ 'type': 'Feature', 'properties': {}, 'geometry': { 'type': 'LineString', 'coordinates': [] } }); }
+
+        // --- USE REF TO GET LATEST DATA ---
+        // Even though this listener is old, the Ref.current is always fresh!
+        const freshNearbyCounts = nearbyCountsRef.current || {};
+        const userCount = freshNearbyCounts[spot.id] || 0;
+
+        let busynessLevel = 'low';
+        if (userCount >= 10) busynessLevel = 'high';
+        else if (userCount >= 5) busynessLevel = 'medium';
+
+        setSelectedLocation({
+          id: spot.id,
+          name: spot.name,
+          coords: [lng, lat],
+          busynessLevel: busynessLevel,
+          userCount: userCount
+        });
+        setModalInitialMode('menu');
+        setIsModalOpen(true);
+        map.flyTo({ center: [lng, lat], zoom: 16, essential: true });
+      });
+
+      // Store
+      spotMarkersRef.current.push(marker);
+    });
+  }, [spotsStable, isMapLoaded]); // DEPENDENCY CHANGED: Now stable!
+
+  // --- EFFECT 2: UPDATE MARKER CONTENT (Runs when data changes) ---
+  useEffect(() => {
+    // Iterate over existing markers and update their DOM
+    spotMarkersRef.current.forEach(marker => {
+      const el = marker.getElement();
+      const spotId = el.dataset.spotId;
+      if (!spotId) return;
+
+      // 1. Get Data
+      const currentCount = nearbyCounts[spotId] || 0;
+      const isCheckedIn = activeCheckIn && String(activeCheckIn.location_id) === String(spotId);
+
+      // 2. Find the count display container
+      const countDisplay = el.querySelector('.spot-marker-count');
+
+      // 3. Build HTML
+      const userText = currentCount === 1 ? 'user' : 'users';
+
+      let htmlContent = `
+            <div class="spot-bubble-nearby">
+                ${currentCount} ${userText} nearby
+            </div>
+        `;
+
+      // If Checked In, add the green badge
+      if (isCheckedIn) {
+        htmlContent = `
+                <div class="spot-bubble-checkin-count" style="background-color: #22c55e; color: white; border: none; margin-bottom: 2px;">
+                    You are checked in here
+                </div>
+                ${htmlContent}
+             `;
+      }
+
+      // 4. Update DOM
+      if (countDisplay) {
+        countDisplay.innerHTML = htmlContent;
+      }
+
+      // 5. Update Image Border if checked in
+      const imgEl = el.querySelector('.spot-marker-image');
+      if (imgEl) {
+        if (isCheckedIn) {
+          imgEl.style.borderColor = '#22c55e';
+          imgEl.style.boxShadow = '0 0 10px #22c55e';
+        } else {
+          imgEl.style.borderColor = '#fff';
+          imgEl.style.boxShadow = '0 2px 4px rgba(0,0,0,0.3)';
+        }
+      }
+    });
+
+  }, [nearbyCounts, activeCheckIn]); // Runs whenever data changes, very fast, no flicker
 
   // --- SYNC GLOBAL LOCATION TO MAP MARKER (Replaces local watcher) ---
   useEffect(() => {
+    // Wait for Map and Location
     if (!isMapLoaded || !globalLocation) return;
 
-    // We have a location! Update status
+    // Update status
     setGeoPermissionStatus('granted');
 
     const { latitude, longitude } = globalLocation;
     const map = mapRef.current;
     if (!map) return;
 
-    // Update Ref for other components
+    // Update Ref
     userLocationRef.current = { latitude, longitude };
 
-    // DETECT STALE MARKER (from HMR or previous state)
-    if (userLocationMarkerRef.current) {
-      const el = userLocationMarkerRef.current.getElement();
-      // Check if our custom inner element exists. If not, it's stale/wrong.
-      if (el && !el.querySelector('.custom-user-marker')) {
-        userLocationMarkerRef.current.remove();
-        userLocationMarkerRef.current = null;
-      }
-    }
-
-    // Create or Update Marker
+    // Create or Update Marker - ALWAYS
     if (!userLocationMarkerRef.current) {
+      // Create new marker
       const el = document.createElement('div');
       el.className = 'user-marker-container';
-      // Ensure container has size
       el.style.width = '40px';
       el.style.height = '40px';
+      el.style.zIndex = '9999'; // Ensure it's on top of everything
 
       const innerEl = document.createElement('div');
       innerEl.className = 'custom-user-marker';
-
-      // INLINE STYLES TO FORCE VISIBILITY
       innerEl.style.width = '100%';
       innerEl.style.height = '100%';
       innerEl.style.backgroundImage = "url('https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/location_marker.png')";
@@ -626,12 +700,20 @@ export default function MapPage() {
 
       el.appendChild(innerEl);
 
-      userLocationMarkerRef.current = new maplibregl.Marker({ element: el })
+      const marker = new maplibregl.Marker({ element: el })
         .setLngLat([longitude, latitude])
         .addTo(map);
 
+      userLocationMarkerRef.current = marker;
     } else {
+      // Update existing
       userLocationMarkerRef.current.setLngLat([longitude, latitude]);
+
+      // Safety check: ensure it's on the map
+      const el = userLocationMarkerRef.current.getElement();
+      if (el && !el.isConnected) {
+        userLocationMarkerRef.current.addTo(map);
+      }
     }
 
     // Auto-pan logic
