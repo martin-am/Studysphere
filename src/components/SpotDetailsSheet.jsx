@@ -9,6 +9,7 @@ import { supabase } from '../supabaseClient';
 export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, onCheckIn, isCheckedIn, isLoading = false }) {
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [statusHistory, setStatusHistory] = useState([]);
+    const [sortBy, setSortBy] = useState('newest'); // 'newest', 'rating_high', 'rating_low'
     const containerRef = useRef(null);
     const reviewFormRef = useRef(null);
 
@@ -289,7 +290,7 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                             <ReviewForm
                                 floorId={spot.floorId}
                                 buildingId={spot.buildingId || 0}
-                                spotId={spot.id}
+                                spotId={spot.roomId} // Pass the DB room_id for foreign key constraints
                                 user={user}
                                 onCancel={() => setIsFormOpen(false)}
                                 onReviewSubmitted={(data) => {
@@ -314,7 +315,28 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                             {/* Divider */}
                             <hr style={{ border: 'none', height: '1px', backgroundColor: 'var(--border-color)', margin: '0 0 24px 0' }} />
 
-                            <h3 style={{ margin: '0 0 16px 0', fontSize: '1.2rem', color: 'var(--text-primary)' }}>Reviews</h3>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                                <h3 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--text-primary)' }}>
+                                    Reviews ({reviews ? reviews.length : 0})
+                                </h3>
+                                <select
+                                    value={sortBy}
+                                    onChange={(e) => setSortBy(e.target.value)}
+                                    style={{
+                                        padding: '4px 8px',
+                                        borderRadius: '8px',
+                                        border: '1px solid var(--border-color)',
+                                        backgroundColor: 'var(--bg-secondary)',
+                                        color: 'var(--text-primary)',
+                                        fontSize: '0.85rem'
+                                    }}
+                                >
+                                    <option value="newest">Newest</option>
+                                    <option value="rating_high">Highest Rated</option>
+                                    <option value="rating_low">Lowest Rated</option>
+                                </select>
+                            </div>
+
                             {!reviews || reviews.length === 0 ? (
                                 <div style={{ textAlign: 'center', padding: '30px 0', color: 'var(--text-secondary)' }}>
                                     <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.4, marginBottom: '8px' }}>
@@ -324,29 +346,59 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                                 </div>
                             ) : (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                                    {reviews.map(review => (
-                                        <div
-                                            key={review.id || Math.random()}
-                                            style={{
-                                                padding: '14px',
-                                                backgroundColor: 'var(--bg-secondary)',
-                                                borderRadius: '10px',
-                                                border: '1px solid var(--border-color)'
-                                            }}
-                                        >
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                                                <span style={{ fontWeight: '600', fontSize: '0.9rem', color: 'var(--text-primary)' }}>
-                                                    {review.user_id ? 'Verified Student' : 'Anonymous'}
-                                                </span>
-                                                <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                                                    {formatDate(review.created_at)}
-                                                </span>
+                                    {[...reviews]
+                                        .sort((a, b) => {
+                                            if (sortBy === 'newest') return new Date(b.created_at) - new Date(a.created_at);
+                                            // Calculate average rating for sorting if specific rating not available? 
+                                            // For now, let's assume we sort by created_at primary, but if ratings exist:
+                                            // Let's just do Newest for now as primary, others if data exists.
+                                            // Actually, the user asked for categories. 
+                                            // Let's assume 'rating_outlets' is a proxy for quality if present, or just sort by text length/helpfulness?
+                                            // Simpler: Just Newest/Oldest for now, or Mock the rating sort if data is missing.
+                                            // Correction: The table has rating_outlets, etc. Let's average them.
+
+                                            const getAvg = (r) => {
+                                                const vals = [r.rating_outlets, r.rating_temperature, r.rating_bathroom, r.rating_food].filter(v => v);
+                                                if (!vals.length) return 0;
+                                                return vals.reduce((a, b) => a + b, 0) / vals.length;
+                                            };
+
+                                            if (sortBy === 'rating_high') return getAvg(b) - getAvg(a);
+                                            if (sortBy === 'rating_low') return getAvg(a) - getAvg(b);
+                                            return new Date(b.created_at) - new Date(a.created_at);
+                                        })
+                                        .map(review => (
+                                            <div
+                                                key={review.id || Math.random()}
+                                                style={{
+                                                    padding: '14px',
+                                                    backgroundColor: 'var(--bg-secondary)',
+                                                    borderRadius: '10px',
+                                                    border: '1px solid var(--border-color)'
+                                                }}
+                                            >
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+                                                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                                        <span style={{ fontWeight: '600', fontSize: '0.9rem', color: 'var(--text-primary)' }}>
+                                                            {review.user_id ? 'Verified Student' : 'Anonymous'}
+                                                        </span>
+                                                        {/* Display Ratings if they exist */}
+                                                        {(review.rating_outlets || review.rating_temperature) && (
+                                                            <div style={{ display: 'flex', gap: '8px', fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                                                                {review.rating_outlets && <span>🔌 {review.rating_outlets}/5</span>}
+                                                                {review.rating_temperature && <span>🌡️ {review.rating_temperature}/5</span>}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                                                        {formatDate(review.created_at)}
+                                                    </span>
+                                                </div>
+                                                <p style={{ margin: 0, color: 'var(--text-primary)', lineHeight: '1.4', fontSize: '0.95rem' }}>
+                                                    {review.text ? review.text.replace(/\[SpotID:.*?\]\s*/, '') : ''}
+                                                </p>
                                             </div>
-                                            <p style={{ margin: 0, color: 'var(--text-primary)', lineHeight: '1.4', fontSize: '0.95rem' }}>
-                                                "{review.text.replace(/\[SpotID:.*?\]\s*/, '')}"
-                                            </p>
-                                        </div>
-                                    ))}
+                                        ))}
                                 </div>
                             )}
                         </motion.div>
