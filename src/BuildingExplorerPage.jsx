@@ -121,23 +121,59 @@ export default function BuildingExplorerPage() {
                 .eq('spot_id', buildingIdInt);
 
             if (data) {
-                // Transform to UI format
-                const formattedRooms = data.map(r => ({
+                // Transform to UI format with temporary defaults
+                let formattedRooms = data.map(r => ({
                     id: r.room_id,
                     buildingId: r.spot_id,
                     floorCode: r.floor_level, // Used floor_level here as requested
+                    floorId: r.floor_level, // ADDED: Required by SpotDetailsSheet & ReviewForm
                     name: r.name,
                     description: r.description || "Community reported spot",
                     imageUrl: r.image_url || "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=800",
                     tags: r.tags || [],
                     amenities: r.amenities || [],
-                    avgRating: r.avg_rating || 0,
-                    reviewCount: r.review_count || 0,
+                    avgRating: r.avg_rating || 0, // Will update below
+                    reviewCount: r.review_count || 0, // Will update below
                     currentStatus: r.current_status,
                     roomId: r.room_id,
                     isOfficial: r.is_official || false,
-                    isDynamic: !r.description // assumption: if no desc, it's a dynamic room (or just check migration)
+                    isDynamic: !r.description
                 }));
+
+                // --- FETCH REAL STATS ---
+                const roomIds = formattedRooms.map(r => r.roomId);
+                if (roomIds.length > 0) {
+                    const { data: reviewsData } = await supabase
+                        .from('reviews')
+                        .select('room_id, rating_outlets, rating_temperature, rating_bathroom, rating_food')
+                        .in('room_id', roomIds);
+
+                    if (reviewsData) {
+                        const stats = {}; // { roomId: { count, totalRating } }
+                        reviewsData.forEach(rev => {
+                            if (!stats[rev.room_id]) stats[rev.room_id] = { count: 0, sum: 0 };
+
+                            // Calc average for this review
+                            const ratings = [rev.rating_outlets, rev.rating_temperature, rev.rating_bathroom, rev.rating_food].filter(v => v);
+                            const avg = ratings.length > 0 ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 0;
+
+                            stats[rev.room_id].count++;
+                            stats[rev.room_id].sum += avg;
+                        });
+
+                        formattedRooms = formattedRooms.map(r => {
+                            const s = stats[r.roomId];
+                            if (s) {
+                                return {
+                                    ...r,
+                                    reviewCount: s.count,
+                                    avgRating: s.count > 0 ? (s.sum / s.count).toFixed(1) : 0
+                                };
+                            }
+                            return { ...r, reviewCount: 0, avgRating: 0 }; // If no reviews found, set to 0
+                        });
+                    }
+                }
 
                 // Update cache
                 localStorage.setItem(cacheKey, JSON.stringify(formattedRooms));
@@ -201,16 +237,24 @@ export default function BuildingExplorerPage() {
 
     const fetchReviews = async (spot) => {
         if (!supabase) return;
-        const { data } = await supabase
+
+        console.log("Fetching reviews for spot:", spot.roomId);
+
+        // Explicitly select columns to avoid potential RLS or hidden column issues with *
+        const { data, error } = await supabase
             .from('reviews')
-            //.eq('spot_id', spot.id) // Future: use real column
-            .select('*')
+            .select('id, floor_id, building_id, user_id, rating_outlets, rating_temperature, rating_bathroom, rating_food, text, created_at, room_id')
+            .eq('room_id', spot.roomId)
             .order('created_at', { ascending: false });
 
+        if (error) {
+            console.error("Error fetching reviews:", error);
+            return;
+        }
+
         if (data) {
-            // Client-side strict filter until DB updated
-            const filtered = data.filter(r => r.text.includes(`[SpotID: ${spot.id}]`));
-            setReviews(filtered);
+            console.log("Reviews fetched:", data.length);
+            setReviews(data);
         }
     };
 
@@ -281,6 +325,7 @@ export default function BuildingExplorerPage() {
                 We use layoutId matching the SpotCard in SpotsPage.
             */}
             <motion.div
+                layoutId={`spot-card-container-${buildingIdInt}`}
                 transition={shouldReduceMotion ? {} : springTransition}
                 style={{
                     flexShrink: 0,
@@ -293,7 +338,7 @@ export default function BuildingExplorerPage() {
                 {/* Hero Image Background */}
                 <div style={{ position: 'relative', height: '140px', width: '100%', overflow: 'hidden' }}>
                     <motion.div
-                        layoutId={shouldReduceMotion ? undefined : `image-${buildingIdInt}`}
+                        layoutId={`spot-img-${buildingIdInt}`}
                         transition={springTransition}
                         style={{
                             position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
@@ -320,12 +365,13 @@ export default function BuildingExplorerPage() {
                         ←
                     </motion.button>
 
-                    {/* Title (Morphing) */}
+                    {/* Title (Fade In - No Shared Element to avoid alignment issues) */}
                     <div style={{ position: 'absolute', bottom: '16px', left: '20px', right: '20px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                             <motion.h1
-                                layoutId={shouldReduceMotion ? undefined : `title-${buildingIdInt}`}
-                                transition={springTransition}
+                                initial={{ opacity: 0, x: -20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ delay: 0.1, ...springTransition }}
                                 style={{ margin: 0, fontSize: '1.6rem', color: 'white', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}
                             >
                                 {buildingData.name}
@@ -437,7 +483,9 @@ export default function BuildingExplorerPage() {
                                 flex: 1,
                                 height: '100%',
                                 overflow: 'hidden',
-                                position: 'relative'
+                                position: 'relative',
+                                display: 'flex',
+                                flexDirection: 'column'
                             } : {
                                 position: 'absolute',
                                 // Let's simplify: Full screen cover for mobile detail for now, or nice card stack

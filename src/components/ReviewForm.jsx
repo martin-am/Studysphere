@@ -127,12 +127,13 @@ export default function ReviewForm({ floorId, buildingId, spotId, user, onReview
                 .insert({
                     floor_id: floorId,
                     building_id: buildingId,
-                    user_id: user?.id || null,
+                    user_id: user?.id || null, // Allow anonymous if table permits, but schema has FK. Wait, schema says user_id uuid null. So null is allowed.
                     rating_outlets: ratings.outlets,
                     rating_temperature: ratings.temperature,
                     rating_bathroom: ratings.bathroom,
                     rating_food: ratings.food,
                     text: finalText,
+                    room_id: spotId // Assuming spotId passed is actually the room_id or we need to pass room_id explicitely.
                 })
                 .select()
                 .single();

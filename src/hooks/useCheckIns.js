@@ -79,38 +79,14 @@ export function useCheckIns(spotId = null, pollInterval = 10000) {
   /**
    * Fetch busyness for all spots
    */
+  /**
+   * Fetch busyness for all spots - DEPRECATED/REMOVED
+   * We use SpotsContext or get_spots_busyness in spotsService now.
+   */
   const fetchAllSpotsBusyness = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const { data, error: rpcError } = await supabase
-        .rpc('get_all_spots_busyness');
-
-      if (rpcError) {
-        console.error('Error fetching all spots busyness:', rpcError);
-        setError(rpcError.message);
-        return;
-      }
-
-      // Convert to a map for easy lookup: { spotId: { avgBusyness, count, lastUpdated } }
-      const busynessMap = {};
-      (data || []).forEach(spot => {
-        busynessMap[spot.spot_id] = {
-          avgBusyness: parseFloat(spot.avg_busyness),
-          activeCount: parseInt(spot.active_checkin_count),
-          lastUpdated: new Date(spot.last_updated)
-        };
-      });
-
-      setCheckIns(busynessMap);
-      setLastUpdated(new Date());
-    } catch (err) {
-      console.error('Unexpected error fetching all spots busyness:', err);
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+    // No-op to prevent broken calls
+    console.warn("fetchAllSpotsBusyness is deprecated. Use SpotsContext.");
+    setLoading(false);
   }, []);
 
   /**
