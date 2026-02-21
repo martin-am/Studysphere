@@ -352,7 +352,12 @@ export default function MapPage() {
         map.addLayer({
           'id': 'route-glow', 'type': 'line', 'source': 'route',
           'layout': { 'line-join': 'round', 'line-cap': 'round' },
-          'paint': { 'line-color': '#00ffff', 'line-width': 12, 'line-opacity': 0.4, 'line-blur': 4 }
+          'paint': {
+            'line-color': '#0ea5e9', // Professional subtle blue (sky-500)
+            'line-width': 8,
+            'line-opacity': 0.2,
+            'line-blur': 2
+          }
         });
       }
 
@@ -360,7 +365,12 @@ export default function MapPage() {
         map.addLayer({
           'id': 'route', 'type': 'line', 'source': 'route',
           'layout': { 'line-join': 'round', 'line-cap': 'round' },
-          'paint': { 'line-color': '#ffffff', 'line-width': 4, 'line-opacity': 1 }
+          'paint': {
+            'line-color': '#0284c7', // Professional deeper blue (sky-600)
+            'line-width': 4,
+            'line-opacity': 1,
+            'line-dasharray': [0, 2] // Creates the dotted effect (0 length dash, 2 width spacing)
+          }
         });
       }
     };
@@ -677,6 +687,63 @@ export default function MapPage() {
         .setLngLat([longitude, latitude])
         .addTo(map);
 
+      // --- HIT TEST LOGIC FOR USER CLICK-THROUGH ---
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+
+        // 1. Temporarily hide the user marker
+        el.style.visibility = 'hidden';
+
+        // 2. See what physical DOM element is directly beneath the mouse pointer!
+        const hitElement = document.elementFromPoint(e.clientX, e.clientY);
+
+        // 3. Reveal the marker instantly so the user doesn't see a flicker
+        el.style.visibility = 'visible';
+
+        // 4. Analysis: Did we hit a Spot Marker?
+        // MapLibre markers often have children. Climb up to see if we hit a spot marker container.
+        const spotMarkerEl = hitElement ? hitElement.closest('.spot-marker') : null;
+
+        if (spotMarkerEl) {
+          // If a Spot Marker was underneath us, programmatically click it!
+          spotMarkerEl.click();
+        } else {
+          // Nothing except the floor was beneath us. Show our "Your Location" styling!
+          if (popupRef.current) popupRef.current.remove();
+
+          popupRef.current = createPopup(longitude, latitude, "Your location", "Loading...");
+          popupRef.current.addTo(map);
+
+          // Fetch the specific location name
+          const poiUrl = "https://api.maptiler.com/geocoding/" + longitude + "," + latitude + ".json?key=" + MAPTILER_KEY + "&types=poi,building&limit=1";
+          fetch(poiUrl)
+            .then(res => res.json())
+            .then(data => {
+              const name = data?.features?.[0]?.text;
+              if (popupRef.current) {
+                const contentEl = popupRef.current.getElement();
+                if (contentEl) {
+                  const popupHtmlDiv = contentEl.querySelector('.popup-html');
+                  if (popupHtmlDiv) {
+                    const titleHtml = "<strong>Your location</strong>";
+                    const subtitleHtml = name ? '<div style="font-size:12px;color:#333;margin-top:2px;">' + escapeHtml(name) + '</div>' : "";
+                    popupHtmlDiv.innerHTML = titleHtml + subtitleHtml;
+                  }
+                }
+              }
+            })
+            .catch(() => {
+              if (popupRef.current) {
+                const contentEl = popupRef.current.getElement();
+                if (contentEl) {
+                  const popupHtmlDiv = contentEl.querySelector('.popup-html');
+                  if (popupHtmlDiv) popupHtmlDiv.innerHTML = "<strong>Your location</strong>";
+                }
+              }
+            });
+        }
+      });
+
       userLocationMarkerRef.current = marker;
     } else {
       // Update existing
@@ -726,7 +793,7 @@ export default function MapPage() {
 
     // 4. Define function to show popup (used by both paths)
     const showSpotPopup = () => {
-      let address = `Coords: ${spotLat.toFixed(5)}, ${spotLng.toFixed(5)}`;
+      let address = `Coords: ${spotLat.toFixed(5)}, ${spotLng.toFixed(5)} `;
       const addrUrl = `https://api.maptiler.com/geocoding/${spotLng},${spotLat}.json?key=${MAPTILER_KEY}`;
 
       fetch(addrUrl)
@@ -1188,30 +1255,33 @@ export default function MapPage() {
     if (map && userMarker) {
 
       // --- ADD THIS BLOCK ---
-      // Clear any existing route line
-      const routeSource = map.getSource('route');
-      if (routeSource) {
-        routeSource.setData({
-          'type': 'Feature', 'properties': {},
-          'geometry': { 'type': 'LineString', 'coordinates': [] }
-        });
-      }
-      setIsRouteActive(false); // Hide Exit Button
+      // Only clear routes and popups if we are NOT actively navigating.
+      if (!isRouteActive) {
+        // Clear any existing route line
+        const routeSource = map.getSource('route');
+        if (routeSource) {
+          routeSource.setData({
+            'type': 'Feature', 'properties': {},
+            'geometry': { 'type': 'LineString', 'coordinates': [] }
+          });
+        }
+        setIsRouteActive(false); // Hide Exit Button
 
-      // --- ADDED THIS BLOCK ---
-      // This cancels the "spot view" or "click view"
-      if (popupRef.current) {
-        popupRef.current.remove();
-        popupRef.current = null;
+        // --- ADDED THIS BLOCK ---
+        // This cancels the "spot view" or "click view"
+        if (popupRef.current) {
+          popupRef.current.remove();
+          popupRef.current = null;
+        }
+        if (clickMarkerRef.current) {
+          clickMarkerRef.current.remove();
+          clickMarkerRef.current = null;
+        }
+        // --- END OF ADDED BLOCK ---
+        // --- ADD THIS TO CLOSE CUSTOM POPUPS ---
+        document.querySelectorAll('.custom-spot-popup').forEach(p => p.style.display = 'none');
+        // --- END ADD ---
       }
-      if (clickMarkerRef.current) {
-        clickMarkerRef.current.remove();
-        clickMarkerRef.current = null;
-      }
-      // --- END OF ADDED BLOCK ---
-      // --- ADD THIS TO CLOSE CUSTOM POPUPS ---
-      document.querySelectorAll('.custom-spot-popup').forEach(p => p.style.display = 'none');
-      // --- END ADD ---
 
       const userCoords = userMarker.getLngLat();
 

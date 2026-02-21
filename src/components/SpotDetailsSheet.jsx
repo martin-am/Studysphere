@@ -384,9 +384,23 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                                                         </span>
                                                         {/* Display Ratings if they exist */}
                                                         {(review.rating_outlets || review.rating_temperature) && (
-                                                            <div style={{ display: 'flex', gap: '8px', fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                                                                {review.rating_outlets && <span>🔌 {review.rating_outlets}/5</span>}
-                                                                {review.rating_temperature && <span>🌡️ {review.rating_temperature}/5</span>}
+                                                            <div style={{ display: 'flex', gap: '8px', fontSize: '0.7rem', color: 'var(--text-secondary)', marginTop: '2px', alignItems: 'center' }}>
+                                                                {review.rating_outlets && (
+                                                                    <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                            <path d="M12 22v-5" /><path d="M9 8V2" /><path d="M15 8V2" /><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+                                                                        </svg>
+                                                                        {review.rating_outlets}/5
+                                                                    </span>
+                                                                )}
+                                                                {review.rating_temperature && (
+                                                                    <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                            <path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z" />
+                                                                        </svg>
+                                                                        {review.rating_temperature}/5
+                                                                    </span>
+                                                                )}
                                                             </div>
                                                         )}
                                                     </div>

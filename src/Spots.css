@@ -14,10 +14,17 @@
     margin-bottom: 24px;
 }
 
+.spots-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
 .spots-title {
     font-size: 2rem;
     font-weight: 800;
-    margin: 0 0 16px 0;
+    margin: 0;
     color: var(--text-primary);
 }
 
@@ -265,4 +272,122 @@ html.dark-mode .busyness-track {
     color: var(--text-secondary);
     font-size: 1.1rem;
     grid-column: 1 / -1;
+}
+
+/* --- View Toggle Logic --- */
+/* --- View Toggle Logic --- */
+.view-toggle-container {
+    display: flex;
+    align-items: center;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 4px;
+    gap: 4px;
+}
+
+.view-toggle-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.view-toggle-btn.active {
+    background: var(--bg-primary);
+    color: #007bff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+html.dark-mode .view-toggle-btn.active {
+    background: #333;
+    color: #4da3ff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.view-toggle-btn:hover:not(.active) {
+    color: var(--text-primary);
+}
+
+/* Global List View (Overrides default Grid) */
+.spots-grid.view-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important;
+    gap: 16px !important;
+}
+
+/* Global Flexible Grid View */
+.spots-grid.view-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
+    gap: 12px !important;
+    align-items: stretch !important;
+}
+
+.spots-grid.view-grid>* {
+    min-width: 0;
+    /* To help child elements truncate properly */
+}
+
+/* Optimize SpotCard explicitly when in view-grid */
+.spots-grid.view-grid .spot-card-hero {
+    height: 100px !important;
+}
+
+.spots-grid.view-grid .spot-card-content {
+    padding: 10px !important;
+    gap: 8px !important;
+    min-width: 0;
+    /* allows flex items to shrink below content size */
+}
+
+/* Target the title wrapper to allow shrinking */
+.spots-grid.view-grid .spot-card-content>div:first-child {
+    min-width: 0;
+    width: 100%;
+}
+
+.spots-grid.view-grid .spot-card-title {
+    font-size: 0.95rem !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block !important;
+    min-width: 0;
+}
+
+.spots-grid.view-grid .spot-card-reviews {
+    display: none !important;
+}
+
+/* Target the busyness bar label directly to make it compact */
+.spots-grid.view-grid .busyness-header {
+    font-size: 0.65rem !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+}
+
+.spots-grid.view-grid .busyness-wrapper {
+    margin-top: 4px !important;
+}
+
+/* Shrink the size of amenity chips text and spacing */
+.spots-grid.view-grid .spot-card-amenities span {
+    font-size: 0 !important;
+    padding: 4px !important;
+}
+
+.spots-grid.view-grid .spot-card-amenities span svg {
+    margin: 0 !important;
+}
+
+/* Keep any necessary remaining mobile rules if any */
+@media (max-width: 767px) {
+    /* (Moved view toggle logic to global) */
 }
