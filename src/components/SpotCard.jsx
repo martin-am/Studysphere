@@ -132,7 +132,7 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
                 )}
 
                 {/* Thumbnail Image */}
-                <div style={{ height: '120px', overflow: 'hidden', position: 'relative' }}>
+                <div className="spot-card-hero" style={{ height: '120px', overflow: 'hidden', position: 'relative' }}>
                     <motion.img
                         layoutId={`spot-img-${spot.id}`}
                         src={getHeroImage(spot)}
@@ -161,9 +161,9 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
                 </div>
 
                 {/* Card Content */}
-                <div style={{ padding: '12px', flex: 1, display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <div className="spot-card-content" style={{ padding: '12px', flex: 1, display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <div style={{ fontWeight: '600', fontSize: '1rem', lineHeight: '1.2', color: 'var(--text-primary)' }}>
+                        <div className="spot-card-title" style={{ fontWeight: '600', fontSize: '1rem', lineHeight: '1.2', color: 'var(--text-primary)' }}>
                             {spot.name}
                         </div>
                         {/* Official Checkmark Removed */}
@@ -173,11 +173,11 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
                         <BusynessBar percentage={spot.busynessPercentage || 0} showLabel={true} />
                     )}
 
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                    <div className="spot-card-reviews" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                         {spot.reviewCount || 0} reviews
                     </div>
 
-                    <div style={{
+                    <div className="spot-card-amenities" style={{
                         fontSize: '0.75rem',
                         color: 'var(--text-secondary)',
                         display: 'flex',

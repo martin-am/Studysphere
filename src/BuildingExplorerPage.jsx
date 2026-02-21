@@ -310,7 +310,7 @@ export default function BuildingExplorerPage() {
 
 
     return (
-        <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-primary)' }}>
+        <div style={{ height: '100vh', width: '100%', overflowX: 'hidden', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-primary)' }}>
             {/* Backdrop Fade for the whole page to avoid white flash */}
             <motion.div
                 initial={{ opacity: 0 }}
@@ -332,7 +332,8 @@ export default function BuildingExplorerPage() {
                     backgroundColor: 'var(--bg-secondary)',
                     borderBottom: '1px solid var(--border-color)',
                     zIndex: 20,
-                    overflow: 'hidden'
+                    overflow: 'hidden',
+                    width: '100%'
                 }}
             >
                 {/* Hero Image Background */}
@@ -439,7 +440,7 @@ export default function BuildingExplorerPage() {
                 }
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.1, duration: 0.2 }}
-                style={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}
+                style={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative', width: '100%' }}
             >
 
                 {/* Left Panel (Desktop) / Full List (Mobile - hidden behind sheet? No, standard view) */}
@@ -459,7 +460,7 @@ export default function BuildingExplorerPage() {
                            Here we don't have a map background yet (it's a list view app mostly).
                            So we stack: List takes full space, Detail opens as Sheet over it.
                         */
-                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                             <SpotBrowser
                                 spots={currentFloorSpotsWithStatus}
                                 selectedSpot={selectedSpot}
@@ -522,7 +523,10 @@ export default function BuildingExplorerPage() {
                                 /* Desktop Empty State */
                                 <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)' }}>
                                     <div style={{ textAlign: 'center' }}>
-                                        <div style={{ fontSize: '3rem', marginBottom: '16px' }}>📍</div>
+                                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: '16px', color: '#ef4444' }}>
+                                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                                            <circle cx="12" cy="10" r="3"></circle>
+                                        </svg>
                                         <p>Select a spot to view details</p>
                                     </div>
                                 </div>

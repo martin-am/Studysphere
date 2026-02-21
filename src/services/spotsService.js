@@ -1,7 +1,7 @@
 import { supabase } from '../supabaseClient';
 
 export async function getSpots() {
-  // Fetch spots with their rooms (only need ratings)
+  // Fetch spots with their rooms AND all reviews
   const { data, error } = await supabase
     .from('spots')
     .select(`
@@ -16,9 +16,8 @@ export async function getSpots() {
       total_floors,
       has_basement,
       rooms (
-        avg_rating,
-        review_count,
-        capacity
+        capacity,
+        reviews:reviews(rating_outlets, rating_temperature, rating_bathroom, rating_food)
       )
     `)
     .order('name', { ascending: true });
@@ -29,11 +28,6 @@ export async function getSpots() {
   }
 
   // Busyness data is now fetched separately in fetchBusynessData
-  // We initialize with 0 here, or we can fetch it once if we want to keep getSpots self-contained for initial load.
-  // For Real-time refactor, we will rely on converting getSpots to return raw data, 
-  // and let the Context merge it. OR we can keep getSpots as is for initial load, 
-  // and let Context override it. Let's keep getSpots robust for now.
-
   let busynessMap = {};
   if (true) {
     const data = await fetchBusynessData();
@@ -42,19 +36,28 @@ export async function getSpots() {
 
   // Transform to match the app's internal format
   return data.map(spot => {
-    // Calculate aggregate rating from rooms
+    // Calculate aggregate rating by traversing all reviews inside all rooms
     let totalRating = 0;
     let totalReviews = 0;
     let totalCapacity = 0;
 
     if (spot.rooms && spot.rooms.length > 0) {
       spot.rooms.forEach(room => {
-        if (room.review_count > 0) {
-          totalRating += (room.avg_rating * room.review_count);
-          totalReviews += room.review_count;
-        }
         // Sum capacity if available, else assume default
         totalCapacity += (room.capacity || 20);
+
+        if (room.reviews && room.reviews.length > 0) {
+          room.reviews.forEach(rev => {
+            // Calc average for this review
+            const ratings = [rev.rating_outlets, rev.rating_temperature, rev.rating_bathroom, rev.rating_food].filter(v => typeof v === 'number');
+            const avg = ratings.length > 0 ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 0;
+
+            if (avg > 0) {
+              totalRating += avg;
+              totalReviews++;
+            }
+          });
+        }
       });
     }
 
