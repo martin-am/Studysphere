@@ -126,6 +126,7 @@ export default function BuildingExplorerPage() {
                     id: r.room_id,
                     buildingId: r.spot_id,
                     floorCode: r.floor_level, // Used floor_level here as requested
+                    floorId: r.floor_level, // ADDED: Required by SpotDetailsSheet & ReviewForm
                     name: r.name,
                     description: r.description || "Community reported spot",
                     imageUrl: r.image_url || "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=800",
@@ -324,6 +325,7 @@ export default function BuildingExplorerPage() {
                 We use layoutId matching the SpotCard in SpotsPage.
             */}
             <motion.div
+                layoutId={`spot-card-container-${buildingIdInt}`}
                 transition={shouldReduceMotion ? {} : springTransition}
                 style={{
                     flexShrink: 0,
@@ -336,7 +338,7 @@ export default function BuildingExplorerPage() {
                 {/* Hero Image Background */}
                 <div style={{ position: 'relative', height: '140px', width: '100%', overflow: 'hidden' }}>
                     <motion.div
-                        layoutId={shouldReduceMotion ? undefined : `image-${buildingIdInt}`}
+                        layoutId={`spot-img-${buildingIdInt}`}
                         transition={springTransition}
                         style={{
                             position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
@@ -363,12 +365,13 @@ export default function BuildingExplorerPage() {
                         ←
                     </motion.button>
 
-                    {/* Title (Morphing) */}
+                    {/* Title (Fade In - No Shared Element to avoid alignment issues) */}
                     <div style={{ position: 'absolute', bottom: '16px', left: '20px', right: '20px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                             <motion.h1
-                                layoutId={shouldReduceMotion ? undefined : `title-${buildingIdInt}`}
-                                transition={springTransition}
+                                initial={{ opacity: 0, x: -20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ delay: 0.1, ...springTransition }}
                                 style={{ margin: 0, fontSize: '1.6rem', color: 'white', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}
                             >
                                 {buildingData.name}

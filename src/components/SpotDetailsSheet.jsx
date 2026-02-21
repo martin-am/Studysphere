@@ -288,7 +288,7 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                             style={{ overflow: 'hidden' }}
                         >
                             <ReviewForm
-                                floorId={spot.floorId}
+                                floorId={spot.floorId || spot.floorCode}
                                 buildingId={spot.buildingId || 0}
                                 spotId={spot.roomId} // Pass the DB room_id for foreign key constraints
                                 user={user}
