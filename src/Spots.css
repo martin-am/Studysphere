@@ -387,7 +387,40 @@ html.dark-mode .view-toggle-btn.active {
     margin: 0 !important;
 }
 
+/* Adjust Recommend a Spot card when in grid view */
+.spots-grid.view-grid .recommend-spot-card {
+    min-height: 100px !important;
+    padding: 12px !important;
+    gap: 8px !important;
+    justify-content: center;
+}
+
+.spots-grid.view-grid .recommend-spot-card>div:first-child {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 12px !important;
+}
+
+.spots-grid.view-grid .recommend-spot-card>div:first-child svg {
+    width: 20px !important;
+    height: 20px !important;
+}
+
+.spots-grid.view-grid .recommend-spot-card h3 {
+    font-size: 0.95rem !important;
+}
+
+.spots-grid.view-grid .recommend-spot-card p {
+    font-size: 0.75rem !important;
+    line-height: 1.2 !important;
+}
+
 /* Keep any necessary remaining mobile rules if any */
 @media (max-width: 767px) {
-    /* (Moved view toggle logic to global) */
+
+    /* Make the grid fit 3 items per row on mobile */
+    .spots-grid.view-grid {
+        grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)) !important;
+        gap: 8px !important;
+    }
 }
