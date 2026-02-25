@@ -1,20 +1,19 @@
-// src/components/CommentThread.jsx
-import { useState, useEffect } from 'react';
-import { supabase } from '../supabaseClient';
-import { getCurrentUser } from '../services/authService';
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '../../../supabaseClient';
+import { getCurrentUser } from '../../../services/authService';
+import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
+import { floorCommentsApi } from '../api/floorCommentsApi';
 
 export default function CommentThread({ floorId }) {
-    const [comments, setComments] = useState([]);
+    const queryClient = useQueryClient();
     const [newComment, setNewComment] = useState("");
-    const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [user, setUser] = useState(null);
 
     useEffect(() => {
-        fetchComments();
         getCurrentUser().then(setUser);
 
-        // Suggestion: Subscribe to real-time changes
+        // Subscribe to real-time changes
         const channel = supabase
             .channel('schema-db-changes')
             .on(
@@ -25,8 +24,8 @@ export default function CommentThread({ floorId }) {
                     table: 'floor_comments',
                     filter: `floor_id=eq.${floorId}`
                 },
-                (payload) => {
-                    fetchComments(); // Refresh on any change
+                () => {
+                    queryClient.invalidateQueries({ queryKey: ['floor_comments', floorId] });
                 }
             )
             .subscribe();
@@ -34,49 +33,33 @@ export default function CommentThread({ floorId }) {
         return () => {
             supabase.removeChannel(channel);
         };
-    }, [floorId]);
+    }, [floorId, queryClient]);
 
-    const fetchComments = async () => {
-        try {
-            const { data, error } = await supabase
-                .from('floor_comments')
-                .select('*')
-                .eq('floor_id', floorId)
-                .order('created_at', { ascending: false }); // Newest first
+    const { data: comments } = useSuspenseQuery({
+        queryKey: ['floor_comments', floorId],
+        queryFn: () => floorCommentsApi.getComments(floorId),
+    });
 
-            if (error) throw error;
-            setComments(data || []);
-        } catch (err) {
-            console.error("Error loading comments:", err);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleSubmit = async (e) => {
+    const handleSubmit = useCallback(async (e) => {
         e.preventDefault();
         if (!newComment.trim()) return;
 
         setSubmitting(true);
         try {
-            const { error } = await supabase
-                .from('floor_comments')
-                .insert({
-                    floor_id: floorId,
-                    text: newComment.trim(),
-                    user_id: user?.id || null // Null means anonymous
-                });
-
-            if (error) throw error;
-
+            await floorCommentsApi.addComment({
+                floorId,
+                text: newComment.trim(),
+                userId: user?.id || null // Null means anonymous
+            });
             setNewComment("");
+            queryClient.invalidateQueries({ queryKey: ['floor_comments', floorId] });
         } catch (err) {
             console.error("Error posting comment:", err);
             alert("Failed to post comment");
         } finally {
             setSubmitting(false);
         }
-    };
+    }, [newComment, floorId, user, queryClient]);
 
     const formatDate = (dateString) => {
         const date = new Date(dateString);
@@ -144,9 +127,7 @@ export default function CommentThread({ floorId }) {
             </form>
 
             {/* Comments List */}
-            {loading ? (
-                <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-secondary)' }}>Loading...</div>
-            ) : comments.length === 0 ? (
+            {comments.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-secondary)', fontStyle: 'italic' }}>
                     No comments yet. Be the first!
                 </div>

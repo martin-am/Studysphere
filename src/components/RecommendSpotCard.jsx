@@ -8,7 +8,6 @@ const RecommendSpotCard = ({ onClick }) => {
             onClick={onClick}
             style={{
                 height: '100%',
-                minHeight: '280px', // Match typical SpotCard height
                 borderRadius: '16px',
                 border: '2px dashed var(--border-color)',
                 backgroundColor: 'rgba(var(--bg-secondary-rgb), 0.3)', // Slightly transparent
@@ -66,6 +65,9 @@ const RecommendSpotCard = ({ onClick }) => {
                 html.dark-mode .recommend-spot-card div:first-child {
                     background: linear-gradient(135deg, #312e81 0%, #4c1d95 100%) !important;
                     color: #a5b4fc !important;
+                }
+                .recommend-spot-card {
+                    min-height: 280px;
                 }
             `}</style>
         </motion.div>

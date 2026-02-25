@@ -8,6 +8,8 @@ import SpotsPage from "./SpotsPage";
 import BuildingExplorerPage from "./BuildingExplorerPage";
 import ProfilePage from "./ProfilePage";
 import CreatePostPage from "./CreatePostPage";
+import GroupsPage from "./GroupsPage";
+import GroupDetailPage from "./GroupDetailPage";
 import { RoutingProvider, useRouting } from "./RoutingContext";
 import DirectionsBar from "./DirectionsBar";
 import Header from "./Header";
@@ -81,6 +83,8 @@ function AppLayout() {
               <Route path="/spots/:buildingId" element={<BuildingExplorerPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/create" element={<CreatePostPage />} />
+              <Route path="/groups" element={<GroupsPage />} />
+              <Route path="/groups/:groupId" element={<GroupDetailPage />} />
             </Routes>
           </LayoutGroup>
         </AnimatePresence>

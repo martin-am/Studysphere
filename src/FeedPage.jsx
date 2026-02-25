@@ -1,7 +1,7 @@
 // src/FeedPage.jsx
 import { useEffect, useState } from 'react';
 import { supabase } from './supabaseClient';
-import FeedCard from './components/FeedCard';
+import FeedCard from './features/feed/components/FeedCard';
 import './Feed.css'; // Enable premium styles
 
 
