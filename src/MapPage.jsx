@@ -743,7 +743,6 @@ export default function MapPage() {
             });
         }
       });
-
       userLocationMarkerRef.current = marker;
     } else {
       // Update existing
