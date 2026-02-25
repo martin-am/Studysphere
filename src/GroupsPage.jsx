@@ -1,12 +1,14 @@
 // src/GroupsPage.jsx
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Users, Key, Library, Search } from 'lucide-react';
 import { useTheme } from './ThemeContext';
 import { useGroups } from './hooks/useGroups';
 import { supabase } from './supabaseClient';
 import GroupCard from './components/GroupCard';
 import CreateGroupModal from './components/CreateGroupModal';
 import JoinGroupModal from './components/JoinGroupModal';
+import SignInModal from './components/SignInModal';
 import './Groups.css';
 
 export default function GroupsPage() {
@@ -18,11 +20,22 @@ export default function GroupsPage() {
     const [activeTab, setActiveTab] = useState('my');
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [showJoinModal, setShowJoinModal] = useState(false);
+    const [showSignInModal, setShowSignInModal] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const [user, setUser] = useState(null);
 
     useEffect(() => {
+        // Initial fetch
         supabase.auth.getUser().then(({ data }) => setUser(data.user));
+
+        // Listen for auth state changes (e.g., signing in from another component)
+        const { data: { subscription } } = supabase.auth.onAuthStateChange(
+            (_event, session) => {
+                setUser(session?.user || null);
+            }
+        );
+
+        return () => subscription.unsubscribe();
     }, []);
 
     // Filter public groups by search
@@ -40,16 +53,23 @@ export default function GroupsPage() {
         return (
             <div className="groups-page">
                 <div className="groups-auth-prompt">
-                    <div className="groups-auth-icon">👥</div>
+                    <Users size={48} className="groups-auth-icon" />
                     <h2>Study Groups</h2>
                     <p>Sign in to create or join study groups with your classmates.</p>
                     <button
                         className="groups-auth-btn"
-                        onClick={() => navigate('/profile')}
+                        onClick={() => setShowSignInModal(true)}
                     >
                         Sign In
                     </button>
                 </div>
+                {showSignInModal && (
+                    <SignInModal
+                        isOpen={showSignInModal}
+                        onClose={() => setShowSignInModal(false)}
+                        onSuccess={(loggedInUser) => setUser(loggedInUser)}
+                    />
+                )}
             </div>
         );
     }
@@ -65,7 +85,7 @@ export default function GroupsPage() {
                         onClick={() => setShowJoinModal(true)}
                         title="Join with invite code"
                     >
-                        🔑
+                        <Key size={18} />
                     </button>
                     <button
                         className="groups-create-btn"
@@ -114,7 +134,7 @@ export default function GroupsPage() {
                 ) : activeTab === 'my' ? (
                     myGroups.length === 0 ? (
                         <div className="groups-empty">
-                            <div className="groups-empty-icon">📚</div>
+                            <Library size={40} className="groups-empty-icon" />
                             <h3>No groups yet</h3>
                             <p>Create a study group or browse public groups to get started.</p>
                             <button
@@ -139,7 +159,7 @@ export default function GroupsPage() {
                 ) : (
                     filteredPublic.length === 0 ? (
                         <div className="groups-empty">
-                            <div className="groups-empty-icon">🔍</div>
+                            <Search size={40} className="groups-empty-icon" />
                             <h3>No groups found</h3>
                             <p>{searchQuery ? 'Try a different search term.' : 'Be the first to create a public group!'}</p>
                         </div>
