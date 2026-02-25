@@ -1,0 +1,177 @@
+// src/GroupsPage.jsx
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useTheme } from './ThemeContext';
+import { useGroups } from './hooks/useGroups';
+import { supabase } from './supabaseClient';
+import GroupCard from './components/GroupCard';
+import CreateGroupModal from './components/CreateGroupModal';
+import JoinGroupModal from './components/JoinGroupModal';
+import './Groups.css';
+
+export default function GroupsPage() {
+    const { theme } = useTheme();
+    const isDark = theme === 'dark';
+    const navigate = useNavigate();
+    const { myGroups, publicGroups, loading, createGroup, joinGroup, joinByCode } = useGroups();
+
+    const [activeTab, setActiveTab] = useState('my');
+    const [showCreateModal, setShowCreateModal] = useState(false);
+    const [showJoinModal, setShowJoinModal] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [user, setUser] = useState(null);
+
+    useEffect(() => {
+        supabase.auth.getUser().then(({ data }) => setUser(data.user));
+    }, []);
+
+    // Filter public groups by search
+    const filteredPublic = publicGroups.filter(g =>
+        g.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        g.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (g.topic && g.topic.toLowerCase().includes(searchQuery.toLowerCase()))
+    );
+
+    const handleOpenGroup = (groupId) => {
+        navigate(`/groups/${groupId}`);
+    };
+
+    if (!user) {
+        return (
+            <div className="groups-page">
+                <div className="groups-auth-prompt">
+                    <div className="groups-auth-icon">👥</div>
+                    <h2>Study Groups</h2>
+                    <p>Sign in to create or join study groups with your classmates.</p>
+                    <button
+                        className="groups-auth-btn"
+                        onClick={() => navigate('/profile')}
+                    >
+                        Sign In
+                    </button>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="groups-page">
+            {/* Header */}
+            <div className="groups-header">
+                <h1 className="groups-title">Study Groups</h1>
+                <div className="groups-header-actions">
+                    <button
+                        className="groups-code-btn"
+                        onClick={() => setShowJoinModal(true)}
+                        title="Join with invite code"
+                    >
+                        🔑
+                    </button>
+                    <button
+                        className="groups-create-btn"
+                        onClick={() => setShowCreateModal(true)}
+                    >
+                        + Create
+                    </button>
+                </div>
+            </div>
+
+            {/* Tabs */}
+            <div className="groups-tabs">
+                <button
+                    className={`groups-tab ${activeTab === 'my' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('my')}
+                >
+                    My Groups ({myGroups.length})
+                </button>
+                <button
+                    className={`groups-tab ${activeTab === 'browse' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('browse')}
+                >
+                    Browse
+                </button>
+            </div>
+
+            {/* Search (Browse tab only) */}
+            {activeTab === 'browse' && (
+                <div className="groups-search">
+                    <input
+                        className="groups-search-input"
+                        placeholder="Search by name, subject, or topic…"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                </div>
+            )}
+
+            {/* Content */}
+            <div className="groups-content">
+                {loading ? (
+                    <div className="groups-loading">
+                        <div className="groups-spinner" />
+                        <p>Loading groups…</p>
+                    </div>
+                ) : activeTab === 'my' ? (
+                    myGroups.length === 0 ? (
+                        <div className="groups-empty">
+                            <div className="groups-empty-icon">📚</div>
+                            <h3>No groups yet</h3>
+                            <p>Create a study group or browse public groups to get started.</p>
+                            <button
+                                className="groups-create-btn"
+                                onClick={() => setShowCreateModal(true)}
+                            >
+                                + Create Your First Group
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="groups-grid">
+                            {myGroups.map(group => (
+                                <GroupCard
+                                    key={group.id}
+                                    group={group}
+                                    isMember={true}
+                                    onOpen={handleOpenGroup}
+                                />
+                            ))}
+                        </div>
+                    )
+                ) : (
+                    filteredPublic.length === 0 ? (
+                        <div className="groups-empty">
+                            <div className="groups-empty-icon">🔍</div>
+                            <h3>No groups found</h3>
+                            <p>{searchQuery ? 'Try a different search term.' : 'Be the first to create a public group!'}</p>
+                        </div>
+                    ) : (
+                        <div className="groups-grid">
+                            {filteredPublic.map(group => (
+                                <GroupCard
+                                    key={group.id}
+                                    group={group}
+                                    isMember={myGroups.some(mg => mg.id === group.id)}
+                                    onJoin={joinGroup}
+                                    onOpen={handleOpenGroup}
+                                />
+                            ))}
+                        </div>
+                    )
+                )}
+            </div>
+
+            {/* Modals */}
+            {showCreateModal && (
+                <CreateGroupModal
+                    onClose={() => setShowCreateModal(false)}
+                    onSubmit={createGroup}
+                />
+            )}
+            {showJoinModal && (
+                <JoinGroupModal
+                    onClose={() => setShowJoinModal(false)}
+                    onJoinByCode={joinByCode}
+                />
+            )}
+        </div>
+    );
+}
