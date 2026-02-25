@@ -50,11 +50,14 @@ export async function getMyGroups(userId) {
         throw error;
     }
 
-    return data.map(membership => ({
-        ...membership.study_groups,
-        my_role: membership.role,
-        member_count: membership.study_groups?.group_members?.[0]?.count || 0,
-    }));
+    // Filter out groups that have been dissolved or archived
+    return data
+        .filter(membership => membership.study_groups?.status === 'active')
+        .map(membership => ({
+            ...membership.study_groups,
+            my_role: membership.role,
+            member_count: membership.study_groups?.group_members?.[0]?.count || 0,
+        }));
 }
 
 /**
