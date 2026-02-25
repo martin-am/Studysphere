@@ -1,18 +1,18 @@
-// src/components/FeedCard.jsx
-import { useState, useEffect, useRef } from 'react';
-import { supabase } from '../supabaseClient';
-import { checkProfanity } from '../utils/profanityFilter';
-import ImageCarousel from './ImageCarousel';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { feedApi } from '../api/feedApi';
+import ImageCarousel from '../../../components/ImageCarousel';
+import SuspenseLoader from '../../../components/SuspenseLoader';
+
+const CommentList = React.lazy(() => import('./CommentList'));
 
 export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
+  const queryClient = useQueryClient();
   const [showComments, setShowComments] = useState(false);
-  const [comments, setComments] = useState([]);
-  const [newComment, setNewComment] = useState('');
-  const [isLoadingComments, setIsLoadingComments] = useState(false);
   const [userVote, setUserVote] = useState(null);
   const [voteCount, setVoteCount] = useState({ up: post.upvotes || 0, down: post.downvotes || 0 });
-  const [commentError, setCommentError] = useState('');
   const [voteAnimation, setVoteAnimation] = useState(null);
+  const [commentError, setCommentError] = useState('');
 
   // Menu & Modal States
   const [showReportModal, setShowReportModal] = useState(false);
@@ -23,39 +23,21 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const [reportDescription, setReportDescription] = useState('');
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
   const [reportMessage, setReportMessage] = useState('');
-  const clientId = localStorage.getItem('anon_client_uuid');
   const [commentCount, setCommentCount] = useState(post.comment_count || 0);
+  const clientId = localStorage.getItem('anon_client_uuid');
 
-  // Load user's vote from database when component mounts
+  const { data: existingVote } = useQuery({
+    queryKey: ['post_vote', post.id, clientId],
+    queryFn: () => feedApi.getUserVote(post.id, clientId),
+    enabled: !!clientId,
+  });
+
   useEffect(() => {
-    const loadUserVote = async () => {
-      if (!clientId) return;
+    if (existingVote) {
+      setUserVote(existingVote.vote_type);
+    }
+  }, [existingVote]);
 
-      try {
-        const { data, error } = await supabase
-          .from('post_votes')
-          .select('vote_type')
-          .eq('post_id', post.id)
-          .eq('client_id', clientId)
-          .single();
-
-        if (error && error.code !== 'PGRST116') {
-          console.error('Error loading user vote:', error);
-          return;
-        }
-
-        if (data) {
-          setUserVote(data.vote_type);
-        }
-      } catch (err) {
-        console.error('Error loading user vote:', err);
-      }
-    };
-
-    loadUserVote();
-  }, [post.id, clientId]);
-
-  // Handle clicking outside menu to close it
   useEffect(() => {
     function handleClickOutside(event) {
       if (menuRef.current && !menuRef.current.contains(event.target)) {
@@ -84,7 +66,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     return "now";
   };
 
-  const handleVote = async (voteType) => {
+  const handleVote = useCallback(async (voteType) => {
     if (!clientId) {
       setCommentError('Unable to vote: user ID not found');
       return;
@@ -92,7 +74,6 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
 
     const newVote = userVote === voteType ? null : voteType;
 
-    // 1. Optimistic UI Update
     setVoteCount((prevCounts) => {
       let newCounts = { ...prevCounts };
 
@@ -115,29 +96,15 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     setUserVote(newVote);
     setCommentError('');
 
-    // 2. Database Update
     try {
-      const { data: existingVote, error: fetchError } = await supabase
-        .from('post_votes')
-        .select('id')
-        .eq('post_id', post.id)
-        .eq('client_id', clientId);
+      await feedApi.submitVote({
+        postId: post.id,
+        clientId,
+        voteType: newVote,
+        existingVoteRecord: existingVote,
+      });
 
-      if (fetchError && fetchError.code !== 'PGRST116') throw fetchError;
-
-      const existingVoteRecord = existingVote && existingVote.length > 0 ? existingVote[0] : null;
-
-      if (existingVoteRecord) {
-        if (newVote === null) {
-          await supabase.from('post_votes').delete().eq('id', existingVoteRecord.id);
-        } else {
-          await supabase.from('post_votes').update({ vote_type: newVote }).eq('id', existingVoteRecord.id);
-        }
-      } else if (newVote !== null) {
-        await supabase.from('post_votes').insert([
-          { post_id: post.id, client_id: clientId, vote_type: newVote },
-        ]);
-      }
+      queryClient.invalidateQueries({ queryKey: ['post_vote', post.id, clientId] });
 
       if (onVoteChange) {
         onVoteChange(post.id, newVote);
@@ -145,98 +112,20 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     } catch (err) {
       console.error('Vote failed:', err);
     }
-  };
+  }, [clientId, userVote, post.id, existingVote, onVoteChange, queryClient]);
 
   useEffect(() => {
     setCommentCount(post.comment_count || 0);
   }, [post.comment_count]);
 
-  const handleAddComment = async () => {
-    if (!newComment.trim()) {
-      setCommentError('Please enter a comment');
-      return;
+  const handleCommentAdded = useCallback((postId) => {
+    setCommentCount((prev) => prev + 1);
+    if (onCommentAdded) {
+      onCommentAdded(postId);
     }
+  }, [onCommentAdded]);
 
-    const { isHarmful } = checkProfanity(newComment);
-
-    if (isHarmful) {
-      setCommentError('Your comment contains inappropriate language. Please revise and try again.');
-      return;
-    }
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      setCommentError('🔒 You must be signed in to leave a comment.');
-      return;
-    }
-
-    setIsLoadingComments(true);
-    setCommentError('');
-
-    try {
-      const { data, error } = await supabase
-        .from('post_comments')
-        .insert([
-          {
-            post_id: post.id,
-            user_id: user.id,
-            user_email: user.email,
-            text: newComment,
-          },
-        ])
-        .select();
-
-      if (error) {
-        console.error('Insert error:', error);
-        throw error;
-      }
-
-      setNewComment('');
-      await loadComments();
-      setCommentCount((prev) => prev + 1);
-
-      if (onCommentAdded) {
-        onCommentAdded(post.id);
-      }
-    } catch (err) {
-      console.error('Comment failed:', err);
-      setCommentError(err.message || 'Failed to post comment.');
-    } finally {
-      setIsLoadingComments(false);
-    }
-  };
-
-  const loadComments = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('post_comments')
-        .select('*')
-        .eq('post_id', post.id)
-        .order('created_at', { ascending: true });
-
-      if (error) {
-        if (error.message && error.message.includes('relation') && error.message.includes('does not exist')) {
-          setCommentError('⚠️ Comments not set up yet. Please create the post_comments table.');
-          return;
-        }
-        throw error;
-      }
-      setComments(data || []);
-      setCommentCount(data.length);
-    } catch (err) {
-      console.error('Load comments failed:', err);
-      setCommentError('Could not load comments.');
-    }
-  };
-
-  const handleCommentClick = async () => {
-    if (!showComments) {
-      setIsLoadingComments(true);
-      setCommentError('');
-      await loadComments();
-      setIsLoadingComments(false);
-    }
+  const handleCommentClick = () => {
     setShowComments(!showComments);
   };
 
@@ -248,7 +137,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     }
   };
 
-  const handleReportPost = async () => {
+  const handleReportPost = useCallback(async () => {
     if (!reportReason) {
       setReportMessage('Please select a reason for reporting');
       return;
@@ -258,41 +147,33 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     setReportMessage('');
 
     try {
-      const { error } = await supabase
-        .from('post_reports')
-        .insert([
-          {
-            post_id: post.id,
-            reporter_id: clientId,
-            reason: reportReason,
-            description: reportDescription,
-          },
-        ]);
+      await feedApi.reportPost({
+        postId: post.id,
+        reporterId: clientId,
+        reason: reportReason,
+        description: reportDescription,
+      });
 
-      if (error) {
-        if (error.message && error.message.includes('relation') && error.message.includes('does not exist')) {
-          setReportMessage('⚠️ Report system not yet configured. Your report has been logged locally.');
-        } else {
-          throw error;
-        }
-      } else {
-        setReportMessage('✅ Thank you for reporting this post. Our team will review it shortly.');
-      }
+      setReportMessage('✅ Thank you for reporting this post. Our team will review it shortly.');
 
       setTimeout(() => {
         setShowReportModal(false);
         setReportReason('');
         setReportDescription('');
         setReportMessage('');
-        setShowMenu(false); // Close menu
+        setShowMenu(false);
       }, 2000);
     } catch (err) {
       console.error('Report submission failed:', err);
-      setReportMessage('Failed to submit report. Please try again.');
+      if (err.message && err.message.includes('relation') && err.message.includes('does not exist')) {
+        setReportMessage('⚠️ Report system not yet configured. Your report has been logged locally.');
+      } else {
+        setReportMessage('Failed to submit report. Please try again.');
+      }
     } finally {
       setIsSubmittingReport(false);
     }
-  };
+  }, [reportReason, clientId, post.id, reportDescription]);
 
   const extractImagesFromText = (text) => {
     if (!text) return { cleanText: '', images: [] };
@@ -310,19 +191,17 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const { cleanText, images: textImages } = extractImagesFromText(post.text);
   const displayImages = [...(post.images || []), ...textImages];
 
-  // Helper to get consistent color for user avatar based on a string (ID)
   const getAvatarColor = (id) => {
     if (!id) return 'linear-gradient(135deg, #a8c0ff 0%, #3f2b96 100%)';
     const colors = [
-      'linear-gradient(135deg, #f6d365 0%, #fda085 100%)', // Sunny
-      'linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%)', // Mint
-      'linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)', // Lavender
-      'linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%)', // Pinky
-      'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)', // Passion
-      'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', // Ocean
-      'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', // Emerald
+      'linear-gradient(135deg, #f6d365 0%, #fda085 100%)',
+      'linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%)',
+      'linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)',
+      'linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%)',
+      'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+      'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+      'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
     ];
-    // Simple hash
     let hash = 0;
     for (let i = 0; i < id.length; i++) {
       hash = id.charCodeAt(i) + ((hash << 5) - hash);
@@ -332,7 +211,6 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
 
   const avatarBackground = getAvatarColor(post.author_id || post.id);
 
-  // Helper to render bold text
   const renderTextWithBold = (text) => {
     if (!text) return null;
     const parts = text.split(/(\*\*.*?\*\*)/g);
@@ -346,7 +224,6 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
 
   return (
     <div className="feed-card premium-card">
-      {/* Header */}
       <div className="fc-header">
         <div className="fc-header-left">
           <div className="fc-avatar-container" style={{ background: avatarBackground }}>
@@ -365,7 +242,6 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
             </span>
           )}
 
-          {/* More Options Menu */}
           <div className="fc-menu-container" ref={menuRef}>
             <button className="fc-menu-btn" onClick={() => setShowMenu(!showMenu)}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -385,17 +261,13 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
         </div>
       </div>
 
-      {/* Body */}
       <div className="fc-content" style={{ whiteSpace: 'pre-wrap' }}>{renderTextWithBold(cleanText)}</div>
 
-      {/* Images */}
       {displayImages.length > 0 && (
         <ImageCarousel images={displayImages} />
       )}
 
-      {/* Actions */}
       <div className="fc-actions-premium">
-        {/* Vote Pill */}
         <div className="fc-action-pill vote-pill">
           <button
             className={`fc-vote-btn up ${userVote === 'up' ? 'active' : ''}`}
@@ -422,7 +294,6 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
           </button>
         </div>
 
-        {/* Comment Pill */}
         <button className="fc-action-pill comment-pill" onClick={handleCommentClick}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
@@ -430,7 +301,6 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
           <span className="fc-action-label">{commentCount > 0 ? commentCount : 'Comment'}</span>
         </button>
 
-        {/* Share/Other (Placeholder for future) */}
         <button className="fc-action-pill share-pill" title="Share (Coming Soon)">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="18" cy="5" r="3"></circle>
@@ -442,63 +312,12 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
         </button>
       </div>
 
-      {/* Comments Section */}
       {showComments && (
-        <div className="fc-comments-container">
-          {commentError && (
-            <div style={{ color: '#dc3545', fontSize: '0.85rem', marginBottom: '8px', padding: '6px 8px', backgroundColor: '#f8d7da', borderRadius: '4px' }}>
-              {commentError}
-            </div>
-          )}
-
-          <div className="fc-comment-list">
-            {comments.length === 0 ? (
-              <div className="empty-comments">
-                <span style={{ fontSize: '2rem' }}>💭</span>
-                <p>No comments yet. Start the conversation!</p>
-              </div>
-            ) : (
-              comments.map((comment) => (
-                <div key={comment.id} className="fc-comment-item">
-                  <div className="fc-comment-meta">
-                    <span className="fc-comment-author">Someone</span>
-                    <span className="fc-comment-time">{formatTimeAgo(comment.created_at)}</span>
-                  </div>
-                  <div className="fc-comment-text">{comment.text}</div>
-                </div>
-              ))
-            )}
-          </div>
-
-          <div className="fc-comment-input-area">
-            <input
-              type="text"
-              value={newComment}
-              onChange={(e) => setNewComment(e.target.value)}
-              onKeyPress={(e) => {
-                if (e.key === 'Enter') {
-                  handleAddComment();
-                }
-              }}
-              placeholder="Write a comment..."
-              className="fc-input"
-              disabled={isLoadingComments}
-            />
-            <button
-              className="fc-send-btn"
-              onClick={handleAddComment}
-              disabled={isLoadingComments || !newComment.trim()}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="22" y1="2" x2="11" y2="13"></line>
-                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-              </svg>
-            </button>
-          </div>
-        </div>
+        <SuspenseLoader>
+          <CommentList postId={post.id} onCommentAdded={handleCommentAdded} />
+        </SuspenseLoader>
       )}
 
-      {/* Report Modal */}
       {showReportModal && (
         <div
           style={{

@@ -62,16 +62,6 @@ export default function SpotsPage() {
   const { spots: studySpots, loading } = useSpots(); // Use context data
   const [isRecommendModalOpen, setIsRecommendModalOpen] = useState(false); // State for Recommend Modal
 
-  // View Mode State
-  const [viewMode, setViewMode] = useState(() => {
-    return localStorage.getItem('spotsViewMode') || 'list';
-  });
-
-  const handleViewModeChange = (mode) => {
-    setViewMode(mode);
-    localStorage.setItem('spotsViewMode', mode);
-  };
-
   // Scroll Restoration
   useLayoutEffect(() => {
     const scrollContainer = document.getElementById('main-scroll-container');
@@ -133,26 +123,7 @@ export default function SpotsPage() {
   return (
     <div className="spots-page-container">
       <div className="spots-header">
-        <div className="spots-title-row">
-          <h2 className="spots-title">Explore Spots</h2>
-
-          <div className="view-toggle-container">
-            <button
-              className={`view-toggle-btn ${viewMode === 'list' ? 'active' : ''}`}
-              onClick={() => handleViewModeChange('list')}
-              aria-label="List view"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-            </button>
-            <button
-              className={`view-toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
-              onClick={() => handleViewModeChange('grid')}
-              aria-label="Grid view"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-            </button>
-          </div>
-        </div>
+        <h2 className="spots-title">Explore Spots</h2>
 
         {/* Search & Filter Section */}
         <div className="spots-filters">
@@ -195,7 +166,7 @@ export default function SpotsPage() {
         </div>
       </div>
 
-      <div className={`spots-grid view-${viewMode}`}>
+      <div className="spots-grid">
         {loading ? (
           <div style={{ color: 'var(--text-secondary)', padding: '20px', textAlign: 'center' }}>Loading spots...</div>
         ) : filteredSpots.length === 0 ? (
@@ -208,7 +179,6 @@ export default function SpotsPage() {
                   spot={spot}
                   onClick={() => handleSpotClick(spot)}
                   verboseStatus={true}
-                  showLiveStatus={true}
                   style={{ height: '100%' }}
                 />
               </div>
