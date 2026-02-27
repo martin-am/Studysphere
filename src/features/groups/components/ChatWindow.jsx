@@ -1,0 +1,125 @@
+// src/components/ChatWindow.jsx
+import { useState, useRef, useEffect } from 'react';
+import MessageBubble from '../../../features/groups/components/MessageBubble';
+
+export default function ChatWindow({ messages, loading, hasMore, sendMessage, sendFile, loadMore, currentUserId }) {
+    const [text, setText] = useState('');
+    const [sending, setSending] = useState(false);
+    const messagesEndRef = useRef(null);
+    const fileInputRef = useRef(null);
+    const messagesContainerRef = useRef(null);
+    const prevMessageCountRef = useRef(0);
+
+    // Auto-scroll to bottom on new messages
+    useEffect(() => {
+        if (messages.length > prevMessageCountRef.current) {
+            messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        }
+        prevMessageCountRef.current = messages.length;
+    }, [messages.length]);
+
+    const handleSend = async () => {
+        if (!text.trim() || sending) return;
+
+        const content = text.trim();
+        setText('');
+        setSending(true);
+
+        await sendMessage(content);
+        setSending(false);
+    };
+
+    const handleKeyDown = (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleSend();
+        }
+    };
+
+    const handleFileSelect = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        setSending(true);
+        const result = await sendFile(file);
+        setSending(false);
+
+        if (!result.success) {
+            alert(result.error || 'Failed to upload file');
+        }
+
+        // Reset file input
+        e.target.value = '';
+    };
+
+    return (
+        <div className="chat-window">
+            {/* Messages area */}
+            <div className="chat-messages" ref={messagesContainerRef}>
+                {/* Load more button */}
+                {hasMore && (
+                    <div className="chat-load-more">
+                        <button className="chat-load-more-btn" onClick={loadMore}>
+                            Load older messages
+                        </button>
+                    </div>
+                )}
+
+                {loading && messages.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
+                        Loading messages…
+                    </div>
+                ) : messages.length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)', fontSize: '14px' }}>
+                        <div style={{ fontSize: '32px', marginBottom: '8px' }}>💬</div>
+                        No messages yet. Start the conversation!
+                    </div>
+                ) : (
+                    messages.map((msg) => (
+                        <MessageBubble
+                            key={msg.id}
+                            message={msg}
+                            isOwn={msg.sender_id === currentUserId}
+                        />
+                    ))
+                )}
+
+                <div ref={messagesEndRef} />
+            </div>
+
+            {/* Input bar */}
+            <div className="chat-input-bar">
+                <input
+                    type="file"
+                    ref={fileInputRef}
+                    style={{ display: 'none' }}
+                    onChange={handleFileSelect}
+                />
+                <button
+                    className="chat-file-btn"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={sending}
+                    title="Share a file"
+                >
+                    📎
+                </button>
+                <input
+                    className="chat-text-input"
+                    placeholder="Type a message…"
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    disabled={sending}
+                />
+                <button
+                    className="chat-send-btn"
+                    onClick={handleSend}
+                    disabled={!text.trim() || sending}
+                    title="Send message"
+                >
+                    ➤
+                </button>
+            </div>
+        </div>
+    );
+}

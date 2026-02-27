@@ -1,0 +1,524 @@
+import { useState, useEffect, useMemo, useRef } from 'react'; // Added useRef
+import { useParams, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { supabase } from '../supabaseClient';
+import { getCurrentUser } from '../services/authService';
+import { useUserCheckIn } from '../features/maps/hooks/useUserCheckIn';
+// import { floorSpots as allSpotsData } from './floorSpotsData'; // Deprecated
+// import { studySpots } from './studySpotsData'; // Import building data
+import { useSpots } from '../features/spots/context/SpotsContext';
+
+import FloorSelector from '../features/spots/components/FloorSelector';
+import SpotBrowser from '../features/spots/components/SpotBrowser';
+import SpotDetailsSheet from '../features/spots/components/SpotDetailsSheet';
+import SpotActionModal from '../features/spots/components/SpotActionModal';
+import SpotCarousel from '../features/spots/components/SpotCarousel'; // Fallback / Mobile specific
+import { useFavorites } from '../features/spots/hooks/useFavorites';
+import AmenityIcon from '../features/spots/components/AmenityIcon';
+import AuthRequiredModal from '../components/AuthRequiredModal';
+import { useLocationContext } from '../features/maps/context/LocationContext';
+
+export default function BuildingExplorerPage() {
+    const { buildingId } = useParams();
+    const navigate = useNavigate();
+    const [user, setUser] = useState(null);
+    const [selectedFloorId, setSelectedFloorId] = useState(null);
+    const [selectedSpot, setSelectedSpot] = useState(null);
+    const [reviews, setReviews] = useState([]);
+    const [rooms, setRooms] = useState([]);
+
+    // Animation Physics
+    const shouldReduceMotion = useReducedMotion();
+    const springTransition = { type: 'spring', stiffness: 350, damping: 30 };
+
+    // UI State
+    const [isDesktop, setIsDesktop] = useState(window.innerWidth > 768);
+    const [isCheckInModalOpen, setIsCheckInModalOpen] = useState(false);
+    const [showAuthModal, setShowAuthModal] = useState(false);
+
+    // Check-in Hook
+    const { activeCheckIn, handleCheckIn, handleCheckOut } = useUserCheckIn();
+
+    // Favorites Hook
+    const { favorites, toggleFavorite, isAuthed } = useFavorites();
+
+    // Location (From Context - Cached & Live)
+    const { location: userLocation } = useLocationContext();
+
+    // Timers for Auto-Checkout (NEW)
+    const autoCheckoutTimerRef = useRef(null);
+    const [toastMessage, setToastMessage] = useState(null);
+
+    // Data Parsing
+    const { spots, loading: spotsLoading } = useSpots();
+    const buildingIdInt = parseInt(buildingId) || 1; // Default to 1 (Homer Babbidge)
+
+    // Fallback object while loading or if not found
+    const fallbackSpot = {
+        id: buildingIdInt,
+        name: "Loading...",
+        imageUrl: "",
+        averageBusyness: 0,
+        amenities: {}
+    };
+
+    const buildingData = spots.find(b => b.id === buildingIdInt) || (spots.length > 0 ? spots[0] : fallbackSpot);
+
+    // Generate floors dynamically based on buildingData.totalFloors
+    const floors = useMemo(() => {
+        const total = buildingData.totalFloors || 1;
+        const floorList = Array.from({ length: total }, (_, i) => ({
+            id: (i + 1).toString(),
+            label: `Floor ${i + 1}`,
+            dbFloorId: `Floor_${i + 1}` // Legacy support if needed
+        }));
+
+        if (buildingData.has_basement) {
+            floorList.unshift({
+                id: "0",
+                label: "Basement",
+                dbFloorId: "Floor_0"
+            });
+        }
+
+        return floorList;
+    }, [buildingData.totalFloors, buildingData.has_basement]);
+
+    // Set default floor on mount or when building changes
+    useEffect(() => {
+        if (!selectedFloorId || !floors.find(f => f.id === selectedFloorId)) {
+            if (floors.length > 0) {
+                setSelectedFloorId(floors[0].id);
+            }
+        }
+    }, [floors, selectedFloorId]);
+
+    // Layout Responsive Listener
+    useEffect(() => {
+        const handleResize = () => setIsDesktop(window.innerWidth > 768);
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
+
+    useEffect(() => {
+        getCurrentUser().then(setUser);
+    }, []);
+
+    // NEW: Fetch all rooms from DB
+    useEffect(() => {
+        const fetchRooms = async () => {
+            // Optimistic load from cache
+            const cacheKey = `rooms_cache_${buildingIdInt}`;
+            const cached = localStorage.getItem(cacheKey);
+
+            if (cached) {
+                setRooms(JSON.parse(cached));
+            }
+
+            const { data, error } = await supabase
+                .from('rooms')
+                .select('*')
+                .eq('spot_id', buildingIdInt);
+
+            if (data) {
+                // Transform to UI format
+                const formattedRooms = data.map(r => ({
+                    id: r.room_id,
+                    buildingId: r.spot_id,
+                    floorCode: r.floor_level, // Used floor_level here as requested
+                    name: r.name,
+                    description: r.description || "Community reported spot",
+                    imageUrl: r.image_url || "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=800",
+                    tags: r.tags || [],
+                    amenities: r.amenities || [],
+                    avgRating: r.avg_rating || 0,
+                    reviewCount: r.review_count || 0,
+                    currentStatus: r.current_status,
+                    roomId: r.room_id,
+                    isOfficial: r.is_official || false,
+                    isDynamic: !r.description // assumption: if no desc, it's a dynamic room (or just check migration)
+                }));
+
+                // Update cache
+                localStorage.setItem(cacheKey, JSON.stringify(formattedRooms));
+
+                // Only update state if data changed (deep comparison not needed for now, just set it)
+                setRooms(formattedRooms);
+            }
+        };
+        fetchRooms();
+
+        // Real-time subscription for room updates
+        const channel = supabase
+            .channel(`rooms-status-${buildingIdInt}`)
+            .on('postgres_changes', {
+                event: '*', // Listen for INSERT and UPDATE
+                schema: 'public',
+                table: 'rooms',
+                filter: `spot_id=eq.${buildingIdInt}`
+            }, (payload) => {
+                // Refresh all rooms on any change (could optimize to just update state)
+                fetchRooms();
+            })
+            .subscribe();
+
+        return () => {
+            supabase.removeChannel(channel);
+        };
+    }, [buildingIdInt]);
+
+    const currentFloorSpotsWithStatus = useMemo(() => {
+        if (!selectedFloorId) return [];
+        return rooms.filter(s => s.floorCode === selectedFloorId);
+    }, [rooms, selectedFloorId]);
+
+
+    // Handle Floor Switch
+    const handleSwitchFloor = (newId) => {
+        if (newId === selectedFloorId) return;
+        setSelectedFloorId(newId);
+        setSelectedSpot(null); // Reset selection
+        // In mobile, this might scroll to top or reset sheet
+    };
+
+    // Auto-select first spot on Desktop when floor changes (optional, mimics some desktop maps)
+    // But user request said: "selected spot resets (top rated / first item)"
+    useEffect(() => {
+        if (isDesktop && currentFloorSpotsWithStatus.length > 0 && !selectedSpot) {
+            // setSelectedSpot(currentFloorSpotsWithStatus[0]); // Optional: auto-select
+        }
+    }, [selectedFloorId, isDesktop, currentFloorSpotsWithStatus]);
+
+
+    // Fetch reviews when spot selected
+    useEffect(() => {
+        if (selectedSpot) {
+            fetchReviews(selectedSpot);
+        } else {
+            setReviews([]);
+        }
+    }, [selectedSpot?.id]);
+
+    const fetchReviews = async (spot) => {
+        if (!supabase) return;
+        const { data } = await supabase
+            .from('reviews')
+            //.eq('spot_id', spot.id) // Future: use real column
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        if (data) {
+            // Client-side strict filter until DB updated
+            const filtered = data.filter(r => r.text.includes(`[SpotID: ${spot.id}]`));
+            setReviews(filtered);
+        }
+    };
+
+    const handlePostReview = (reviewData) => {
+        const newReview = { ...reviewData, id: Date.now(), created_at: new Date().toISOString(), user_id: user?.id };
+        setReviews([newReview, ...reviews]);
+
+        // Optimistic Update
+        if (selectedSpot) {
+            selectedSpot.reviewCount = (selectedSpot.reviewCount || 0) + 1;
+        }
+    };
+
+    // --- WRAPPER FOR CHECK-IN TO HANDLE TIMERS ---
+    const handleCheckInWithTimer = async (spotId, durationMs) => {
+        const success = await handleCheckIn(spotId);
+
+        if (success && durationMs && durationMs > 0) {
+            // Clear previous timers
+            if (autoCheckoutTimerRef.current) clearTimeout(autoCheckoutTimerRef.current);
+
+            // Set new timer
+            autoCheckoutTimerRef.current = setTimeout(() => {
+                // 1. Notification
+                if ("Notification" in window && Notification.permission === "granted") {
+                    try {
+                        const notif = new Notification("Study Session Complete", {
+                            body: "You have been automatically checked out.",
+                            icon: "https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png",
+                            requireInteraction: true
+                        });
+                        notif.onclick = function () { window.focus(); notif.close(); };
+                    } catch (e) {
+                        console.error("Notification failed", e);
+                    }
+                }
+
+                // 2. Toast
+                setToastMessage("⏱️ Time's up! Checking you out now...");
+                setTimeout(() => setToastMessage(null), 4000);
+
+                // 3. Checkout
+                handleCheckOut(); // Use the existing hook function
+            }, durationMs);
+        }
+        return success;
+    };
+
+    const handleCheckOutWrapper = async () => {
+        if (autoCheckoutTimerRef.current) clearTimeout(autoCheckoutTimerRef.current);
+        return await handleCheckOut();
+    };
+
+
+    return (
+        <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-primary)' }}>
+            {/* Backdrop Fade for the whole page to avoid white flash */}
+            <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.2 }}
+                style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'var(--bg-primary)', zIndex: -1 }}
+            />
+
+            {/*
+                SHARED ELEMENT HERO TRANSITION
+                The expanding card effect.
+                We use layoutId matching the SpotCard in SpotsPage.
+            */}
+            <motion.div
+                transition={shouldReduceMotion ? {} : springTransition}
+                style={{
+                    flexShrink: 0,
+                    backgroundColor: 'var(--bg-secondary)',
+                    borderBottom: '1px solid var(--border-color)',
+                    zIndex: 20,
+                    overflow: 'hidden'
+                }}
+            >
+                {/* Hero Image Background */}
+                <div style={{ position: 'relative', height: '140px', width: '100%', overflow: 'hidden' }}>
+                    <motion.div
+                        layoutId={shouldReduceMotion ? undefined : `image-${buildingIdInt}`}
+                        transition={springTransition}
+                        style={{
+                            position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+                            backgroundImage: `url(${buildingData.imageUrl})`,
+                            backgroundSize: 'cover',
+                            backgroundPosition: 'center'
+                        }}
+                    >
+                        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.3)' }} />
+                    </motion.div>
+
+                    {/* Back Button (Fade in) */}
+                    <motion.button
+                        initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}
+                        onClick={() => navigate(-1)}
+                        style={{
+                            position: 'absolute', top: '16px', left: '16px',
+                            background: 'rgba(0,0,0,0.5)', border: 'none',
+                            borderRadius: '50%', width: '36px', height: '36px',
+                            color: 'white', fontSize: '20px', cursor: 'pointer', zIndex: 10,
+                            display: 'flex', alignItems: 'center', justifyContent: 'center'
+                        }}
+                    >
+                        ←
+                    </motion.button>
+
+                    {/* Title (Morphing) */}
+                    <div style={{ position: 'absolute', bottom: '16px', left: '20px', right: '20px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <motion.h1
+                                layoutId={shouldReduceMotion ? undefined : `title-${buildingIdInt}`}
+                                transition={springTransition}
+                                style={{ margin: 0, fontSize: '1.6rem', color: 'white', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}
+                            >
+                                {buildingData.name}
+                            </motion.h1>
+
+                            <motion.button
+                                whileTap={{ scale: 0.9 }}
+                                onClick={() => {
+                                    if (!isAuthed) {
+                                        setShowAuthModal(true);
+                                    } else {
+                                        toggleFavorite(buildingIdInt);
+                                    }
+                                }}
+                                style={{
+                                    background: 'none',
+                                    border: 'none',
+                                    padding: 0,
+                                    cursor: 'pointer',
+                                    color: favorites.includes(buildingIdInt) ? '#ff4081' : 'rgba(255,255,255,0.7)',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))'
+                                }}
+                            >
+                                <AmenityIcon
+                                    type="heart"
+                                    size={28}
+                                    style={{
+                                        fill: favorites.includes(buildingIdInt) ? '#ff4081' : 'none',
+                                        stroke: favorites.includes(buildingIdInt) ? '#ff4081' : 'white',
+                                        strokeWidth: 2.5
+                                    }}
+                                />
+                            </motion.button>
+                        </div>
+                        <motion.span
+                            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
+                            style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.9)' }}
+                        >
+                            {/* Metadata */}
+                            Open until 2:00 AM • {buildingData.averageBusyness > 70 ? 'Very Busy' : 'Quiet'}
+                        </motion.span>
+                    </div>
+                </div>
+
+                {/* Floor Selector (Fade in) */}
+                <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.2 }}
+                >
+                    <FloorSelector
+                        floors={floors}
+                        selectedFloorId={selectedFloorId}
+                        onSelect={handleSwitchFloor}
+                    />
+                </motion.div>
+            </motion.div >
+
+            {/* Main Content Area - Fade in slightly delayed to let expasion finish */}
+            < motion.div
+                initial={{ opacity: 0 }
+                }
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.1, duration: 0.2 }}
+                style={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}
+            >
+
+                {/* Left Panel (Desktop) / Full List (Mobile - hidden behind sheet? No, standard view) */}
+                {
+                    isDesktop ? (
+                        <div style={{ width: '400px', borderRight: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', zIndex: 10 }}>
+                            <SpotBrowser
+                                spots={currentFloorSpotsWithStatus}
+                                selectedSpot={selectedSpot}
+                                onSelectSpot={setSelectedSpot}
+                                showFavorite={false}
+                            />
+                        </div>
+                    ) : (
+                        /* Mobile View: 
+                           Apple Maps Reference: Bottom sheet handles list. Background is Map.
+                           Here we don't have a map background yet (it's a list view app mostly).
+                           So we stack: List takes full space, Detail opens as Sheet over it.
+                        */
+                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                            <SpotBrowser
+                                spots={currentFloorSpotsWithStatus}
+                                selectedSpot={selectedSpot}
+                                onSelectSpot={setSelectedSpot}
+                                showFavorite={false}
+                            />
+                        </div>
+                    )
+                }
+
+                {/* Right Panel (Desktop) / Bottom Sheet (Mobile) */}
+                <AnimatePresence>
+                    {(isDesktop || selectedSpot) && (
+                        <motion.div
+                            key={isDesktop ? 'desktop-panel' : 'mobile-sheet'}
+                            initial={isDesktop ? { opacity: 0 } : { y: '100%' }}
+                            animate={isDesktop ? { opacity: 1 } : { y: 0 }}
+                            exit={isDesktop ? { opacity: 0 } : { y: '100%' }}
+                            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+                            style={isDesktop ? {
+                                flex: 1,
+                                height: '100%',
+                                overflow: 'hidden',
+                                position: 'relative'
+                            } : {
+                                position: 'absolute',
+                                // Let's simplify: Full screen cover for mobile detail for now, or nice card stack
+                                top: 0, left: 0, right: 0, bottom: 0,
+                                zIndex: 50,
+                                backgroundColor: 'var(--bg-primary)'
+                            }}
+                        >
+                            {/* Mobile Back Button (Detail -> List) */}
+                            {!isDesktop && (
+                                <button
+                                    onClick={() => setSelectedSpot(null)}
+                                    style={{
+                                        position: 'absolute', top: '16px', left: '16px', zIndex: 60,
+                                        backgroundColor: 'rgba(0,0,0,0.5)', color: 'white',
+                                        border: 'none', borderRadius: '50%', width: '36px', height: '36px',
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer'
+                                    }}
+                                >
+                                    ✕
+                                </button>
+                            )}
+
+                            {selectedSpot ? (
+                                <SpotDetailsSheet
+                                    spot={selectedSpot}
+                                    reviews={reviews}
+                                    user={user}
+                                    onPostReview={handlePostReview}
+                                    onCheckIn={() => setIsCheckInModalOpen(true)}
+                                    isCheckedIn={activeCheckIn && activeCheckIn.location_id === selectedSpot.buildingId} // Simplify logic
+                                />
+                            ) : (
+                                /* Desktop Empty State */
+                                <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)' }}>
+                                    <div style={{ textAlign: 'center' }}>
+                                        <div style={{ fontSize: '3rem', marginBottom: '16px' }}>📍</div>
+                                        <p>Select a spot to view details</p>
+                                    </div>
+                                </div>
+                            )}
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+
+            </motion.div >
+
+            {/* Notification Toast */}
+            {toastMessage && (
+                <div style={{
+                    position: 'absolute', top: '20px', left: '50%', transform: 'translateX(-50%)',
+                    backgroundColor: '#333', color: 'white', padding: '12px 24px',
+                    borderRadius: '30px', zIndex: 3000, boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+                    fontWeight: '600', fontSize: '14px', width: 'max-content'
+                }}>
+                    {toastMessage}
+                </div>
+            )}
+
+            {/* Check-In Modal */}
+            < SpotActionModal
+                isOpen={isCheckInModalOpen}
+                onClose={() => setIsCheckInModalOpen(false)}
+                location={{
+                    id: selectedSpot?.buildingId || buildingIdInt,
+                    name: buildingData?.name || 'This Spot',
+                    coords: buildingData?.coords // Pass coords to avoid lookup failure
+                }}
+                // Pass the WRAPPED handler that deals with the timer
+                onCheckIn={async (id, duration) => await handleCheckInWithTimer(selectedSpot?.buildingId || buildingIdInt, duration)}
+                onCheckOut={handleCheckOutWrapper}
+                activeCheckIn={activeCheckIn}
+                // PASS LIVE LOCATION TO FIX DOUBLE TAP
+                userLocation={userLocation && { lat: userLocation.latitude, lng: userLocation.longitude }}
+            />
+            {/* Auth Modal */}
+            < AuthRequiredModal
+                isOpen={showAuthModal}
+                onClose={() => setShowAuthModal(false)}
+                message="Sign in to favorite spots."
+            />
+        </div >
+    );
+}
