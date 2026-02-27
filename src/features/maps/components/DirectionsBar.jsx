@@ -1,5 +1,5 @@
 // src/DirectionsBar.jsx
-import { useRouting } from './RoutingContext';
+import { useRouting } from '../../../RoutingContext';
 
 const styles = {
   bar: {
