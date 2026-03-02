@@ -23,7 +23,7 @@ export default function GroupDetailPage() {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const [sidebarTab, setSidebarTab] = useState('members');
-    const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [sidebarOpen, setSidebarOpen] = useState(window.innerWidth > 680);
 
     const { messages, loading: msgsLoading, hasMore, sendMessage, sendFile, loadMore } = useGroupMessages(groupId);
     const { members, loading: membersLoading, removeMember, muteMember } = useGroupMembers(groupId);
@@ -129,7 +129,13 @@ export default function GroupDetailPage() {
                     />
                 </div>
 
-                {/* Sidebar */}
+                {/* Sidebar Overlay (Mobile Only) */}
+                {sidebarOpen && (
+                    <div
+                        className="mobile-sidebar-overlay"
+                        onClick={() => setSidebarOpen(false)}
+                    />
+                )}
                 <div className={`group-detail-sidebar ${sidebarOpen ? 'open' : ''}`}>
                     <div className="sidebar-tabs">
                         <button

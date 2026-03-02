@@ -658,9 +658,13 @@ html.dark-mode .message-bubble.other {
 .group-detail-sidebar {
     width: 280px;
     border-left: 1px solid var(--border-color);
-    display: flex;
+    display: none;
     flex-direction: column;
     flex-shrink: 0;
+}
+
+.group-detail-sidebar.open {
+    display: flex;
 }
 
 .sidebar-tabs {
@@ -691,14 +695,13 @@ html.dark-mode .message-bubble.other {
     overflow-y: auto;
 }
 
+.mobile-sidebar-overlay {
+    display: none;
+}
+
 /* Mobile: hide sidebar by default */
 @media (max-width: 680px) {
-    .group-detail-sidebar {
-        display: none;
-    }
-
     .group-detail-sidebar.open {
-        display: flex;
         position: fixed;
         top: var(--header-height, 60px);
         right: 0;
@@ -707,6 +710,17 @@ html.dark-mode .message-bubble.other {
         z-index: 3000;
         background: var(--bg-primary);
         box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
+    }
+
+    .mobile-sidebar-overlay {
+        display: block;
+        position: fixed;
+        top: var(--header-height, 60px);
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.4);
+        z-index: 2999;
     }
 }
 

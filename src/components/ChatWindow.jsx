@@ -1,5 +1,6 @@
 // src/components/ChatWindow.jsx
 import { useState, useRef, useEffect } from 'react';
+import { MessageSquare, Paperclip, Send } from 'lucide-react';
 import MessageBubble from './MessageBubble';
 
 export default function ChatWindow({ messages, loading, hasMore, sendMessage, sendFile, loadMore, currentUserId }) {
@@ -71,7 +72,7 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
                     </div>
                 ) : messages.length === 0 ? (
                     <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)', fontSize: '14px' }}>
-                        <div style={{ fontSize: '32px', marginBottom: '8px' }}>💬</div>
+                        <MessageSquare size={32} style={{ marginBottom: '8px' }} />
                         No messages yet. Start the conversation!
                     </div>
                 ) : (
@@ -101,7 +102,7 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
                     disabled={sending}
                     title="Share a file"
                 >
-                    📎
+                    <Paperclip size={18} />
                 </button>
                 <input
                     className="chat-text-input"
@@ -117,7 +118,7 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
                     disabled={!text.trim() || sending}
                     title="Send message"
                 >
-                    ➤
+                    <Send size={16} />
                 </button>
             </div>
         </div>
