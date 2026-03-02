@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import { getSpots } from '../services/spotsService';
+import { getSpots, fetchBusynessData } from '../services/spotsService';
 import { supabase } from '../supabaseClient';
 
 const SpotsContext = createContext();
@@ -34,17 +34,13 @@ export function SpotsProvider({ children }) {
 
     // 2. Fetch Busyness Data (Polling + Realtime)
     useEffect(() => {
+        if (spots.length === 0) return; // Wait for spots to load
+
         // Function to fetch latest busyness
         const updateBusyness = async () => {
             try {
-                const { data, error } = await supabase.rpc('get_spots_busyness');
-                if (data && !error) {
-                    const newMap = {};
-                    data.forEach(row => {
-                        newMap[row.spot_id] = row.total_score;
-                    });
-                    setBusynessMap(newMap);
-                }
+                const newMap = await fetchBusynessData();
+                setBusynessMap(newMap);
             } catch (err) {
                 console.error("Failed to update busyness:", err);
             }
@@ -57,7 +53,7 @@ export function SpotsProvider({ children }) {
         const intervalId = setInterval(updateBusyness, 5000);
 
         // Realtime Subscription to Check-ins
-        const channel = supabase
+        const checkInsChannel = supabase
             .channel('public:check_ins')
             .on('postgres_changes', { event: '*', schema: 'public', table: 'check_ins' }, (payload) => {
                 // Immediate update on change
@@ -65,11 +61,21 @@ export function SpotsProvider({ children }) {
             })
             .subscribe();
 
+        // Realtime Subscription to Location Pings
+        const pingsChannel = supabase
+            .channel('public:live_location_pings')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'live_location_pings' }, (payload) => {
+                // Immediate update on change
+                updateBusyness();
+            })
+            .subscribe();
+
         return () => {
             clearInterval(intervalId);
-            supabase.removeChannel(channel);
+            supabase.removeChannel(checkInsChannel);
+            supabase.removeChannel(pingsChannel);
         };
-    }, []);
+    }, [spots]);
 
     // 3. Merge Static + Busyness
     const spotsWithBusyness = spots.map(spot => {

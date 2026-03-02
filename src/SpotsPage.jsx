@@ -109,7 +109,7 @@ export default function SpotsPage() {
 
       return true;
     });
-  }, [searchQuery, filters]);
+  }, [searchQuery, filters, studySpots]);
 
   const toggleFilter = (key) => {
     setFilters(prev => ({ ...prev, [key]: !prev[key] }));
