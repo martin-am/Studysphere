@@ -127,7 +127,7 @@ export async function createGroup({ name, subject, topic, description, session_t
 /**
  * Join a group by group ID
  */
-export async function joinGroup(groupId) {
+export async function joinGroup(groupId, status = 'active') {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('Must be logged in to join a group');
 
@@ -147,7 +147,7 @@ export async function joinGroup(groupId) {
 
     const { data, error } = await supabase
         .from('group_members')
-        .insert({ group_id: groupId, user_id: user.id })
+        .insert({ group_id: groupId, user_id: user.id, status })
         .select()
         .single();
 
@@ -166,22 +166,16 @@ export async function joinGroup(groupId) {
  * Join a group by invite code
  */
 export async function joinGroupByCode(code) {
-    // Look up the group by invite code
-    const { data: group, error: lookupError } = await supabase
-        .from('study_groups')
-        .select('id, status')
-        .eq('invite_code', code.trim().toLowerCase())
-        .single();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('Must be logged in to join a group');
 
-    if (lookupError || !group) {
-        throw new Error('Invalid invite code. Please check and try again.');
+    const { data, error } = await supabase.rpc('join_group_by_code', { p_code: code });
+
+    if (error) {
+        throw new Error(error.message || 'Error joining group');
     }
 
-    if (group.status !== 'active') {
-        throw new Error('This group is no longer active.');
-    }
-
-    return joinGroup(group.id);
+    return data;
 }
 
 /**
@@ -249,7 +243,7 @@ export async function updateGroup(groupId, updates) {
 export async function removeMember(groupId, userId) {
     const { error } = await supabase
         .from('group_members')
-        .update({ status: 'removed' })
+        .delete()
         .eq('group_id', groupId)
         .eq('user_id', userId);
 
@@ -276,5 +270,87 @@ export async function muteMember(groupId, userId) {
         throw error;
     }
 
+    return { success: true };
+}
+
+/**
+ * Fetch pending requests for a group
+ */
+export async function getPendingRequests(groupId) {
+    const { data, error } = await supabase
+        .from('group_members')
+        .select('*')
+        .eq('group_id', groupId)
+        .eq('status', 'pending');
+
+    if (error) {
+        console.error('Error fetching pending requests:', error);
+        throw error;
+    }
+    return data || [];
+}
+
+/**
+ * Approve a pending request
+ */
+export async function approveRequest(groupId, userId) {
+    const { error } = await supabase
+        .from('group_members')
+        .update({ status: 'active' })
+        .eq('group_id', groupId)
+        .eq('user_id', userId);
+    if (error) {
+        console.error('Error approving request:', error);
+        throw error;
+    }
+    return { success: true };
+}
+
+/**
+ * Reject a pending request
+ */
+export async function rejectRequest(groupId, userId) {
+    const { error } = await supabase
+        .from('group_members')
+        .delete()
+        .eq('group_id', groupId)
+        .eq('user_id', userId)
+        .eq('status', 'pending');
+    if (error) {
+        console.error('Error rejecting request:', error);
+        throw error;
+    }
+    return { success: true };
+}
+
+/**
+ * Promote a member to admin
+ */
+export async function promoteToAdmin(groupId, userId) {
+    const { error } = await supabase
+        .from('group_members')
+        .update({ role: 'admin' })
+        .eq('group_id', groupId)
+        .eq('user_id', userId);
+    if (error) {
+        console.error('Error promoting to admin:', error);
+        throw error;
+    }
+    return { success: true };
+}
+
+/**
+ * Demote an admin to member
+ */
+export async function demoteToMember(groupId, userId) {
+    const { error } = await supabase
+        .from('group_members')
+        .update({ role: 'member' })
+        .eq('group_id', groupId)
+        .eq('user_id', userId);
+    if (error) {
+        console.error('Error demoting to member:', error);
+        throw error;
+    }
     return { success: true };
 }

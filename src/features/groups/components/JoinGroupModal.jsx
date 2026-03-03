@@ -9,6 +9,7 @@ export default function JoinGroupModal({ onClose, onJoinByCode }) {
     const [code, setCode] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState(null);
+    const [successMessage, setSuccessMessage] = useState(null);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -24,7 +25,11 @@ export default function JoinGroupModal({ onClose, onJoinByCode }) {
         setSubmitting(false);
 
         if (result.success) {
-            onClose();
+            if (result.pending) {
+                setSuccessMessage('Join request sent! You will be added once an admin approves it.');
+            } else {
+                onClose();
+            }
         } else {
             setError(result.error || 'Failed to join group.');
         }
@@ -108,8 +113,19 @@ export default function JoinGroupModal({ onClose, onJoinByCode }) {
                         </p>
                     )}
 
+                    {successMessage && (
+                        <p style={{
+                            margin: '0 0 12px 0', fontSize: '13px', color: '#22c55e',
+                            padding: '8px 12px', background: 'rgba(34,197,94,0.1)',
+                            borderRadius: '8px',
+                        }}>
+                            {successMessage}
+                        </p>
+                    )}
+
                     <button
-                        type="submit"
+                        type={successMessage ? "button" : "submit"}
+                        onClick={successMessage ? onClose : undefined}
                         disabled={submitting}
                         style={{
                             width: '100%',
@@ -119,14 +135,18 @@ export default function JoinGroupModal({ onClose, onJoinByCode }) {
                             fontWeight: '700',
                             fontSize: '15px',
                             cursor: submitting ? 'not-allowed' : 'pointer',
-                            background: submitting
-                                ? (isDark ? '#334155' : '#cbd5e1')
-                                : 'linear-gradient(135deg, #3b82f6, #6366f1)',
-                            color: '#ffffff',
+                            background: successMessage
+                                ? (isDark ? '#334155' : '#e2e8f0')
+                                : (submitting
+                                    ? (isDark ? '#334155' : '#cbd5e1')
+                                    : 'linear-gradient(135deg, #3b82f6, #6366f1)'),
+                            color: successMessage
+                                ? (isDark ? '#f1f5f9' : '#1e293b')
+                                : '#ffffff',
                             transition: 'all 0.2s ease',
                         }}
                     >
-                        {submitting ? 'Joining…' : 'Join Group'}
+                        {successMessage ? 'Close' : (submitting ? 'Joining…' : 'Join Group')}
                     </button>
                 </form>
             </div>

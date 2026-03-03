@@ -1,7 +1,12 @@
 // src/hooks/useGroupMembers.js
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../../supabaseClient';
-import { removeMember as removeMemberService, muteMember as muteMemberService } from '../../../features/groups/services/groupService';
+import {
+    removeMember as removeMemberService,
+    muteMember as muteMemberService,
+    promoteToAdmin as promoteToAdminService,
+    demoteToMember as demoteToMemberService
+} from '../services/groupService';
 
 /**
  * Custom hook for managing group members with real-time updates
@@ -86,11 +91,31 @@ export function useGroupMembers(groupId) {
         }
     }, [groupId]);
 
+    const promoteToAdmin = useCallback(async (userId) => {
+        try {
+            await promoteToAdminService(groupId, userId);
+            return { success: true };
+        } catch (err) {
+            return { success: false, error: err.message };
+        }
+    }, [groupId]);
+
+    const demoteToMember = useCallback(async (userId) => {
+        try {
+            await demoteToMemberService(groupId, userId);
+            return { success: true };
+        } catch (err) {
+            return { success: false, error: err.message };
+        }
+    }, [groupId]);
+
     return {
         members,
         loading,
         removeMember,
         muteMember,
+        promoteToAdmin,
+        demoteToMember,
         refresh: fetchMembers,
     };
 }

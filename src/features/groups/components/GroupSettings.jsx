@@ -1,12 +1,35 @@
 // src/components/GroupSettings.jsx
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTheme } from '../../../ThemeContext';
+import { getPendingRequests, approveRequest, rejectRequest } from '../services/groupService';
 
-export default function GroupSettings({ group, isCreator, onLeave, onDissolve }) {
+export default function GroupSettings({ group, isCreator, isAdmin, onLeave, onDissolve }) {
     const { theme } = useTheme();
     const isDark = theme === 'dark';
     const [confirmDissolve, setConfirmDissolve] = useState(false);
     const [copied, setCopied] = useState(false);
+    const [pendingRequests, setPendingRequests] = useState([]);
+    const [loadingRequests, setLoadingRequests] = useState(false);
+
+    useEffect(() => {
+        if (isCreator || isAdmin) {
+            setLoadingRequests(true);
+            getPendingRequests(group.id)
+                .then(reqs => setPendingRequests(reqs))
+                .catch(err => console.error(err))
+                .finally(() => setLoadingRequests(false));
+        }
+    }, [group.id, isCreator, isAdmin]);
+
+    const handleApprove = async (userId) => {
+        await approveRequest(group.id, userId);
+        setPendingRequests(prev => prev.filter(r => r.user_id !== userId));
+    };
+
+    const handleReject = async (userId) => {
+        await rejectRequest(group.id, userId);
+        setPendingRequests(prev => prev.filter(r => r.user_id !== userId));
+    };
 
     const handleCopyCode = () => {
         if (group.invite_code) {
@@ -83,6 +106,30 @@ export default function GroupSettings({ group, isCreator, onLeave, onDissolve })
                     }}>
                         {copied ? '✓ Copied!' : 'Click to copy'}
                     </div>
+                </div>
+            )}
+
+            {/* Pending Requests */}
+            {(isCreator || isAdmin) && (
+                <div className="group-settings-section" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
+                    <div className="group-settings-label" style={{ marginBottom: '8px' }}>Pending Requests</div>
+                    {loadingRequests ? (
+                        <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Loading...</div>
+                    ) : pendingRequests.length === 0 ? (
+                        <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>No pending requests.</div>
+                    ) : (
+                        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            {pendingRequests.map(req => (
+                                <div key={req.user_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg-secondary)', padding: '8px 12px', borderRadius: '8px' }}>
+                                    <span style={{ fontSize: '13px', fontWeight: '500' }}>{req.user_id.slice(0, 8)}...</span>
+                                    <div style={{ display: 'flex', gap: '6px' }}>
+                                        <button onClick={() => handleApprove(req.user_id)} style={{ padding: '4px 8px', fontSize: '12px', background: '#22c55e', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Approve</button>
+                                        <button onClick={() => handleReject(req.user_id)} style={{ padding: '4px 8px', fontSize: '12px', background: '#ef4444', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>Reject</button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
             )}
 

@@ -4,6 +4,7 @@ import { supabase } from '../../../supabaseClient';
 const MESSAGES_PER_PAGE = 50;
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 
+
 /**
  * Fetch paginated messages for a group
  * @param {string} groupId - Group UUID

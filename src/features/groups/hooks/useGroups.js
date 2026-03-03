@@ -72,9 +72,9 @@ export function useGroups() {
 
     const joinByCode = useCallback(async (code) => {
         try {
-            await joinGroupByCodeService(code);
+            const data = await joinGroupByCodeService(code);
             await fetchGroups();
-            return { success: true };
+            return { success: true, pending: data.status === 'pending' };
         } catch (err) {
             return { success: false, error: err.message };
         }

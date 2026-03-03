@@ -26,7 +26,7 @@ export default function GroupDetailPage() {
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
     const { messages, loading: msgsLoading, hasMore, sendMessage, sendFile, loadMore } = useGroupMessages(groupId);
-    const { members, loading: membersLoading, removeMember, muteMember } = useGroupMembers(groupId);
+    const { members, loading: membersLoading, removeMember, muteMember, promoteToAdmin, demoteToMember } = useGroupMembers(groupId);
 
     // Fetch group info and user
     useEffect(() => {
@@ -54,6 +54,8 @@ export default function GroupDetailPage() {
     }, [groupId, navigate]);
 
     const isCreator = group?.created_by === user?.id;
+    const myMembership = members.find(m => m.user_id === user?.id);
+    const isAdmin = myMembership?.role === 'admin';
 
     const handleLeave = async () => {
         try {
@@ -158,8 +160,11 @@ export default function GroupDetailPage() {
                                 loading={membersLoading}
                                 currentUserId={user?.id}
                                 isCreator={isCreator}
+                                isAdmin={isAdmin}
                                 onRemove={removeMember}
                                 onMute={muteMember}
+                                onPromote={promoteToAdmin}
+                                onDemote={demoteToMember}
                             />
                         )}
                         {sidebarTab === 'files' && (
@@ -169,6 +174,7 @@ export default function GroupDetailPage() {
                             <GroupSettings
                                 group={group}
                                 isCreator={isCreator}
+                                isAdmin={isAdmin}
                                 onLeave={handleLeave}
                                 onDissolve={handleDissolve}
                             />
