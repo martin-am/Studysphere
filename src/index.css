@@ -793,14 +793,14 @@ html.dark-mode .custom-user-marker {
   background-size: cover;
   background-position: center;
   cursor: pointer;
-  z-index: 100;
+  z-index: 10;
   /* Ensure it's above other markers */
 }
 
 /* Dark Mode: Make the marker black */
 
 .user-marker-container {
-  z-index: 9999 !important;
+  z-index: 10 !important;
 }
 
 [data-theme='dark'] .custom-user-marker {
