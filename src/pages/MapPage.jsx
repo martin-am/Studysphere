@@ -40,6 +40,7 @@ export default function MapPage() {
   const isNavigatingRef = useRef(false);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [geoPermissionStatus, setGeoPermissionStatus] = useState(null);
+  const clickIdRef = useRef(0); // Track clicks to prevent double-tap orphaned markers
 
   // --- ADD THESE NEW STATES/REFS/CONSTS ---
   const [nearbyCounts, setNearbyCounts] = useState({}); // { spotId: count, ... }
@@ -414,6 +415,8 @@ export default function MapPage() {
 
       const { lng, lat } = e.lngLat; if (!map) return;
 
+      const currentClickId = ++clickIdRef.current;
+
       // --- ADD THIS BLOCK ---
       // Clear any existing route line
       const emptyRoute = {
@@ -436,6 +439,9 @@ export default function MapPage() {
       const fallbackCoords = `Coords: ${lat.toFixed(5)}, ${lng.toFixed(5)}`; let address = fallbackCoords; let nameFromAPI = ""; const addrUrl = `https://api.maptiler.com/geocoding/${lng},${lat}.json?key=${MAPTILER_KEY}`; const poiUrl = `https://api.maptiler.com/geocoding/${lng},${lat}.json?key=${MAPTILER_KEY}&types=poi&limit=1`; try { const [addrResponse, poiResponse] = await Promise.all([fetch(addrUrl), fetch(poiUrl)]); if (addrResponse.ok) { const addrData = await addrResponse.json(); address = addrData?.features?.[0]?.place_name || fallbackCoords; } if (poiResponse.ok) { const poiData = await poiResponse.json(); nameFromAPI = poiData?.features?.[0]?.text || ""; } } catch (err) { console.error("Reverse geocode error:", err); }
       const buildingName = nameFromAPI || nameFromMap; const title = buildingName ? escapeHtml(buildingName) : escapeHtml(address); const subtitle = buildingName ? escapeHtml(address) : "";
       // --- End Geocoding logic ---
+
+      // Abort if the user clicked again while we were resolving the geocoding promise
+      if (currentClickId !== clickIdRef.current) return;
 
       // Use the createPopup helper (it has the close listener built in)
       popupRef.current = createPopup(lng, lat, title, subtitle);
