@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { supabase } from '../supabaseClient';
+import { getAppClientIdSync } from '../services/authService';
 
 const LocationContext = createContext(null);
 
@@ -55,7 +56,7 @@ export function LocationProvider({ children }) {
             localStorage.setItem('cached_user_location', JSON.stringify(newLoc));
 
             // Sync to Database (live_location_pings)
-            const clientId = localStorage.getItem('anon_client_uuid');
+            const clientId = getAppClientIdSync();
             if (clientId) {
                 // Throttle updates (e.g., once every 2 mins) to avoid spamming DB
                 const lastDbUpdate = localStorage.getItem('last_location_db_update');

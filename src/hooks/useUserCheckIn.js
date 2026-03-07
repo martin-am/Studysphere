@@ -1,23 +1,13 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
+import { getAppClientIdSync } from '../services/authService';
 
 export function useUserCheckIn() {
     const [activeCheckIn, setActiveCheckIn] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
-    // Get persistent client ID
-    const getAnonClientId = () => {
-        const key = 'anon_client_uuid';
-        let clientId = localStorage.getItem(key);
-        if (!clientId) {
-            clientId = crypto.randomUUID();
-            localStorage.setItem(key, clientId);
-        }
-        return clientId;
-    };
-
-    const clientId = getAnonClientId();
+    const clientId = getAppClientIdSync();
 
     // Load initial state
     useEffect(() => {

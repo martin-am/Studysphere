@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { feedApi } from '../api/feedApi';
 import ImageCarousel from '../../../components/ImageCarousel';
 import SuspenseLoader from '../../../components/SuspenseLoader';
+import { getAppClientIdSync } from '../../../services/authService';
 
 const CommentList = React.lazy(() => import('./CommentList'));
 
@@ -24,7 +25,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
   const [reportMessage, setReportMessage] = useState('');
   const [commentCount, setCommentCount] = useState(post.comment_count || 0);
-  const clientId = localStorage.getItem('anon_client_uuid');
+  const clientId = getAppClientIdSync();
 
   const { data: existingVote } = useQuery({
     queryKey: ['post_vote', post.id, clientId],

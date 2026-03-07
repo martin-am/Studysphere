@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from './supabaseClient';
 import FeedCard from './features/feed/components/FeedCard';
+import { getAppClientIdSync } from './services/authService';
 import './Feed.css'; // Enable premium styles
 
 
@@ -15,7 +16,7 @@ export default function FeedPage({ refreshTrigger = 0 }) {
   const [anonClientUUID, setAnonClientUUID] = useState(null);
 
   useEffect(() => {
-    let uuid = localStorage.getItem('anon_client_uuid');
+    let uuid = getAppClientIdSync();
     setAnonClientUUID(uuid);
   }, []);
 
@@ -41,7 +42,7 @@ export default function FeedPage({ refreshTrigger = 0 }) {
             .from('post_votes')
             .select('vote_type')
             .eq('post_id', post.id)
-            .eq('client_id', anonClientUUID) // Ensure this matches your column name (client_id vs anon_client_uuid)
+            .eq('client_id', anonClientUUID)
             .maybeSingle();
 
           const { data: votes, error: votesError } = await supabase
@@ -168,64 +169,10 @@ export default function FeedPage({ refreshTrigger = 0 }) {
 
   // NEW: Function to handle the vote change by updating the database
   const handleVoteChange = async (postId, voteType) => {
-    if (!anonClientUUID) return; // Cannot vote without an ID
-
-    try {
-      // 1. Check if the client has already voted on this post
-      const { data: existingVote, error: checkError } = await supabase
-        .from('post_votes')
-        .select('vote_type')
-        .eq('post_id', postId)
-        .eq('anon_client_uuid', anonClientUUID)
-        .single();
-
-      if (checkError && checkError.code !== 'PGRST116') { // PGRST116 means 'no rows found'
-        throw checkError;
-      }
-
-      let newVoteType = voteType;
-
-      if (existingVote) {
-        if (existingVote.vote_type === voteType) {
-          // Case 1: Client is clicking the same vote again -> DELETE the vote
-          const { error: deleteError } = await supabase
-            .from('post_votes')
-            .delete()
-            .eq('post_id', postId)
-            .eq('anon_client_uuid', anonClientUUID);
-
-          if (deleteError) throw deleteError;
-          newVoteType = null; // Mark as vote removed
-        } else {
-          // Case 2: Client is switching the vote (up to down, or down to up) -> UPDATE the vote
-          const { error: updateError } = await supabase
-            .from('post_votes')
-            .update({ vote_type: voteType })
-            .eq('post_id', postId)
-            .eq('anon_client_uuid', anonClientUUID);
-
-          if (updateError) throw updateError;
-        }
-      } else {
-        // Case 3: Client is casting a new vote -> INSERT the vote
-        const { error: insertError } = await supabase
-          .from('post_votes')
-          .insert([
-            { post_id: postId, anon_client_uuid: anonClientUUID, vote_type: voteType }
-          ]);
-
-        if (insertError) throw insertError;
-      }
-
-      // 2. Refetch the updated vote counts for *all* posts (or just the changed one)
-      // For simplicity and immediate visual update, we refetch everything.
-      // In a real app, you would optimize this.
-      await fetchPosts(); // We need a way to call the fetchPosts from the useEffect
-
-    } catch (err) {
-      console.error('Error handling vote change:', err);
-      // You might want to show an error message to the user here
-    }
+    // FeedCard.jsx ALREADY handles database insertion and deletion via feedApi.submitVote.
+    // It also ALREADY handles the optimistic UI state update for the immediate user.
+    // Therefore, we DO NOT need to blast the entire page with a loading screen.
+    // Letting FeedCard handle it silently is the premium, seamless way to go.
   };
 
   const handleCommentAdded = (postId) => {

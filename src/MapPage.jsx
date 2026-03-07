@@ -12,20 +12,7 @@ import { useCheckIns } from './hooks/useCheckIns';
 import { getBusynessColor } from './components/BusynessIndicator';
 import SpotActionModal from './SpotActionModal';
 import { useTheme } from './ThemeContext';
-
-// Function to generate a standards-compliant UUID or retrieve the existing one.
-function getAnonClientId() {
-  const key = 'anon_client_uuid';
-  let clientId = localStorage.getItem(key);
-
-  if (!clientId) {
-    // Safely generate UUID using browser's crypto API
-    // This is safe because it only runs once per browser/device
-    clientId = crypto.randomUUID();
-    localStorage.setItem(key, clientId);
-  }
-  return clientId;
-}
+import { getAppClientIdSync } from './services/authService';
 
 const MAPTILER_KEY = "kFU6mZVWkRPSa2mW4N5l";
 const OPENROUTE_KEY = "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6ImViYTg2OTk2ZjUzZDQxNTY5NGEzNDBlNDVlYmExMTM2IiwiaCI6Im11cm11cjY0In0=";
@@ -55,7 +42,6 @@ export default function MapPage() {
   const [geoPermissionStatus, setGeoPermissionStatus] = useState(null);
 
   // --- ADD THESE NEW STATES/REFS/CONSTS ---
-  const [anonClientId] = useState(getAnonClientId()); // The persistent anonymous ID (UUID string)
   const [nearbyCounts, setNearbyCounts] = useState({}); // { spotId: count, ... }
   const [checkInCounts, setCheckInCounts] = useState({}); // Stores live check-in totals
   const { spots: studySpots, loading: spotsLoading } = useSpots(); // Use context data
@@ -162,12 +148,15 @@ export default function MapPage() {
 
   // Function to send the user's location to Supabase
   const sendLocationPing = (lng, lat) => {
+    const currentClientId = getAppClientIdSync();
+    if (!currentClientId) return;
+
     // Convert standard JS coordinates to WKT format for PostGIS/GEOGRAPHY type
     const locationWKT = `POINT(${lng} ${lat})`;
 
     supabase.from('live_location_pings')
       .upsert({
-        client_id: anonClientId,
+        client_id: currentClientId,
         current_location: locationWKT,
         last_ping_at: new Date().toISOString()
       })
@@ -178,11 +167,12 @@ export default function MapPage() {
 
   // Function to delete the user's live ping from the database
   const deleteLocationPing = () => {
-    if (!anonClientId) return;
+    const currentClientId = getAppClientIdSync();
+    if (!currentClientId) return;
 
     supabase.from('live_location_pings')
       .delete()
-      .eq('client_id', anonClientId)
+      .eq('client_id', currentClientId)
       .then(({ error }) => {
         if (error) console.error('Database Delete Ping Error:', error);
       });
@@ -253,18 +243,26 @@ export default function MapPage() {
 
   // --- CHECK FOR EXISTING ACTIVE CHECK-IN ON LOAD ---
   useEffect(() => {
-    if (!anonClientId) return;
     const checkActiveCheckIn = async () => {
+      const currentClientId = getAppClientIdSync();
+      if (!currentClientId) return;
+
       const { data } = await supabase
         .from('check_ins')
         .select('*')
-        .eq('client_id', anonClientId)
+        .eq('client_id', currentClientId)
         .is('checked_out_at', null)
         .maybeSingle();
       if (data) setActiveCheckIn(data);
     };
+
+    // Run immediately
     checkActiveCheckIn();
-  }, [anonClientId]);
+
+    // Also re-run occasionally in case of log in/out
+    const interval = setInterval(checkActiveCheckIn, 10000);
+    return () => clearInterval(interval);
+  }, []);
 
   // --- NEW: Switch Map Style when Theme Changes ---
   useEffect(() => {
@@ -933,7 +931,8 @@ export default function MapPage() {
   // --- 1. Effect to START/STOP the Location Pinger ---
   useEffect(() => {
     // Logic: Once map is loaded AND we have confirmed permission (from Fix 2), start the interval.
-    if (isMapLoaded && geoPermissionStatus === 'granted' && anonClientId) {
+    // The current client ID is evaluated inside the pinger itself now, so we don't need it as a dependency!
+    if (isMapLoaded && geoPermissionStatus === 'granted') {
       startPinger();
     } else {
       if (pingerIntervalRef.current) {
@@ -947,7 +946,7 @@ export default function MapPage() {
         clearInterval(pingerIntervalRef.current);
       }
     };
-  }, [isMapLoaded, geoPermissionStatus, anonClientId]);
+  }, [isMapLoaded, geoPermissionStatus]);
 
 
   // --- 2. Effect to START/STOP the Count Updater ---
@@ -1301,13 +1300,14 @@ export default function MapPage() {
 
   // --- Check-in Modal Functions ---
   const handleCheckIn = async (locationId, durationMs = null) => {
-    if (!anonClientId) return;
+    const currentClientId = getAppClientIdSync();
+    if (!currentClientId) return;
 
     // 1. CHECK: Does this user already have a row in the table?
     const { data: existingRows, error: fetchError } = await supabase
       .from('check_ins')
       .select('id')
-      .eq('client_id', anonClientId)
+      .eq('client_id', currentClientId)
       .limit(1);
 
     if (fetchError) {
@@ -1345,7 +1345,7 @@ export default function MapPage() {
         .from('check_ins')
         .insert({
           location_id: locationId,
-          client_id: anonClientId,
+          client_id: currentClientId,
           created_at: new Date().toISOString(),
           checked_out_at: null
         })
@@ -1417,7 +1417,8 @@ export default function MapPage() {
   };
 
   const handleCheckOut = async (locationId) => {
-    if (!anonClientId) return;
+    const currentClientId = getAppClientIdSync();
+    if (!currentClientId) return;
 
     // Clear timers if user manually checks out or auto-checkout runs
     if (autoCheckoutTimerRef.current) clearTimeout(autoCheckoutTimerRef.current);
@@ -1428,7 +1429,7 @@ export default function MapPage() {
     const { error } = await supabase
       .from('check_ins')
       .update({ checked_out_at: new Date().toISOString() })
-      .eq('client_id', anonClientId)
+      .eq('client_id', currentClientId)
       // We don't strictly need .eq('location_id') here since a user 
       // only has one row, but it's safe to keep or remove.
       .is('checked_out_at', null);

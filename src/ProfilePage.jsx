@@ -1,7 +1,7 @@
 // src/ProfilePage.jsx
 import { useState, useEffect } from "react";
 import { useTheme } from "./ThemeContext";
-import { signIn, signUp, signOut, getCurrentUser, onAuthStateChange } from "./services/authService";
+import { signIn, signUp, signOut, getCurrentUser, onAuthStateChange, getAppClientIdSync } from "./services/authService";
 import { useFavorites } from "./hooks/useFavorites";
 // import { studySpots } from "./studySpotsData"; // Removed static import
 import { useSpots } from "./context/SpotsContext";
@@ -30,8 +30,8 @@ export default function ProfilePage() {
 
 
   useEffect(() => {
-    // Get the anonymous client ID from localStorage
-    const id = localStorage.getItem("anon_client_uuid");
+    // Get the client ID
+    const id = getAppClientIdSync();
     if (id) {
       setClientId(id);
     }

@@ -1,8 +1,8 @@
 // src/SpotDetailPage.jsx
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-// import { buildingDetails } from './detailedSpotsData'; // Removed static import
 import { getSpotDetails } from './services/spotsService';
+import { getAppClientIdSync } from './services/authService';
 import { BusynessIndicator as RealTimeBusynessIndicator } from './components/BusynessIndicator';
 import { CheckInForm } from './components/CheckInForm';
 import { useCheckIns } from './hooks/useCheckIns';
@@ -264,7 +264,7 @@ const SpotCard = ({ spot, buildingId }) => {
   // TODO: Update check-ins to support room-level granularity if needed
 
   // Get user ID from localStorage (anonymous client UUID)
-  const userId = localStorage.getItem('anon_client_uuid');
+  const userId = getAppClientIdSync();
 
   // Use the hooks to get real-time busyness data
   const { checkIns, busynessLevel, loading, submitCheckIn, getUserCheckIn, lastUpdated } = useCheckIns(spotId);

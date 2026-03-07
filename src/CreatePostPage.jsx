@@ -10,6 +10,7 @@ import './CreatePost.css'; // Import the new CSS
 import AmenityIcon from './components/AmenityIcon';
 // import { studySpots } from "./studySpotsData"; // Removed static import
 import { useSpots } from "./context/SpotsContext";
+import { getAppClientIdSync } from "./services/authService";
 // import { floorSpots } from "./floorSpotsData"; // Deprecated
 
 
@@ -258,7 +259,7 @@ export default function CreatePostPage() {
     setError("");
     setUploadProgress(0);
 
-    const clientId = localStorage.getItem('anon_client_uuid');
+    const clientId = getAppClientIdSync();
 
     try {
       // Build post content
