@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { signIn, signUp } from "../services/authService";
+import { signIn, signUp, resetPassword } from "../services/authService";
 
 export default function SignInModal({ isOpen, onClose, onSuccess }) {
     const [isSigningUp, setIsSigningUp] = useState(false);
+    const [isForgotPassword, setIsForgotPassword] = useState(false);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -75,11 +76,34 @@ export default function SignInModal({ isOpen, onClose, onSuccess }) {
         }
     };
 
+    const handleForgotPassword = async (e) => {
+        e.preventDefault();
+        setError("");
+
+        if (!email.trim()) {
+            setError("Email is required");
+            return;
+        }
+
+        setLoading(true);
+        const result = await resetPassword(email);
+        setLoading(false);
+
+        if (!result.success) {
+            setError(result.error);
+        } else {
+            setError("");
+            alert(result.message);
+            setIsForgotPassword(false);
+        }
+    };
+
     const resetForm = () => {
         setEmail("");
         setPassword("");
         setConfirmPassword("");
         setIsSigningUp(false);
+        setIsForgotPassword(false);
         setError("");
     };
 
@@ -182,17 +206,19 @@ export default function SignInModal({ isOpen, onClose, onSuccess }) {
         <div style={modalOverlayStyle} onClick={handleClose}>
             <div style={modalContentStyle} onClick={(e) => e.stopPropagation()}>
                 <h2 style={modalTitleStyle}>
-                    {isSigningUp ? "Create Account" : "Sign In"}
+                    {isForgotPassword ? "Reset Password" : (isSigningUp ? "Create Account" : "Sign In")}
                 </h2>
                 <p style={modalTextStyle}>
-                    {isSigningUp
-                        ? "Create a new account to access all features"
-                        : "Sign in to your account to unlock full features"}
+                    {isForgotPassword
+                        ? "Enter your email to receive a password reset link"
+                        : (isSigningUp
+                            ? "Create a new account to access all features"
+                            : "Sign in to your account to unlock full features")}
                 </p>
 
                 {error && <div style={errorMessageStyle}>{error}</div>}
 
-                <form onSubmit={isSigningUp ? handleSignUp : handleSignInSubmit}>
+                <form onSubmit={isForgotPassword ? handleForgotPassword : (isSigningUp ? handleSignUp : handleSignInSubmit)}>
                     <input
                         type="email"
                         placeholder="Email address"
@@ -201,23 +227,41 @@ export default function SignInModal({ isOpen, onClose, onSuccess }) {
                         style={inputStyle}
                         disabled={loading}
                     />
-                    <input
-                        type="password"
-                        placeholder="Password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        style={inputStyle}
-                        disabled={loading}
-                    />
-                    {isSigningUp && (
-                        <input
-                            type="password"
-                            placeholder="Confirm password"
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
-                            style={inputStyle}
-                            disabled={loading}
-                        />
+                    {!isForgotPassword && (
+                        <>
+                            <input
+                                type="password"
+                                placeholder="Password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                style={inputStyle}
+                                disabled={loading}
+                            />
+                            {!isSigningUp && !isForgotPassword && (
+                                <div style={{ textAlign: "right", marginBottom: "12px", marginTop: "-4px" }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setIsForgotPassword(true);
+                                            setError("");
+                                        }}
+                                        style={{ background: "none", border: "none", color: "#007bff", cursor: "pointer", fontSize: "12px", padding: 0 }}
+                                    >
+                                        Forgot password?
+                                    </button>
+                                </div>
+                            )}
+                            {isSigningUp && (
+                                <input
+                                    type="password"
+                                    placeholder="Confirm password"
+                                    value={confirmPassword}
+                                    onChange={(e) => setConfirmPassword(e.target.value)}
+                                    style={inputStyle}
+                                    disabled={loading}
+                                />
+                            )}
+                        </>
                     )}
 
                     <div style={buttonGroupStyle}>
@@ -238,29 +282,44 @@ export default function SignInModal({ isOpen, onClose, onSuccess }) {
                             onMouseOver={(e) => (e.target.style.backgroundColor = "#0056b3")}
                             onMouseOut={(e) => (e.target.style.backgroundColor = "#007bff")}
                         >
-                            {loading ? (isSigningUp ? "Creating..." : "Signing In...") : (isSigningUp ? "Create Account" : "Sign In")}
+                            {loading ? (isForgotPassword ? "Sending..." : (isSigningUp ? "Creating..." : "Signing In...")) : (isForgotPassword ? "Send Reset Link" : (isSigningUp ? "Create Account" : "Sign In"))}
                         </button>
                     </div>
                 </form>
 
                 <p style={{ textAlign: "center", fontSize: "13px", color: "var(--text-secondary)", marginTop: "15px" }}>
-                    {isSigningUp ? "Already have an account? " : "Don't have an account? "}
-                    <button
-                        onClick={() => {
-                            setIsSigningUp(!isSigningUp);
-                            setError("");
-                        }}
-                        style={{
-                            background: "none",
-                            border: "none",
-                            color: "#007bff",
-                            cursor: "pointer",
-                            fontWeight: "600",
-                            fontSize: "13px",
-                        }}
-                    >
-                        {isSigningUp ? "Sign In" : "Create Account"}
-                    </button>
+                    {isForgotPassword ? (
+                        <button
+                            onClick={() => {
+                                setIsForgotPassword(false);
+                                setError("");
+                            }}
+                            type="button"
+                            style={{ background: "none", border: "none", color: "#007bff", cursor: "pointer", fontWeight: "600", fontSize: "13px" }}
+                        >
+                            Back to Sign In
+                        </button>
+                    ) : (
+                        <>
+                            {isSigningUp ? "Already have an account? " : "Don't have an account? "}
+                            <button
+                                onClick={() => {
+                                    setIsSigningUp(!isSigningUp);
+                                    setError("");
+                                }}
+                                style={{
+                                    background: "none",
+                                    border: "none",
+                                    color: "#007bff",
+                                    cursor: "pointer",
+                                    fontWeight: "600",
+                                    fontSize: "13px",
+                                }}
+                            >
+                                {isSigningUp ? "Sign In" : "Create Account"}
+                            </button>
+                        </>
+                    )}
                 </p>
             </div>
         </div>

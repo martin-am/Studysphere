@@ -1,7 +1,7 @@
 // src/ProfilePage.jsx
 import { useState, useEffect } from "react";
 import { useTheme } from "./ThemeContext";
-import { signIn, signUp, signOut, getCurrentUser } from "./services/authService";
+import { signIn, signUp, signOut, getCurrentUser, onAuthStateChange } from "./services/authService";
 import { useFavorites } from "./hooks/useFavorites";
 // import { studySpots } from "./studySpotsData"; // Removed static import
 import { useSpots } from "./context/SpotsContext";
@@ -48,6 +48,17 @@ export default function ProfilePage() {
       setUser(currentUser);
     };
     checkUser();
+
+    // Listen to Auth State Changes
+    const subscription = onAuthStateChange((event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => {
+      if (subscription && subscription.unsubscribe) {
+        subscription.unsubscribe();
+      }
+    };
   }, []);
 
   const handlePreferenceChange = (key, value) => {
