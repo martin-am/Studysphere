@@ -77,6 +77,10 @@ export default function MapPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [isRouteActive, setIsRouteActive] = useState(false); // State for Exit Directions button
+  const isRouteActiveRef = useRef(isRouteActive);
+  useEffect(() => {
+    isRouteActiveRef.current = isRouteActive;
+  }, [isRouteActive]);
 
   // --- NEW: Get real-time busyness data for all spots ---
   // REMOVED: useCheckIns(null) caused infinite refresh and 404 error. 
@@ -395,7 +399,7 @@ export default function MapPage() {
       // --- THIS IS THE FIX ---
       // If we are navigating from a spot, ignore this click
       document.querySelectorAll('.custom-spot-popup').forEach(p => p.style.display = 'none');
-      if (isNavigatingRef.current) {
+      if (isNavigatingRef.current || isRouteActiveRef.current) {
         return;
       }
       // If the click was on any marker, do nothing.
@@ -555,6 +559,11 @@ export default function MapPage() {
       // Click Listener
       el.addEventListener('click', async (e) => {
         e.stopPropagation();
+
+        if (isRouteActiveRef.current) {
+          return;
+        }
+
         innerEl.classList.add('pulse-animation');
         innerEl.addEventListener('animationend', () => { innerEl.classList.remove('pulse-animation'); }, { once: true });
 
@@ -688,6 +697,8 @@ export default function MapPage() {
       // --- HIT TEST LOGIC FOR USER CLICK-THROUGH ---
       el.addEventListener('click', (e) => {
         e.stopPropagation();
+
+        if (isRouteActiveRef.current) return;
 
         // 1. Temporarily hide the user marker
         el.style.visibility = 'hidden';
