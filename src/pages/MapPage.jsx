@@ -82,6 +82,8 @@ export default function MapPage() {
     isRouteActiveRef.current = isRouteActive;
   }, [isRouteActive]);
 
+  const activeRouteGeoJSONRef = useRef({ 'type': 'Feature', 'properties': {}, 'geometry': { 'type': 'LineString', 'coordinates': [] } });
+
   // --- NEW: Get real-time busyness data for all spots ---
   // REMOVED: useCheckIns(null) caused infinite refresh and 404 error. 
   // We use fetchCheckInCounts() instead.
@@ -346,8 +348,10 @@ export default function MapPage() {
       if (!map.getSource('route')) {
         map.addSource('route', {
           'type': 'geojson',
-          'data': { 'type': 'Feature', 'properties': {}, 'geometry': { 'type': 'LineString', 'coordinates': [] } }
+          'data': activeRouteGeoJSONRef.current
         });
+      } else {
+        map.getSource('route').setData(activeRouteGeoJSONRef.current);
       }
 
       if (!map.getLayer('route-glow')) {
@@ -412,12 +416,14 @@ export default function MapPage() {
 
       // --- ADD THIS BLOCK ---
       // Clear any existing route line
+      const emptyRoute = {
+        'type': 'Feature', 'properties': {},
+        'geometry': { 'type': 'LineString', 'coordinates': [] }
+      };
+      activeRouteGeoJSONRef.current = emptyRoute;
       const routeSource = map.getSource('route');
       if (routeSource) {
-        routeSource.setData({
-          'type': 'Feature', 'properties': {},
-          'geometry': { 'type': 'LineString', 'coordinates': [] }
-        });
+        routeSource.setData(emptyRoute);
       }
       // --- END OF ADDED BLOCK ---
 
@@ -572,8 +578,10 @@ export default function MapPage() {
         if (clickMarkerRef.current) clickMarkerRef.current.remove();
 
         // Clear route
+        const emptyRoute = { 'type': 'Feature', 'properties': {}, 'geometry': { 'type': 'LineString', 'coordinates': [] } };
+        activeRouteGeoJSONRef.current = emptyRoute;
         const routeSource = map.getSource('route');
-        if (routeSource) { routeSource.setData({ 'type': 'Feature', 'properties': {}, 'geometry': { 'type': 'LineString', 'coordinates': [] } }); }
+        if (routeSource) { routeSource.setData(emptyRoute); }
 
         // --- USE REF TO GET LATEST DATA ---
         // Even though this listener is old, the Ref.current is always fresh!
@@ -781,12 +789,14 @@ export default function MapPage() {
     }
 
     // 1. Clear any existing route from the map
+    const emptyRoute = {
+      'type': 'Feature', 'properties': {},
+      'geometry': { 'type': 'LineString', 'coordinates': [] }
+    };
+    activeRouteGeoJSONRef.current = emptyRoute;
     const routeSource = map.getSource('route');
     if (routeSource) {
-      routeSource.setData({
-        'type': 'Feature', 'properties': {},
-        'geometry': { 'type': 'LineString', 'coordinates': [] }
-      });
+      routeSource.setData(emptyRoute);
     }
 
     // 2. Get spot data
@@ -861,24 +871,28 @@ export default function MapPage() {
                 const currentCoords = fullCoordinates.slice(0, currentIdx + speed);
 
                 // Update map data
+                const currentData = {
+                  'type': 'Feature',
+                  'properties': {},
+                  'geometry': {
+                    'type': 'LineString',
+                    'coordinates': currentCoords
+                  }
+                };
+                activeRouteGeoJSONRef.current = currentData;
                 const routeSource = map.getSource('route');
                 if (routeSource) {
-                  routeSource.setData({
-                    'type': 'Feature',
-                    'properties': {},
-                    'geometry': {
-                      'type': 'LineString',
-                      'coordinates': currentCoords
-                    }
-                  });
+                  routeSource.setData(currentData);
                 }
 
                 currentIdx += speed;
                 animationFrameId = requestAnimationFrame(animateLine);
               } else {
                 // Ensure full line is drawn at end
+                const finalData = { 'type': 'Feature', 'properties': {}, 'geometry': geometry };
+                activeRouteGeoJSONRef.current = finalData;
                 const routeSource = map.getSource('route');
-                if (routeSource) routeSource.setData(geometry);
+                if (routeSource) routeSource.setData(finalData);
               }
             };
 
@@ -1464,12 +1478,14 @@ export default function MapPage() {
     const map = mapRef.current;
     if (map) {
       // Clear route
+      const emptyRoute = {
+        'type': 'Feature', 'properties': {},
+        'geometry': { 'type': 'LineString', 'coordinates': [] }
+      };
+      activeRouteGeoJSONRef.current = emptyRoute;
       const routeSource = map.getSource('route');
       if (routeSource) {
-        routeSource.setData({
-          'type': 'Feature', 'properties': {},
-          'geometry': { 'type': 'LineString', 'coordinates': [] }
-        });
+        routeSource.setData(emptyRoute);
       }
 
       // Remove popups and click marker
