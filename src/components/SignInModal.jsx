@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { signIn, signUp, resetPassword } from "../services/authService";
+import { signIn, signUp, resetPassword, checkUserExists } from "../services/authService";
 
 export default function SignInModal({ isOpen, onClose, onSuccess }) {
     const [isSigningUp, setIsSigningUp] = useState(false);
@@ -86,6 +86,16 @@ export default function SignInModal({ isOpen, onClose, onSuccess }) {
         }
 
         setLoading(true);
+
+        // Check if user exists first
+        const userExists = await checkUserExists(email);
+
+        if (!userExists) {
+            setLoading(false);
+            setError("No account found with this email. Please create an account.");
+            return;
+        }
+
         const result = await resetPassword(email);
         setLoading(false);
 

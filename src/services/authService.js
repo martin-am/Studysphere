@@ -136,3 +136,26 @@ export const resetPassword = async (email) => {
     return { success: false, error: err.message };
   }
 };
+
+/**
+ * Check if a user exists by email using the check_user_exists RPC
+ * @param {string} email - User's email
+ * @returns {Promise<boolean>} True if user exists, false otherwise
+ */
+export const checkUserExists = async (email) => {
+  try {
+    const { data, error } = await supabase.rpc('check_user_exists', {
+      lookup_email: email
+    });
+
+    if (error) {
+      console.error('Error checking user existence:', error);
+      return false; // Default to false or handle error appropriately
+    }
+
+    return data === true;
+  } catch (err) {
+    console.error('Error in checkUserExists:', err);
+    return false;
+  }
+};
