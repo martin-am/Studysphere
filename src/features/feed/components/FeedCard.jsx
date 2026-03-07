@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { feedApi } from '../api/feedApi';
+import { feedApi } from '../../../features/feed/api/feedApi';
 import ImageCarousel from '../../../components/ImageCarousel';
 import SuspenseLoader from '../../../components/SuspenseLoader';
 import { getAppClientIdSync } from '../../../services/authService';

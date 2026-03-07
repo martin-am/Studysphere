@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
-import { feedApi } from '../api/feedApi';
+import { feedApi } from '../../../features/feed/api/feedApi';
 import { checkProfanity } from '../../../utils/profanityFilter';
 import { supabase } from '../../../supabaseClient';
 

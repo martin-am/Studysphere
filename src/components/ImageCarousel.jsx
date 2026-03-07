@@ -1,6 +1,6 @@
 // src/components/ImageCarousel.jsx
 import { useState, useRef } from 'react';
-import ImageViewer from './ImageViewer';
+import ImageViewer from '../components/ImageViewer';
 
 export default function ImageCarousel({ images = [] }) {
     const [currentSlide, setCurrentSlide] = useState(0);

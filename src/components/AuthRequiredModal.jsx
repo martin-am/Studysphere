@@ -2,8 +2,8 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import SignInModal from './SignInModal';
-import AmenityIcon from './AmenityIcon';
+import SignInModal from '../components/SignInModal';
+import AmenityIcon from '../features/spots/components/AmenityIcon';
 
 export default function AuthRequiredModal({ isOpen, onClose, message = "Sign in to use this feature" }) {
     const navigate = useNavigate();

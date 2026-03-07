@@ -1,0 +1,115 @@
+// src/hooks/useGroups.js
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '../../../supabaseClient';
+import {
+    getPublicGroups,
+    getMyGroups,
+    createGroup as createGroupService,
+    joinGroup as joinGroupService,
+    joinGroupByCode as joinGroupByCodeService,
+    leaveGroup as leaveGroupService,
+    dissolveGroup as dissolveGroupService,
+} from '../services/groupService';
+
+/**
+ * Custom hook for managing study groups
+ */
+export function useGroups() {
+    const [myGroups, setMyGroups] = useState([]);
+    const [publicGroups, setPublicGroups] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
+
+    const fetchGroups = useCallback(async () => {
+        try {
+            setLoading(true);
+            setError(null);
+
+            const { data: { user } } = await supabase.auth.getUser();
+
+            // Always fetch public groups
+            const pubGroups = await getPublicGroups();
+            setPublicGroups(pubGroups);
+
+            // Fetch user's groups if logged in
+            if (user) {
+                const userGroups = await getMyGroups(user.id);
+                setMyGroups(userGroups);
+            } else {
+                setMyGroups([]);
+            }
+        } catch (err) {
+            console.error('Error fetching groups:', err);
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        fetchGroups();
+    }, [fetchGroups]);
+
+    const createGroup = useCallback(async (groupData) => {
+        try {
+            const group = await createGroupService(groupData);
+            await fetchGroups(); // Refresh lists
+            return { success: true, data: group };
+        } catch (err) {
+            return { success: false, error: err.message };
+        }
+    }, [fetchGroups]);
+
+    const joinGroup = useCallback(async (groupId) => {
+        try {
+            await joinGroupService(groupId);
+            await fetchGroups();
+            return { success: true };
+        } catch (err) {
+            return { success: false, error: err.message };
+        }
+    }, [fetchGroups]);
+
+    const joinByCode = useCallback(async (code) => {
+        try {
+            const data = await joinGroupByCodeService(code);
+            await fetchGroups();
+            return { success: true, pending: data.status === 'pending' };
+        } catch (err) {
+            return { success: false, error: err.message };
+        }
+    }, [fetchGroups]);
+
+    const leaveGroup = useCallback(async (groupId) => {
+        try {
+            await leaveGroupService(groupId);
+            await fetchGroups();
+            return { success: true };
+        } catch (err) {
+            return { success: false, error: err.message };
+        }
+    }, [fetchGroups]);
+
+    const dissolveGroup = useCallback(async (groupId) => {
+        try {
+            await dissolveGroupService(groupId);
+            await fetchGroups();
+            return { success: true };
+        } catch (err) {
+            return { success: false, error: err.message };
+        }
+    }, [fetchGroups]);
+
+    return {
+        myGroups,
+        publicGroups,
+        loading,
+        error,
+        createGroup,
+        joinGroup,
+        joinByCode,
+        leaveGroup,
+        dissolveGroup,
+        refresh: fetchGroups,
+    };
+}
