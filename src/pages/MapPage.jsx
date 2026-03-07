@@ -803,6 +803,9 @@ export default function MapPage() {
     const { name, coords } = location.state.spotToFind;
     const [spotLng, spotLat] = coords;
 
+    // --- FIX: Consume the route intent so it doesn't trigger on refresh or navigation ---
+    navigate(location.pathname, { replace: true, state: {} });
+
     setIsAutoPanEnabled(false); // Stop auto-pan
     isNavigatingRef.current = true; // Set flag to prevent click
 
