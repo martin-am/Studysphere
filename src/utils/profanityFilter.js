@@ -48,46 +48,37 @@ const inappropriateWords = [
 ];
 
 /**
- * Normalize text by removing extra spaces and converting to lowercase
- * This helps catch variations like "f u c k" or "FUCK" or "F@ck"
- * @param {string} text - The text to normalize
- * @returns {string} - Normalized text
+ * Build an array of regular expressions for matching forbidden words efficiently.
+ * Accounts for common leetspeak character substitutions and requires word boundaries.
  */
-const normalizeText = (text) => {
-  if (!text || typeof text !== 'string') {
-    return '';
-  }
-  // Convert to lowercase, remove extra spaces, remove common character replacements
-  return text
-    .toLowerCase()
-    .replace(/\s+/g, '') // Remove all spaces
-    .replace(/@/g, 'a') // Replace @ with a
-    .replace(/0/g, 'o') // Replace 0 with o
-    .replace(/1/g, 'i') // Replace 1 with i
-    .replace(/3/g, 'e') // Replace 3 with e
-    .replace(/4/g, 'a') // Replace 4 with a
-    .replace(/5/g, 's') // Replace 5 with s
-    .replace(/7/g, 't') // Replace 7 with t
-    .replace(/!/g, 'i') // Replace ! with i
-    .replace(/\$/g, 's') // Replace $ with s
-    .trim();
+const buildRegexps = (words) => {
+  return words.map(word => {
+    // Escape any regex special characters just in case, though our list doesn't have many
+    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    // Replace characters with their common leetspeak equivalents natively in regex
+    const pattern = escaped
+      .replace(/a/gi, '[a@4]')
+      .replace(/e/gi, '[e3]')
+      .replace(/i/gi, '[i1!]')
+      .replace(/o/gi, '[o0]')
+      .replace(/s/gi, '[s\\$5]')
+      .replace(/t/gi, '[t7]')
+      .replace(/\\s\+/g, '\\s+'); // keep spaces handling intact
+
+    // Use \b for word boundaries to prevent things like "class" matching "ass"
+    // Also matching spaces between characters optionally `\s*` was causing heavy ReDoS and Scunthorpe issues.
+    return {
+      word,
+      regex: new RegExp(`\\b${pattern}\\b`, 'gi')
+    };
+  });
 };
 
-/**
- * Normalize a word from the filter list for comparison
- * @param {string} word - The word to normalize
- * @returns {string} - Normalized word
- */
-const normalizeWord = (word) => {
-  if (!word || typeof word !== 'string') {
-    return '';
-  }
-  return word.toLowerCase().replace(/\s+/g, ''); // Remove spaces for comparison
-};
+let profanityRegexList = buildRegexps(inappropriateWords);
 
 /**
  * Check if text contains harmful/profane language
- * Handles variations like spacing, case, and character substitutions
  * @param {string} text - The text to check
  * @returns {object} - { isHarmful: boolean, cleanedText: string }
  */
@@ -99,24 +90,12 @@ export const checkProfanity = (text) => {
   let isHarmful = false;
   let cleanedText = text;
 
-  // Normalize the text for comparison (removes spaces, converts to lowercase, etc.)
-  const normalizedText = normalizeText(text);
-
-  // Check for inappropriate words
-  inappropriateWords.forEach((word) => {
-    const normalizedWord = normalizeWord(word);
-
-    // Check if the normalized word appears in the normalized text
-    if (normalizedText.includes(normalizedWord)) {
+  // Check each pattern
+  profanityRegexList.forEach(({ word, regex }) => {
+    if (regex.test(cleanedText)) {
       isHarmful = true;
-
-      // Replace original word in cleaned text with asterisks
-      // This preserves the original text structure while censoring
-      const regex = new RegExp(
-        word.split('').join('\\s*'), // Allow spaces between characters
-        'gi'
-      );
-      cleanedText = cleanedText.replace(regex, '*'.repeat(word.length));
+      // Replace matches with asterisks of the same length
+      cleanedText = cleanedText.replace(regex, (match) => '*'.repeat(match.length));
     }
   });
 
@@ -130,6 +109,7 @@ export const checkProfanity = (text) => {
 export const addCustomWords = (words) => {
   const wordsToAdd = Array.isArray(words) ? words : [words];
   inappropriateWords.push(...wordsToAdd);
+  profanityRegexList = buildRegexps(inappropriateWords); // Rebuild the regex list
 };
 
 /**
@@ -138,12 +118,19 @@ export const addCustomWords = (words) => {
  */
 export const removeWords = (words) => {
   const wordsToRemove = Array.isArray(words) ? words : [words];
+  let changed = false;
+
   wordsToRemove.forEach((word) => {
     const index = inappropriateWords.indexOf(word);
     if (index > -1) {
       inappropriateWords.splice(index, 1);
+      changed = true;
     }
   });
+
+  if (changed) {
+    profanityRegexList = buildRegexps(inappropriateWords); // Rebuild the regex list
+  }
 };
 
 export default { checkProfanity, addCustomWords, removeWords };

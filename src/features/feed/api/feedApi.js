@@ -7,12 +7,13 @@ export const feedApi = {
     // Votes
     getUserVote: async (postId, clientId) => {
         if (!clientId) return null;
+
         const { data, error } = await supabase
             .from('post_votes')
-            .select('vote_type, id')
+            .select('vote_type, id, client_id')
             .eq('post_id', postId)
             .eq('client_id', clientId)
-            .single();
+            .maybeSingle();
 
         if (error && error.code !== 'PGRST116') {
             throw error;
@@ -32,9 +33,11 @@ export const feedApi = {
                 if (error) throw error;
             }
         } else if (voteType !== null) {
+            // Insert
             const { error } = await supabase.from('post_votes').insert([
-                { post_id: postId, client_id: clientId, vote_type: voteType },
+                { post_id: postId, vote_type: voteType, client_id: clientId },
             ]);
+
             if (error) throw error;
         }
     },

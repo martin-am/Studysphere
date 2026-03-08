@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../../../supabaseClient';
 import { getCurrentUser } from '../../../services/authService';
 import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
-import { floorCommentsApi } from '../api/floorCommentsApi';
+import { floorCommentsApi } from '../../../features/spots/api/floorCommentsApi';
 
 export default function CommentThread({ floorId }) {
     const queryClient = useQueryClient();

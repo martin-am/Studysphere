@@ -18,6 +18,25 @@ export const signUp = async (email, password) => {
       return { success: false, error: error.message };
     }
 
+    // Trigger migration if old client ID exists
+    if (data?.user) {
+      const oldClientId = localStorage.getItem('anon_client_uuid');
+
+      // Update local storage so that logout maintains the same UUID and avoids double-counting!
+      localStorage.setItem('anon_client_uuid', data.user.id);
+
+      if (oldClientId && oldClientId !== data.user.id) {
+        try {
+          await supabase.rpc('migrate_guest_data', {
+            old_client_id: oldClientId,
+            new_user_id: data.user.id
+          });
+        } catch (migrationErr) {
+          console.error('Failed to migrate guest data on sign up:', migrationErr);
+        }
+      }
+    }
+
     return { success: true, data, message: 'Sign up successful! Please check your email to confirm your account.' };
   } catch (err) {
     return { success: false, error: err.message };
@@ -45,6 +64,23 @@ export const signIn = async (email, password) => {
     if (data.user) {
       localStorage.setItem('user', JSON.stringify(data.user));
       localStorage.setItem('session', JSON.stringify(data.session));
+
+      // Trigger migration
+      const oldClientId = localStorage.getItem('anon_client_uuid');
+
+      // Update local storage so that logout maintains the same UUID and avoids double-counting!
+      localStorage.setItem('anon_client_uuid', data.user.id);
+
+      if (oldClientId && oldClientId !== data.user.id) {
+        try {
+          await supabase.rpc('migrate_guest_data', {
+            old_client_id: oldClientId,
+            new_user_id: data.user.id
+          });
+        } catch (migrationErr) {
+          console.error('Failed to migrate guest data on sign in:', migrationErr);
+        }
+      }
     }
 
     return { success: true, data, message: 'Signed in successfully!' };
@@ -59,6 +95,22 @@ export const signIn = async (email, password) => {
  */
 export const signOut = async () => {
   try {
+    const currentClientId = getAppClientIdSync();
+
+    // Clean up active map pin and checked in state to prevent ghost sessions on logout
+    if (currentClientId) {
+      try {
+        await supabase.from('check_ins')
+          .update({ checked_out_at: new Date().toISOString() })
+          .eq('client_id', currentClientId)
+          .is('checked_out_at', null);
+
+        await supabase.from('live_location_pings')
+          .delete()
+          .eq('client_id', currentClientId);
+      } catch (e) { console.error('Error cleaning up state on logout', e); }
+    }
+
     const { error } = await supabase.auth.signOut();
 
     if (error) {
@@ -135,4 +187,53 @@ export const resetPassword = async (email) => {
   } catch (err) {
     return { success: false, error: err.message };
   }
+};
+
+/**
+ * Check if a user exists by email using the check_user_exists RPC
+ * @param {string} email - User's email
+ * @returns {Promise<boolean>} True if user exists, false otherwise
+ */
+export const checkUserExists = async (email) => {
+  try {
+    const { data, error } = await supabase.rpc('check_user_exists', {
+      lookup_email: email
+    });
+
+    if (error) {
+      console.error('Error checking user existence:', error);
+      return false; // Default to false or handle error appropriately
+    }
+
+    return data === true;
+  } catch (err) {
+    console.error('Error in checkUserExists:', err);
+    return false;
+  }
+};
+
+/**
+ * Get the current acting application client ID (either authenticated user ID or anonymous UUID)
+ * @returns {string} The UUID to use for database operations
+ */
+export const getAppClientIdSync = () => {
+  // Try to get authenticated user ID first
+  try {
+    const userStr = localStorage.getItem('user');
+    if (userStr) {
+      const user = JSON.parse(userStr);
+      if (user?.id) return user.id;
+    }
+  } catch (e) {
+    // Ignore parse error
+  }
+
+  // Fallback to anonymous client ID
+  const key = 'anon_client_uuid';
+  let clientId = localStorage.getItem(key);
+  if (!clientId) {
+    clientId = crypto.randomUUID();
+    localStorage.setItem(key, clientId);
+  }
+  return clientId;
 };

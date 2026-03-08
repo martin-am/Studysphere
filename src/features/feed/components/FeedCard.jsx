@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { feedApi } from '../api/feedApi';
+import { feedApi } from '../../../features/feed/api/feedApi';
 import ImageCarousel from '../../../components/ImageCarousel';
 import SuspenseLoader from '../../../components/SuspenseLoader';
+import { getAppClientIdSync } from '../../../services/authService';
+import { Calendar, Users, MessageSquare, PawPrint } from 'lucide-react';
 
 const CommentList = React.lazy(() => import('./CommentList'));
 
@@ -24,7 +26,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
   const [reportMessage, setReportMessage] = useState('');
   const [commentCount, setCommentCount] = useState(post.comment_count || 0);
-  const clientId = localStorage.getItem('anon_client_uuid');
+  const clientId = getAppClientIdSync();
 
   const { data: existingVote } = useQuery({
     queryKey: ['post_vote', post.id, clientId],
@@ -129,11 +131,11 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     setShowComments(!showComments);
   };
 
-  const getPostTypeEmoji = () => {
+  const getPostTypeIcon = () => {
     switch (post.post_type) {
-      case 'event': return '📅';
-      case 'study_group': return '👥';
-      default: return '💬';
+      case 'event': return <Calendar size={14} />;
+      case 'study_group': return <Users size={14} />;
+      default: return <MessageSquare size={14} />;
     }
   };
 
@@ -226,8 +228,8 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     <div className="feed-card premium-card">
       <div className="fc-header">
         <div className="fc-header-left">
-          <div className="fc-avatar-container" style={{ background: avatarBackground }}>
-            <span className="fc-avatar-emoji">🐾</span>
+          <div className="fc-avatar-container" style={{ background: avatarBackground, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
+            <PawPrint size={20} />
           </div>
           <div className="fc-author-info">
             <span className="fc-author-name">Anonymous Student</span>
@@ -237,8 +239,8 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
 
         <div className="fc-header-right">
           {post.post_type && post.post_type !== 'generic' && (
-            <span className={`fc-badge ${post.post_type === 'event' ? 'event' : 'study-group'}`}>
-              {getPostTypeEmoji()} {post.post_type === 'study_group' ? 'Group' : 'Event'}
+            <span className={`fc-badge ${post.post_type === 'event' ? 'event' : 'study-group'}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              {getPostTypeIcon()} {post.post_type === 'study_group' ? 'Group' : 'Event'}
             </span>
           )}
 

@@ -2,7 +2,7 @@
 // A responsive image grid component for displaying post images
 
 import { useState } from 'react';
-import ImageViewer from './ImageViewer';
+import ImageViewer from '../components/ImageViewer';
 
 export default function ImageGrid({ images = [] }) {
     const [viewerOpen, setViewerOpen] = useState(false);

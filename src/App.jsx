@@ -2,23 +2,23 @@
 import { useState, useLayoutEffect } from "react";
 import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
-import MapPage from "./MapPage";
-import FeedPage from "./FeedPage";
-import SpotsPage from "./SpotsPage";
-import BuildingExplorerPage from "./BuildingExplorerPage";
-import ProfilePage from "./ProfilePage";
-import CreatePostPage from "./CreatePostPage";
-import GroupsPage from "./GroupsPage";
-import GroupDetailPage from "./GroupDetailPage";
+import MapPage from "./pages/MapPage";
+import FeedPage from "./pages/FeedPage";
+import SpotsPage from "./pages/SpotsPage";
+import BuildingExplorerPage from "./pages/BuildingExplorerPage";
+import ProfilePage from "./pages/ProfilePage";
+import CreatePostPage from "./pages/CreatePostPage";
+import GroupsPage from "./pages/GroupsPage";
+import GroupDetailPage from "./pages/GroupDetailPage";
 import { RoutingProvider, useRouting } from "./RoutingContext";
-import DirectionsBar from "./DirectionsBar";
+import DirectionsBar from "./features/maps/components/DirectionsBar";
 import Header from "./Header";
 import { ThemeProvider } from "./ThemeContext";
-import { SpotBrowserProvider } from "./context/SpotBrowserContext";
+import { SpotBrowserProvider } from "./features/spots/context/SpotBrowserContext";
 import BottomNav from "./components/BottomNav";
-import { NotificationProvider } from "./hooks/useNotifications.jsx";
-import { SpotsProvider } from "./context/SpotsContext";
-import { LocationProvider } from "./context/LocationContext"; // Added Import
+import { NotificationProvider } from "./features/profile/hooks/useNotifications.jsx";
+import { SpotsProvider } from "./features/spots/context/SpotsContext";
+import { LocationProvider } from "./features/maps/context/LocationContext"; // Added Import
 
 // --- 3. CREATE A NEW COMPONENT TO HANDLE THE SWITCH ---
 function AppLayout() {
