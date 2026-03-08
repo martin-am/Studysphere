@@ -4,6 +4,7 @@ import { getBusynessColor } from '../../../features/maps/components/BusynessIndi
 import { getUserLocation, isWithinRange } from '../../../features/maps/utils/geofencing';
 // import { studySpots } from '../studySpotsData'; // Removed static import
 import { useSpots } from '../../../features/spots/context/SpotsContext';
+import { AlertTriangle } from 'lucide-react';
 
 /**
  * CheckInForm Component
@@ -85,7 +86,7 @@ export function CheckInForm({
         // Double check using the distance function directly to show the user
         // We can't access calculateDistance here easily without importing it, 
         // but isWithinRange logs it.
-        const msg = `You are too far from ${targetSpot.name} to check in. You must be within ${radiusMeters}m.`;
+        const msg = `You are too far from ${targetSpot.name} to check in.You must be within ${radiusMeters} m.`;
         setError(msg);
         setIsSubmitting(false);
         return;
@@ -207,15 +208,9 @@ export function CheckInForm({
 
       {/* Existing check-in warning */}
       {hasExistingCheckIn && (
-        <div style={{
-          padding: '12px',
-          backgroundColor: '#fffbeb',
-          border: '1px solid #fbbf24',
-          borderRadius: '8px',
-          fontSize: '14px',
-          color: '#92400e'
-        }}>
-          ⚠️ You already have an active check-in. Submitting will replace it.
+        <div className="active-checkin-warning" style={{ background: '#f5f5f5', padding: '12px', borderRadius: '8px', marginBottom: '16px', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <AlertTriangle size={16} color="#eab308" />
+          You already have an active check-in. Submitting will replace it.
         </div>
       )}
 
@@ -237,7 +232,7 @@ export function CheckInForm({
           padding: '16px',
           backgroundColor: colorInfo.backgroundColor,
           borderRadius: '8px',
-          border: `2px solid ${colorInfo.color}`
+          border: `2px solid ${colorInfo.color} `
         }}>
           <div style={{
             width: '48px',
@@ -291,7 +286,7 @@ export function CheckInForm({
                   padding: '12px 8px',
                   backgroundColor: isSelected ? btnColorInfo.color : '#f9fafb',
                   color: isSelected ? 'white' : '#6b7280',
-                  border: `2px solid ${isSelected ? btnColorInfo.color : '#e5e7eb'}`,
+                  border: `2px solid ${isSelected ? btnColorInfo.color : '#e5e7eb'} `,
                   borderRadius: '8px',
                   cursor: 'pointer',
                   fontSize: '12px',
@@ -404,7 +399,7 @@ export function CheckInForm({
                   const dist = isWithinRange(loc, spot.coords, 100000) ? "Within 100km" : "Far > 100km";
                   // Actually use calculateDistance directly if possible or infer
                   // Let's just log coords
-                  alert(`You: ${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)}\nSpot: ${spot.coords[1]}, ${spot.coords[0]}`);
+                  alert(`You: ${loc.latitude.toFixed(4)}, ${loc.longitude.toFixed(4)} \nSpot: ${spot.coords[1]}, ${spot.coords[0]} `);
                 }
               } catch (e) { alert(e.message); }
             }}

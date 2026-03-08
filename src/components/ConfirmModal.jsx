@@ -1,6 +1,7 @@
 // src/components/ConfirmModal.jsx
 import React from 'react';
 import { useTheme } from '../ThemeContext';
+import { AlertTriangle } from 'lucide-react';
 
 export default function ConfirmModal({ isOpen, title, message, onConfirm, onCancel, confirmText = 'Confirm', cancelText = 'Cancel', isDanger = false }) {
     const { theme } = useTheme();
@@ -133,15 +134,15 @@ export default function ConfirmModal({ isOpen, title, message, onConfirm, onCanc
                 </div>
             </div>
             <style>{`
-                @keyframes fadeIn {
+@keyframes fadeIn {
                     from { opacity: 0; }
                     to { opacity: 1; }
-                }
-                @keyframes slideUp {
+}
+@keyframes slideUp {
                     from { opacity: 0; transform: translateY(20px) scale(0.95); }
                     to { opacity: 1; transform: translateY(0) scale(1); }
-                }
-            `}</style>
+}
+`}</style>
         </div>
     );
 }

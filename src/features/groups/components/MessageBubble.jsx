@@ -1,4 +1,5 @@
 // src/components/MessageBubble.jsx
+import { File, Image, FileText, FileSpreadsheet, Presentation } from 'lucide-react';
 
 export default function MessageBubble({ message, isOwn }) {
     const time = new Date(message.created_at).toLocaleTimeString('en-US', {
@@ -17,13 +18,14 @@ export default function MessageBubble({ message, isOwn }) {
     };
 
     const getFileIcon = (type) => {
-        if (!type) return '📄';
-        if (type.startsWith('image/')) return '🖼️';
-        if (type.includes('pdf')) return '📕';
-        if (type.includes('word') || type.includes('document')) return '📝';
-        if (type.includes('sheet') || type.includes('excel')) return '📊';
-        if (type.includes('presentation') || type.includes('powerpoint')) return '📽️';
-        return '📄';
+        const size = 20;
+        if (!type) return <File size={size} />;
+        if (type.startsWith('image/')) return <Image size={size} />;
+        if (type.includes('pdf')) return <FileText size={size} color="#ef4444" />;
+        if (type.includes('word') || type.includes('document')) return <FileText size={size} color="#3b82f6" />;
+        if (type.includes('sheet') || type.includes('excel')) return <FileSpreadsheet size={size} color="#22c55e" />;
+        if (type.includes('presentation') || type.includes('powerpoint')) return <Presentation size={size} color="#f97316" />;
+        return <File size={size} />;
     };
 
     if (isSystem) {
@@ -57,7 +59,7 @@ export default function MessageBubble({ message, isOwn }) {
                         rel="noopener noreferrer"
                         className="message-file-preview"
                     >
-                        <span style={{ fontSize: '20px' }}>{getFileIcon(fileData.file_type)}</span>
+                        <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '24px', height: '24px' }}>{getFileIcon(fileData.file_type)}</span>
                         <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{
                                 fontSize: '12px', fontWeight: '600',

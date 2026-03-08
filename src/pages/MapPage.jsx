@@ -1431,7 +1431,7 @@ export default function MapPage() {
           }
 
           // B. Trigger In-App Toast (visible inside app)
-          setToastMessage("⏱️ Time's up! Checking you out now...");
+          setToastMessage("Time's up! Checking you out now...");
           setTimeout(() => setToastMessage(null), 4000);
 
           // C. Perform Checkout after short delay (to let user read)

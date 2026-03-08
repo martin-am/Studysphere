@@ -1,5 +1,7 @@
 // src/CreatePostModal.jsx
-import { useState } from "react";
+import React, { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Calendar, Users, MessageSquare } from "lucide-react";
 import { supabase } from "../../../supabaseClient";
 import { checkProfanity } from "../../../utils/profanityFilter";
 
@@ -155,13 +157,13 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }) {
         setError("Please fill in all required fields");
         return;
       }
-      postContent = `${title}\n\nDate: ${eventDetails.date}\nTime: ${eventDetails.time}\nLocation: ${eventDetails.location}\n\nDetails: ${content}`;
+      postContent = `${title} \n\nDate: ${eventDetails.date} \nTime: ${eventDetails.time} \nLocation: ${eventDetails.location} \n\nDetails: ${content} `;
     } else if (postType === "study_group") {
       if (!title || !content || !studyGroupDetails.subject) {
         setError("Please fill in all required fields");
         return;
       }
-      postContent = `${title}\n\nSubject: ${studyGroupDetails.subject}\nMax Members: ${studyGroupDetails.maxMembers}\n\nAbout: ${content}`;
+      postContent = `${title} \n\nSubject: ${studyGroupDetails.subject} \nMax Members: ${studyGroupDetails.maxMembers} \n\nAbout: ${content} `;
     } else if (postType === "generic" && !content) {
       setError("Please enter some content");
       return;
@@ -248,42 +250,27 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }) {
             </p>
 
             <button
-              style={optionButtonStyle}
+              className={`type - btn ${postType === "event" ? "active" : ""} `}
               onClick={() => setPostType("event")}
-              onMouseOver={(e) =>
-                (e.target.style.borderColor = "#007bff")
-              }
-              onMouseOut={(e) =>
-                (e.target.style.borderColor = "#e0e0e0")
-              }
+              style={{ display: "flex", alignItems: "center", gap: "8px" }}
             >
-              📅 Add Event
+              <Calendar size={18} /> Add Event
             </button>
 
             <button
-              style={optionButtonStyle}
+              className={`type - btn ${postType === "study_group" ? "active" : ""} `}
               onClick={() => setPostType("study_group")}
-              onMouseOver={(e) =>
-                (e.target.style.borderColor = "#007bff")
-              }
-              onMouseOut={(e) =>
-                (e.target.style.borderColor = "#e0e0e0")
-              }
+              style={{ display: "flex", alignItems: "center", gap: "8px" }}
             >
-              👥 Create Study Group
+              <Users size={18} /> Create Study Group
             </button>
 
             <button
-              style={optionButtonStyle}
+              className={`type - btn ${postType === "generic" ? "active" : ""} `}
               onClick={() => setPostType("generic")}
-              onMouseOver={(e) =>
-                (e.target.style.borderColor = "#007bff")
-              }
-              onMouseOut={(e) =>
-                (e.target.style.borderColor = "#e0e0e0")
-              }
+              style={{ display: "flex", alignItems: "center", gap: "8px" }}
             >
-              💬 Generic Post
+              <MessageSquare size={18} /> Generic Post
             </button>
 
             <button style={cancelButtonStyle} onClick={handleClose}>
@@ -294,10 +281,10 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }) {
           <>
             <h2 style={titleStyle}>
               {postType === "event"
-                ? "📅 Add Event"
+                ? "Add Event"
                 : postType === "study_group"
-                ? "👥 Create Study Group"
-                : "💬 Write a Post"}
+                  ? "Create Study Group"
+                  : "Write a Post"}
             </h2>
 
             {error && <div style={errorStyle}>{error}</div>}
@@ -414,8 +401,8 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }) {
                   {postType === "event"
                     ? "Event Details *"
                     : postType === "study_group"
-                    ? "About Your Study Group *"
-                    : "What's on your mind? *"}
+                      ? "About Your Study Group *"
+                      : "What's on your mind? *"}
                 </label>
                 <textarea
                   value={content}

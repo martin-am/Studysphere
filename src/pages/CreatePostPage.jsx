@@ -266,9 +266,9 @@ export default function CreatePostPage() {
       let postContent = content;
 
       if (postType === "event") {
-        postContent = `📅 EVENT: ${title}\n\nStart: ${eventDetails.date} at ${eventDetails.startTime}\nEnd: ${eventDetails.endTime || "TBD"}\nLocation: ${eventDetails.location || "TBD"}\n\n${content}`;
+        postContent = `EVENT: ${title}\n\nStart: ${eventDetails.date} at ${eventDetails.startTime}\nEnd: ${eventDetails.endTime || "TBD"}\nLocation: ${eventDetails.location || "TBD"}\n\n${content}`;
       } else if (postType === "study_group") {
-        postContent = `👥 STUDY GROUP: ${title}\n\nSubject: ${studyGroupDetails.subject}\nMax Members: ${studyGroupDetails.maxMembers}\n\n${content}`;
+        postContent = `STUDY GROUP: ${title}\n\nSubject: ${studyGroupDetails.subject}\nMax Members: ${studyGroupDetails.maxMembers}\n\n${content}`;
       } else if (postType === "generic" && title.trim()) {
         // Prepend title for generic posts if it exists
         postContent = `**${title.trim()}**\n\n${content}`;
@@ -288,8 +288,8 @@ export default function CreatePostPage() {
         }
 
         if (building && roomName && roomStatus) {
-          const statusEmoji = roomStatus === 'Free' ? '🟢' : roomStatus === 'Busy' ? '🔴' : '🟡';
-          postContent = `${statusEmoji} **${building.name} - ${roomName} is ${roomStatus}**\n\n${postContent}`;
+          const statusText = roomStatus === 'Free' ? '[Free]' : roomStatus === 'Busy' ? '[Busy]' : '[Class]';
+          postContent = `${statusText} **${building.name} - ${roomName} is ${roomStatus}**\n\n${postContent}`;
         }
       }
 
@@ -738,9 +738,9 @@ export default function CreatePostPage() {
                     disabled={!selectedRoom}
                   >
                     <option value="">Status...</option>
-                    <option value="Free">🟢 Free</option>
-                    <option value="Busy">🔴 Busy</option>
-                    <option value="Class">🟡 Class</option>
+                    <option value="Free">Free</option>
+                    <option value="Busy">Busy</option>
+                    <option value="Class">Class</option>
                   </select>
                 </div>
               </div>
@@ -766,9 +766,9 @@ export default function CreatePostPage() {
                         onChange={(e) => setCustomRoomNoise(e.target.value)}
                       >
                         <option value="">Select Level...</option>
-                        <option value="quiet">Quiet 🤫</option>
-                        <option value="moderate">Moderate 💬</option>
-                        <option value="loud">Loud 🗣️</option>
+                        <option value="quiet">Quiet</option>
+                        <option value="moderate">Moderate</option>
+                        <option value="loud">Loud</option>
                       </select>
                     </div>
                   </div>

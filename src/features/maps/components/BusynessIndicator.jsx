@@ -1,5 +1,5 @@
-// src/components/BusynessIndicator.jsx
 import React from 'react';
+import { Clock, Timer, AlertTriangle } from 'lucide-react';
 
 /**
  * Get busyness color based on level
@@ -234,7 +234,7 @@ export function BusynessIndicator({
               fontSize: '12px',
               color: '#6b7280'
             }}>
-              <span>🕐</span>
+              <Clock size={16} />
               <span>
                 Updated {secondsSinceUpdate !== null && secondsSinceUpdate < 60
                   ? `${secondsSinceUpdate}s ago`
@@ -253,7 +253,7 @@ export function BusynessIndicator({
               color: isExpiringSoon ? '#f59e0b' : '#6b7280',
               fontWeight: isExpiringSoon ? '600' : 'normal'
             }}>
-              <span>{isExpiringSoon ? '⚠️' : '⏱️'}</span>
+              {isExpiringSoon ? <AlertTriangle size={16} /> : <Timer size={16} />}
               <span>
                 {isExpiringSoon ? 'Expiring soon: ' : 'Next expiry: '}
                 {timeRemaining}

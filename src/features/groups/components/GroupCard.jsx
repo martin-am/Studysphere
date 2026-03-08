@@ -1,5 +1,6 @@
 // src/components/GroupCard.jsx
 import { useTheme } from '../../../ThemeContext';
+import { Users, Calendar } from 'lucide-react';
 
 export default function GroupCard({ group, onJoin, onOpen, isMember = false }) {
     const { theme } = useTheme();
@@ -53,7 +54,7 @@ export default function GroupCard({ group, onJoin, onOpen, isMember = false }) {
                 position: 'absolute', top: '16px', right: '16px',
                 width: '8px', height: '8px', borderRadius: '50%',
                 backgroundColor: statusColor,
-                boxShadow: `0 0 8px ${statusColor}`,
+                boxShadow: `0 0 8px ${statusColor} `,
             }} />
 
             {/* Subject badge */}
@@ -103,8 +104,8 @@ export default function GroupCard({ group, onJoin, onOpen, isMember = false }) {
                 color: isDark ? '#94a3b8' : '#64748b',
                 marginBottom: isMember ? '0' : '14px',
             }}>
-                <span>👥 {memberCount}/{maxMembers}</span>
-                {sessionDate && <span>📅 {sessionDate}</span>}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Users size={14} /> {memberCount}/{maxMembers}</span>
+                {sessionDate && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Calendar size={14} /> {sessionDate}</span>}
                 {group.access_type === 'private' && <span>🔒 Private</span>}
             </div>
 

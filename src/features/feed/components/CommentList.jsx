@@ -54,7 +54,7 @@ export default function CommentList({ postId, onCommentAdded }) {
         } catch (err) {
             console.error('Comment failed:', err);
             // Fallback message handles any foreign key errors if tables are missing locally
-            setCommentError(err.message?.includes('does not exist') ? '⚠️ Comments not set up yet.' : 'Failed to post comment.');
+            setCommentError(err.message?.includes('does not exist') ? 'Comments not set up yet.' : 'Failed to post comment.');
         } finally {
             setIsSubmitting(false);
         }

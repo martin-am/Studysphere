@@ -1,6 +1,7 @@
 // src/components/FileSharePanel.jsx
 import { useState, useEffect } from 'react';
 import { getGroupFiles } from '../../../features/groups/services/groupMessageService';
+import { File, Image, FileText, FileSpreadsheet, FolderOpen } from 'lucide-react';
 
 export default function FileSharePanel({ groupId }) {
     const [files, setFiles] = useState([]);
@@ -31,12 +32,13 @@ export default function FileSharePanel({ groupId }) {
     };
 
     const getFileIcon = (type) => {
-        if (!type) return '📄';
-        if (type.startsWith('image/')) return '🖼️';
-        if (type.includes('pdf')) return '📕';
-        if (type.includes('word') || type.includes('document')) return '📝';
-        if (type.includes('sheet') || type.includes('excel')) return '📊';
-        return '📄';
+        const size = 20;
+        if (!type) return <File size={size} />;
+        if (type.startsWith('image/')) return <Image size={size} />;
+        if (type.includes('pdf')) return <FileText size={size} color="#ef4444" />;
+        if (type.includes('word') || type.includes('document')) return <FileText size={size} color="#3b82f6" />;
+        if (type.includes('sheet') || type.includes('excel')) return <FileSpreadsheet size={size} color="#22c55e" />;
+        return <File size={size} />;
     };
 
     if (loading) {
@@ -46,7 +48,7 @@ export default function FileSharePanel({ groupId }) {
     if (files.length === 0) {
         return (
             <div className="file-panel-empty">
-                <div style={{ fontSize: '28px', marginBottom: '8px' }}>📁</div>
+                <div style={{ marginBottom: '8px', display: 'flex', justifyContent: 'center' }}><FolderOpen size={32} color="#94a3b8" /></div>
                 No files shared yet.
             </div>
         );

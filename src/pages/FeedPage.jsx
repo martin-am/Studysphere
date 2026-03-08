@@ -135,8 +135,8 @@ export default function FeedPage({ refreshTrigger = 0 }) {
   // Helper function to detect post type from text content
   const getPostTypeFromText = (text) => {
     if (!text) return 'generic';
-    if (text.includes('📅 EVENT:')) return 'event';
-    if (text.includes('👥 STUDY GROUP:')) return 'study_group';
+    if (text.includes('EVENT:')) return 'event';
+    if (text.includes('STUDY GROUP:')) return 'study_group';
     return 'generic';
   };
 

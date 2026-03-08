@@ -2,6 +2,7 @@
 // A polished drag-and-drop image upload component with preview
 
 import { useState, useRef, useCallback } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import {
     validateImages,
     createPreviewUrl,
@@ -118,7 +119,7 @@ export default function ImageUpload({
             {/* Error message */}
             {error && (
                 <div className="image-upload-error">
-                    <span className="error-icon">⚠️</span>
+                    <span className="error-icon"><AlertTriangle size={14} /></span>
                     {error}
                 </div>
             )}

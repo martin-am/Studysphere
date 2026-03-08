@@ -293,7 +293,7 @@ export default function BuildingExplorerPage() {
                 }
 
                 // 2. Toast
-                setToastMessage("⏱️ Time's up! Checking you out now...");
+                setToastMessage("Time's up! Checking you out now...");
                 setTimeout(() => setToastMessage(null), 4000);
 
                 // 3. Checkout
