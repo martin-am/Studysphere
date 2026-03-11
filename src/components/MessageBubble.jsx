@@ -1,0 +1,82 @@
+// src/components/MessageBubble.jsx
+
+export default function MessageBubble({ message, isOwn }) {
+    const time = new Date(message.created_at).toLocaleTimeString('en-US', {
+        hour: 'numeric', minute: '2-digit',
+    });
+
+    const isFile = message.message_type === 'file';
+    const isSystem = message.message_type === 'system';
+    const fileData = message.metadata || {};
+
+    const formatFileSize = (bytes) => {
+        if (!bytes) return '';
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    };
+
+    const getFileIcon = (type) => {
+        if (!type) return '📄';
+        if (type.startsWith('image/')) return '🖼️';
+        if (type.includes('pdf')) return '📕';
+        if (type.includes('word') || type.includes('document')) return '📝';
+        if (type.includes('sheet') || type.includes('excel')) return '📊';
+        if (type.includes('presentation') || type.includes('powerpoint')) return '📽️';
+        return '📄';
+    };
+
+    if (isSystem) {
+        return (
+            <div className="message-bubble system">
+                {message.content}
+            </div>
+        );
+    }
+
+    return (
+        <div className={`message-bubble ${isOwn ? 'own' : 'other'}`}>
+            {!isOwn && (
+                <div className="message-sender">
+                    {message.sender_id?.slice(0, 8)}
+                </div>
+            )}
+
+            {/* Text content */}
+            {message.content && !isFile && (
+                <div>{message.content}</div>
+            )}
+
+            {/* File preview */}
+            {isFile && fileData.file_url && (
+                <>
+                    {message.content && <div style={{ marginBottom: '6px' }}>{message.content}</div>}
+                    <a
+                        href={fileData.file_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="message-file-preview"
+                    >
+                        <span style={{ fontSize: '20px' }}>{getFileIcon(fileData.file_type)}</span>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{
+                                fontSize: '12px', fontWeight: '600',
+                                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                            }}>
+                                {fileData.file_name || 'File'}
+                            </div>
+                            {fileData.file_size && (
+                                <div style={{ fontSize: '10px', opacity: 0.7 }}>
+                                    {formatFileSize(fileData.file_size)}
+                                </div>
+                            )}
+                        </div>
+                        <span style={{ fontSize: '14px' }}>↓</span>
+                    </a>
+                </>
+            )}
+
+            <div className="message-time">{time}</div>
+        </div>
+    );
+}
