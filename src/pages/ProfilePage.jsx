@@ -8,6 +8,7 @@ import { useSpots } from "../features/spots/context/SpotsContext";
 import NotificationList from "../features/profile/components/NotificationList";
 import SpotCard from "../features/spots/components/SpotCard";
 import CalendarTab from "../features/profile/components/CalendarTab";
+import "../features/spots/Spots.css";
 
 export default function ProfilePage() {
   const navigate = useNavigate();
@@ -36,6 +37,14 @@ export default function ProfilePage() {
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [activeTab, setActiveTab] = useState("favorites");
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [viewMode, setViewMode] = useState(() => {
+    return localStorage.getItem('profileFavoritesViewMode') || 'list';
+  });
+
+  const handleViewModeChange = (mode) => {
+    setViewMode(mode);
+    localStorage.setItem('profileFavoritesViewMode', mode);
+  };
 
   useEffect(() => {
     // Get the anonymous client ID
@@ -647,7 +656,25 @@ export default function ProfilePage() {
         {/* Favorites Tab */}
         {activeTab === "favorites" && (
           <div style={sectionStyle}>
-            <h2 style={sectionTitleStyle}>My Favorite Spots</h2>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px" }}>
+              <h2 style={{ ...sectionTitleStyle, marginBottom: 0 }}>My Favorite Spots</h2>
+              <div className="view-toggle-container">
+                <button
+                  className={`view-toggle-btn ${viewMode === 'list' ? 'active' : ''}`}
+                  onClick={() => handleViewModeChange('list')}
+                  aria-label="List view"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                </button>
+                <button
+                  className={`view-toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
+                  onClick={() => handleViewModeChange('grid')}
+                  aria-label="Grid view"
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                </button>
+              </div>
+            </div>
             <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginBottom: "15px" }}>
               You'll get notifications when others post about these locations.
             </p>
@@ -663,22 +690,20 @@ export default function ProfilePage() {
                 No favorites yet. Start favoriting spots to get updates!
               </div>
             ) : (
-              <div style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-                gap: "16px",
-                marginTop: "20px"
-              }}>
+              <div className={`spots-grid view-${viewMode}`} style={{ marginTop: "20px" }}>
                 {favorites.map(favId => {
                   const spot = studySpots.find(s => s.id === favId);
                   if (!spot) return null;
                   return (
-                    <SpotCard
-                      key={favId}
-                      spot={spot}
-                      onClick={() => navigate(`/spots/${spot.id}`)}
-                      showLiveStatus={true}
-                    />
+                    <div key={favId} className="spot-card-wrapper">
+                      <SpotCard
+                        spot={spot}
+                        onClick={() => navigate(`/spots/${spot.id}`)}
+                        showLiveStatus={true}
+                        verboseStatus={viewMode === 'list'}
+                        style={{ height: '100%' }}
+                      />
+                    </div>
                   );
                 })}
               </div>
