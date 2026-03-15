@@ -370,14 +370,49 @@ export default function BuildingExplorerPage() {
                         
                         {/* Text Group */}
                         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                            <motion.h1
-                                initial={{ opacity: 0, x: -20 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: 0.1, ...springTransition }}
-                                style={{ margin: 0, fontSize: '1.6rem', color: 'white', textShadow: '0 2px 4px rgba(0,0,0,0.5)', lineHeight: '1.2' }}
-                            >
-                                {buildingData.name}
-                            </motion.h1>
+                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                                <motion.h1
+                                    initial={{ opacity: 0, x: -20 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    transition={{ delay: 0.1, ...springTransition }}
+                                    style={{ margin: 0, fontSize: '1.6rem', color: 'white', textShadow: '0 2px 4px rgba(0,0,0,0.5)', lineHeight: '1.2' }}
+                                >
+                                    {buildingData.name}
+                                </motion.h1>
+
+                                <motion.button
+                                    whileTap={{ scale: 0.9 }}
+                                    onClick={() => {
+                                        if (!isAuthed) {
+                                            setShowAuthModal(true);
+                                        } else {
+                                            toggleFavorite(buildingIdInt);
+                                        }
+                                    }}
+                                    style={{
+                                        background: 'none',
+                                        border: 'none',
+                                        padding: 0,
+                                        marginTop: '4px',
+                                        cursor: 'pointer',
+                                        flexShrink: 0,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))'
+                                    }}
+                                >
+                                    <AmenityIcon
+                                        type="heart"
+                                        size={28}
+                                        style={{
+                                            fill: favorites.includes(buildingIdInt) ? '#ff4081' : 'rgba(0,0,0,0.3)',
+                                            stroke: favorites.includes(buildingIdInt) ? '#ff4081' : 'white',
+                                            strokeWidth: 2.5
+                                        }}
+                                    />
+                                </motion.button>
+                            </div>
                             <motion.span
                                 initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
                                 style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.9)', textShadow: '0 1px 3px rgba(0,0,0,0.6)' }}
@@ -389,37 +424,6 @@ export default function BuildingExplorerPage() {
 
                         {/* Actions Group */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0, paddingBottom: '2px' }}>
-                            <motion.button
-                                whileTap={{ scale: 0.9 }}
-                                onClick={() => {
-                                    if (!isAuthed) {
-                                        setShowAuthModal(true);
-                                    } else {
-                                        toggleFavorite(buildingIdInt);
-                                    }
-                                }}
-                                style={{
-                                    background: 'none',
-                                    border: 'none',
-                                    padding: 0,
-                                    cursor: 'pointer',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))'
-                                }}
-                            >
-                                <AmenityIcon
-                                    type="heart"
-                                    size={28}
-                                    style={{
-                                        fill: favorites.includes(buildingIdInt) ? '#ff4081' : 'rgba(0,0,0,0.3)',
-                                        stroke: favorites.includes(buildingIdInt) ? '#ff4081' : 'white',
-                                        strokeWidth: 2.5
-                                    }}
-                                />
-                            </motion.button>
-                            
                             {/* Check-In Button */}
                             <motion.button
                                 whileTap={{ scale: 0.95 }}
