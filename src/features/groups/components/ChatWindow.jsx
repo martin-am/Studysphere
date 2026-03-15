@@ -73,9 +73,19 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
                         Loading messages…
                     </div>
                 ) : messages.length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)', fontSize: '14px' }}>
-                        <MessageSquare size={32} style={{ marginBottom: '8px' }} />
-                        No messages yet. Start the conversation!
+                    <div style={{ 
+                        display: 'flex', 
+                        flexDirection: 'column', 
+                        alignItems: 'center', 
+                        justifyContent: 'center', 
+                        padding: '60px 20px', 
+                        color: 'var(--text-secondary)', 
+                        textAlign: 'center'
+                    }}>
+                        <MessageSquare size={48} style={{ marginBottom: '16px', opacity: 0.4 }} />
+                        <p style={{ margin: 0, fontSize: '0.95rem', fontWeight: 500 }}>
+                            No messages yet. Start the conversation!
+                        </p>
                     </div>
                 ) : (
                     messages.map((msg) => (
