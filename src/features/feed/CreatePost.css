@@ -79,6 +79,7 @@ html.dark-mode .auth-card {
     display: flex;
     justify-content: center;
     gap: 16px;
+    flex-wrap: wrap;
 }
 
 /* --- Buttons (Premium Pill Style) --- */

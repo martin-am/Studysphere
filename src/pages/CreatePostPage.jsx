@@ -484,44 +484,21 @@ export default function CreatePostPage() {
           }}>
               <AmenityIcon type="lock" size={40} style={{ stroke: '#ffc107', strokeWidth: 2 }} />
           </div>
-          <h3 style={{ margin: '0 0 10px 0', fontSize: '1.4rem', fontWeight: '700', color: 'var(--text-primary)' }}>Account Required</h3>
-          <p style={{ margin: '0 0 24px 0', color: 'var(--text-secondary)', fontSize: '1rem', lineHeight: '1.5' }}>
+          <h3>Account Required</h3>
+          <p>
             You must be signed in to contribute to StudySphere. <br />
             Join the community to share updates, events, and find study buddies!
           </p>
-          <div className="auth-actions" style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', maxWidth: '300px', margin: '0 auto' }}>
+          <div className="auth-actions">
             <button
               onClick={() => setShowSignInModal(true)}
               className="btn-primary"
-              style={{
-                  padding: '14px',
-                  borderRadius: '12px',
-                  border: 'none',
-                  backgroundColor: '#007bff',
-                  color: 'white',
-                  fontWeight: '600',
-                  fontSize: '1rem',
-                  cursor: 'pointer',
-                  width: '100%',
-                  boxShadow: '0 4px 12px rgba(0, 123, 255, 0.2)'
-              }}
             >
               Sign In
             </button>
             <button
               onClick={() => navigate("/feed")}
               className="btn-secondary"
-              style={{
-                  padding: '14px',
-                  borderRadius: '12px',
-                  border: '1px solid var(--border-color)',
-                  backgroundColor: 'transparent',
-                  color: 'var(--text-secondary)',
-                  fontWeight: '600',
-                  fontSize: '1rem',
-                  cursor: 'pointer',
-                  width: '100%'
-              }}
             >
               Back to Feed
             </button>
