@@ -2,10 +2,12 @@
 import { useState, useRef, useEffect } from 'react';
 import { MessageSquare, Paperclip, Send } from 'lucide-react';
 import MessageBubble from './MessageBubble';
+import ImagePreviewModal from './ImagePreviewModal';
 
 export default function ChatWindow({ messages, loading, hasMore, sendMessage, sendFile, loadMore, currentUserId }) {
     const [text, setText] = useState('');
     const [sending, setSending] = useState(false);
+    const [previewImage, setPreviewImage] = useState(null); // { url, name }
     const messagesEndRef = useRef(null);
     const fileInputRef = useRef(null);
     const messagesContainerRef = useRef(null);
@@ -79,7 +81,10 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
                     messages.map((msg) => (
                         <MessageBubble
                             key={msg.id}
-                            message={msg}
+                            message={{
+                                ...msg,
+                                onImageClick: (url, name) => setPreviewImage({ url, name })
+                            }}
                             isOwn={msg.sender_id === currentUserId}
                         />
                     ))
@@ -121,6 +126,13 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
                     <Send size={16} />
                 </button>
             </div>
+
+            <ImagePreviewModal 
+                isOpen={!!previewImage}
+                imageUrl={previewImage?.url}
+                fileName={previewImage?.name}
+                onClose={() => setPreviewImage(null)}
+            />
         </div>
     );
 }
