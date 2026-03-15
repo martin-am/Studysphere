@@ -283,8 +283,7 @@ export default function BuildingExplorerPage() {
                     try {
                         const notif = new Notification("Study Session Complete", {
                             body: "You have been automatically checked out.",
-                            icon: "https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png",
-                            requireInteraction: true
+                            icon: "https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png"
                         });
                         notif.onclick = function () { window.focus(); notif.close(); };
                     } catch (e) {
@@ -408,6 +407,26 @@ export default function BuildingExplorerPage() {
                                         strokeWidth: 2.5
                                     }}
                                 />
+                            </motion.button>
+                            
+                            {/* Check-In Button */}
+                            <motion.button
+                                whileTap={{ scale: 0.95 }}
+                                onClick={() => setIsCheckInModalOpen(true)}
+                                style={{
+                                    marginLeft: 'auto',
+                                    padding: '8px 16px',
+                                    borderRadius: '20px',
+                                    border: 'none',
+                                    backgroundColor: (activeCheckIn && activeCheckIn.location_id === buildingIdInt) ? '#ef4444' : '#22c55e',
+                                    color: 'white',
+                                    fontWeight: 'bold',
+                                    fontSize: '0.9rem',
+                                    cursor: 'pointer',
+                                    boxShadow: '0 2px 4px rgba(0,0,0,0.5)',
+                                }}
+                            >
+                                {(activeCheckIn && activeCheckIn.location_id === buildingIdInt) ? 'Check Out' : 'Check In'}
                             </motion.button>
                         </div>
                         <motion.span
@@ -557,12 +576,12 @@ export default function BuildingExplorerPage() {
                 isOpen={isCheckInModalOpen}
                 onClose={() => setIsCheckInModalOpen(false)}
                 location={{
-                    id: selectedSpot?.buildingId || buildingIdInt,
-                    name: buildingData?.name || 'This Spot',
+                    id: buildingIdInt,
+                    name: buildingData?.name || 'This Building',
                     coords: buildingData?.coords // Pass coords to avoid lookup failure
                 }}
-                // Pass the WRAPPED handler that deals with the timer
-                onCheckIn={async (id, duration) => await handleCheckInWithTimer(selectedSpot?.buildingId || buildingIdInt, duration)}
+                // Always check into the building since we moved the button to the header
+                onCheckIn={async (id, duration) => await handleCheckInWithTimer(buildingIdInt, duration)}
                 onCheckOut={handleCheckOutWrapper}
                 activeCheckIn={activeCheckIn}
                 // PASS LIVE LOCATION TO FIX DOUBLE TAP

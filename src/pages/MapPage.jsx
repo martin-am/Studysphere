@@ -1416,8 +1416,7 @@ export default function MapPage() {
               const notif = new Notification("Study Session Complete", {
                 body: "You have been automatically checked out.",
                 // Use a generic icon or remove this line if 404ing
-                icon: "https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png",
-                requireInteraction: true // Keeps notification on screen until user clicks
+                icon: "https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png"
               });
 
               // Optional: Focus window when clicked

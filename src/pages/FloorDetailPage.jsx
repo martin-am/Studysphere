@@ -1,5 +1,5 @@
 // src/FloorDetailPage.jsx
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { getCurrentUser } from '../services/authService';
@@ -33,6 +33,50 @@ export default function FloorDetailPage() {
     // Check-in logic
     const { activeCheckIn, handleCheckIn, handleCheckOut } = useUserCheckIn();
     const [isCheckInModalOpen, setIsCheckInModalOpen] = useState(false);
+
+    // Timers for Auto-Checkout
+    const autoCheckoutTimerRef = useRef(null);
+    const [toastMessage, setToastMessage] = useState(null);
+
+    // --- WRAPPER FOR CHECK-IN TO HANDLE TIMERS ---
+    const handleCheckInWithTimer = async (spotId, durationMs) => {
+        const success = await handleCheckIn(spotId);
+
+        if (success && durationMs && durationMs > 0) {
+            // Clear previous timers
+            if (autoCheckoutTimerRef.current) clearTimeout(autoCheckoutTimerRef.current);
+
+            // Set new timer
+            autoCheckoutTimerRef.current = setTimeout(() => {
+                // 1. Notification
+                if ("Notification" in window && Notification.permission === "granted") {
+                    try {
+                        const notif = new Notification("Study Session Complete", {
+                            body: "You have been automatically checked out.",
+                            // Optional icon image
+                            icon: "https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png"
+                        });
+                        notif.onclick = function () { window.focus(); notif.close(); };
+                    } catch (e) {
+                        console.error("Notification failed", e);
+                    }
+                }
+
+                // 2. Toast
+                setToastMessage("Time's up! Checking you out now...");
+                setTimeout(() => setToastMessage(null), 4000);
+
+                // 3. Checkout
+                handleCheckOut();
+            }, durationMs);
+        }
+        return success;
+    };
+
+    const handleCheckOutWrapper = async () => {
+        if (autoCheckoutTimerRef.current) clearTimeout(autoCheckoutTimerRef.current);
+        return await handleCheckOut();
+    };
 
     // Parse Floor/Building
     let rawFloorNumber = "1";
@@ -258,12 +302,24 @@ export default function FloorDetailPage() {
             </div>
 
             {/* Check-In Modal */}
+            {/* Notification Toast */}
+            {toastMessage && (
+                <div style={{
+                    position: 'absolute', top: '20px', left: '50%', transform: 'translateX(-50%)',
+                    backgroundColor: '#333', color: 'white', padding: '12px 24px',
+                    borderRadius: '30px', zIndex: 3000, boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+                    fontWeight: '600', fontSize: '14px', width: 'max-content'
+                }}>
+                    {toastMessage}
+                </div>
+            )}
+
             <SpotActionModal
                 isOpen={isCheckInModalOpen}
                 onClose={() => setIsCheckInModalOpen(false)}
                 location={{ id: buildingId, name: selectedSpot?.name || 'This Spot' }}
-                onCheckIn={async () => await handleCheckIn(buildingId)}
-                onCheckOut={handleCheckOut}
+                onCheckIn={async (id, duration) => await handleCheckInWithTimer(buildingId, duration)}
+                onCheckOut={handleCheckOutWrapper}
                 activeCheckIn={activeCheckIn}
                 themeContext="page"
             />
