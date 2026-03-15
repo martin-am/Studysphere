@@ -55,6 +55,31 @@ html.dark-mode button:has(+ span) {
   color: white;
 }
 
+/* Custom Scrollbars for Dark Mode */
+html.dark-mode {
+  scrollbar-color: #555555 var(--bg-primary);
+  scrollbar-width: thin;
+}
+
+html.dark-mode ::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+
+html.dark-mode ::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+html.dark-mode ::-webkit-scrollbar-thumb {
+  background-color: #555555;
+  border-radius: 10px;
+  border: 3px solid var(--bg-primary);
+}
+
+html.dark-mode ::-webkit-scrollbar-thumb:hover {
+  background-color: #777777;
+}
+
 /* --- Global Resets & Base Styles --- */
 html,
 body {
