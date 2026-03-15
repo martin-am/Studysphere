@@ -109,21 +109,21 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
   // ... (getBusynessColor, getBusynessLabel, triggerHaptic, formatElapsedTime - keep existing)
 
   const getBusynessColor = (level) => {
-    if (!level) return 'gray';
-    const normalizedLevel = String(level).toLowerCase();
-    if (['low', 'green', '1', '2'].includes(normalizedLevel)) return '#10b981';
-    if (['medium', 'yellow', '3'].includes(normalizedLevel)) return '#f59e0b';
-    if (['high', 'red', '4', '5'].includes(normalizedLevel)) return '#ef4444';
-    return '#6b7280';
+    if (!level && level !== 0) return 'gray';
+    const pct = typeof level === 'number' ? level : 0;
+    if (pct >= 80) return '#ef4444'; // Red for very busy
+    if (pct >= 60) return '#f59e0b'; // Orange for moderately busy
+    if (pct >= 30) return '#eab308'; // Yellow for somewhat busy
+    return '#22c55e'; // Green for not busy
   };
 
   const getBusynessLabel = (level) => {
-    if (!level) return 'Unknown';
-    const normalizedLevel = String(level).toLowerCase();
-    if (['low', 'green', '1', '2'].includes(normalizedLevel)) return 'Low';
-    if (['medium', 'yellow', '3'].includes(normalizedLevel)) return 'Medium';
-    if (['high', 'red', '4', '5'].includes(normalizedLevel)) return 'High';
-    return level;
+    if (!level && level !== 0) return 'Unknown';
+    const pct = typeof level === 'number' ? level : 0;
+    if (pct >= 80) return 'Very Busy';
+    if (pct >= 60) return 'Moderately Busy';
+    if (pct >= 30) return 'Somewhat Busy';
+    return 'Not Busy';
   };
 
   const triggerHaptic = () => {
@@ -372,7 +372,7 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <div className="checkin-busyness-indicator">
                   <div className="checkin-busyness-dot" style={{ backgroundColor: getBusynessColor(location.busynessLevel) }} />
-                  <span className="checkin-busyness-label">{getBusynessLabel(location.busynessLevel)} Activity</span>
+                  <span className="checkin-busyness-label">{getBusynessLabel(location.busynessLevel)}</span>
                 </div>
               </div>
             )}

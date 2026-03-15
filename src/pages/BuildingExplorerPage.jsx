@@ -58,11 +58,13 @@ export default function BuildingExplorerPage() {
         id: buildingIdInt,
         name: "Loading...",
         imageUrl: "",
-        averageBusyness: 0,
+        busynessPercentage: 0,
         amenities: {}
     };
 
-    const buildingData = spots.find(b => b.id === buildingIdInt) || (spots.length > 0 ? spots[0] : fallbackSpot);
+    const buildingData = useMemo(() => {
+        return spots.find(b => Number(b.id) === Number(buildingIdInt)) || (spots.length > 0 ? spots[0] : fallbackSpot);
+    }, [spots, buildingIdInt]);
 
     // Generate floors dynamically based on buildingData.totalFloors
     const floors = useMemo(() => {
@@ -415,13 +417,47 @@ export default function BuildingExplorerPage() {
                                     </motion.button>
                                 )}
                             </div>
-                            <motion.span
-                                initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
-                                style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.9)', textShadow: '0 1px 3px rgba(0,0,0,0.6)' }}
+                            
+                            {/* Standardized Busyness Badge */}
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                transition={{ delay: 0.2 }}
+                                style={{ 
+                                    display: 'flex', 
+                                    alignItems: 'center', 
+                                    gap: '8px',
+                                    marginTop: '2px'
+                                }}
                             >
-                                {/* Metadata */}
-                                Open until 2:00 AM • {buildingData.averageBusyness > 70 ? 'Very Busy' : 'Quiet'}
-                            </motion.span>
+                                <div style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    backgroundColor: 'rgba(0,0,0,0.4)',
+                                    padding: '4px 10px',
+                                    borderRadius: '12px',
+                                    backdropFilter: 'blur(8px)',
+                                    border: '1px solid rgba(255,255,255,0.1)'
+                                }}>
+                                    <div style={{
+                                        width: '8px',
+                                        height: '8px',
+                                        borderRadius: '50%',
+                                        backgroundColor: Number(buildingData?.busynessPercentage || 0) >= 80 ? '#ef4444' : 
+                                                         Number(buildingData?.busynessPercentage || 0) >= 60 ? '#f59e0b' : 
+                                                         Number(buildingData?.busynessPercentage || 0) >= 30 ? '#eab308' : '#22c55e'
+                                    }} />
+                                    <span style={{ fontSize: '0.85rem', color: 'white', fontWeight: '600' }}>
+                                        {Number(buildingData?.busynessPercentage || 0) >= 80 ? 'Very Busy' : 
+                                         Number(buildingData?.busynessPercentage || 0) >= 60 ? 'Moderately Busy' : 
+                                         Number(buildingData?.busynessPercentage || 0) >= 30 ? 'Somewhat Busy' : 'Not Busy'}
+                                    </span>
+                                </div>
+                                <span style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.8)', textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}>
+                                    • Open until 2:00 AM
+                                </span>
+                            </motion.div>
                         </div>
 
                         {/* Actions Group */}
@@ -621,7 +657,8 @@ export default function BuildingExplorerPage() {
                 location={{
                     id: buildingIdInt,
                     name: buildingData?.name || 'This Building',
-                    coords: buildingData?.coords // Pass coords to avoid lookup failure
+                    coords: buildingData?.coords, // Pass coords to avoid lookup failure
+                    busynessLevel: buildingData?.busynessPercentage
                 }}
                 // Always check into the building since we moved the button to the header
                 onCheckIn={async (id, duration) => await handleCheckInWithTimer(buildingIdInt, duration)}

@@ -12,6 +12,7 @@ import { getUserLocation } from '../features/maps/utils/geofencing';
 import SpotCarousel from '../features/spots/components/SpotCarousel';
 import SpotDetailsSheet from '../features/spots/components/SpotDetailsSheet';
 import SpotBrowser from '../features/spots/components/SpotBrowser';
+import { useSpots } from '../features/spots/context/SpotsContext';
 
 export default function FloorDetailPage() {
     const { spotId, floorId } = useParams();
@@ -20,6 +21,7 @@ export default function FloorDetailPage() {
     const [reviews, setReviews] = useState([]);
     const [selectedSpot, setSelectedSpot] = useState(null);
     const [isLoadingDetails, setIsLoadingDetails] = useState(false); // Skeleton trigger
+    const { spots } = useSpots();
 
     // Layout State
     const [isDesktop, setIsDesktop] = useState(window.innerWidth > 768);
@@ -90,6 +92,7 @@ export default function FloorDetailPage() {
         console.error("Error parsing floorId", e);
     }
     const buildingId = parseInt(spotId) || 0;
+    const buildingData = spots.find(s => s.id === buildingId);
 
     // State for spots
     const [displaySpots, setDisplaySpots] = useState([]);
@@ -317,7 +320,11 @@ export default function FloorDetailPage() {
             <SpotActionModal
                 isOpen={isCheckInModalOpen}
                 onClose={() => setIsCheckInModalOpen(false)}
-                location={{ id: buildingId, name: selectedSpot?.name || 'This Spot' }}
+                location={{ 
+                    id: buildingId, 
+                    name: selectedSpot?.name || 'This Spot',
+                    busynessLevel: buildingData?.busynessPercentage
+                }}
                 onCheckIn={async (id, duration) => await handleCheckInWithTimer(buildingId, duration)}
                 onCheckOut={handleCheckOutWrapper}
                 activeCheckIn={activeCheckIn}

@@ -488,6 +488,11 @@ export default function MapPage() {
     nearbyCountsRef.current = nearbyCounts;
   }, [nearbyCounts]);
 
+  const studySpotsRef = useRef(studySpots);
+  useEffect(() => {
+    studySpotsRef.current = studySpots;
+  }, [studySpots]);
+
   // --- STABLE DEPENDENCY FOR MARKERS ---
   // This ensures we only recreate DOM elements if the spots THEMSELVES change (id, coords, img),
   // not just when the busyness/context updates.
@@ -594,9 +599,9 @@ export default function MapPage() {
         const freshNearbyCounts = nearbyCountsRef.current || {};
         const userCount = freshNearbyCounts[spot.id] || 0;
 
-        let busynessLevel = 'low';
-        if (userCount >= 10) busynessLevel = 'high';
-        else if (userCount >= 5) busynessLevel = 'medium';
+        // Find this spot in the globally managed spots list to get the official busyness percentage
+        const spotData = studySpotsRef.current.find(s => s.id === spot.id);
+        const busynessLevel = spotData ? spotData.busynessPercentage : 0;
 
         setSelectedLocation({
           id: spot.id,
