@@ -27,9 +27,8 @@ export default function CreatePostPage() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState("");
   const { spots: studySpots } = useSpots(); // Use context data
-  const [isAnonymous, setIsAnonymous] = useState(() => {
-    return localStorage.getItem("username") === "Anonymous User";
-  });
+  const [isAnonymous, setIsAnonymous] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(false);
 
   const [eventDetails, setEventDetails] = useState({
     date: "",
@@ -86,7 +85,35 @@ export default function CreatePostPage() {
 
   // Sync with Profile Logic
   useEffect(() => {
+    const fetchProfileAndInit = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        setIsInitialized(true);
+        return;
+      }
+
+      // Fetch actual DB state first
+      const { data: profile } = await supabase
+        .from('users')
+        .select('is_anonymous')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (profile) {
+        const dbAnon = profile.is_anonymous ?? true;
+        setIsAnonymous(dbAnon);
+        localStorage.setItem("isAnonymous", dbAnon.toString());
+      }
+      setIsInitialized(true);
+    };
+
+    fetchProfileAndInit();
+  }, []);
+
+  useEffect(() => {
     const syncWithProfile = async () => {
+      if (!isInitialized) return; // Prevent syncing before we've loaded the real state
+
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
@@ -101,7 +128,7 @@ export default function CreatePostPage() {
     };
 
     syncWithProfile();
-  }, [isAnonymous]);
+  }, [isAnonymous, isInitialized]);
 
   // Filter available floors when building changes
   useEffect(() => {

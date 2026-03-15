@@ -22,13 +22,40 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }) {
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [isAnonymous, setIsAnonymous] = useState(() => {
-    return localStorage.getItem("isAnonymous") === "true";
-  });
+  const [isAnonymous, setIsAnonymous] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(false);
 
   // Sync with Profile Logic
   useEffect(() => {
+    const fetchProfileAndInit = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        setIsInitialized(true);
+        return;
+      }
+
+      // Fetch actual DB state first
+      const { data: profile } = await supabase
+        .from('users')
+        .select('is_anonymous')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (profile) {
+        const dbAnon = profile.is_anonymous ?? true;
+        setIsAnonymous(dbAnon);
+        localStorage.setItem("isAnonymous", dbAnon.toString());
+      }
+      setIsInitialized(true);
+    };
+
+    fetchProfileAndInit();
+  }, [isOpen]); // Re-fetch when modal opens to stay synced
+
+  useEffect(() => {
     const syncWithProfile = async () => {
+      if (!isInitialized) return;
+
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
@@ -43,7 +70,7 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }) {
     };
 
     syncWithProfile();
-  }, [isAnonymous]);
+  }, [isAnonymous, isInitialized]);
 
   const modalOverlayStyle = {
     position: "fixed",
