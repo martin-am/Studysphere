@@ -225,7 +225,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   };
 
   const author = post.author || {};
-  const isPostAnonymous = !post.user_id || author.display_name === "Anonymous User";
+  const isPostAnonymous = post.is_anonymous === true;
   const authorDisplayName = isPostAnonymous ? "Anonymous User" : (author.display_name || "Anonymous Student");
 
   // Avatar Options (sync with ProfilePage)

@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { checkProfanity } from "../utils/profanityFilter";
+import { updateUserProfile, generateRandomUsername } from "../services/userService";
 import { compressImage, generateUniqueFilename, revokePreviewUrl } from "../utils/imageUtils";
 import ImageUpload from "../components/ImageUpload";
 import SignInModal from "../components/SignInModal";
@@ -26,6 +27,9 @@ export default function CreatePostPage() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState("");
   const { spots: studySpots } = useSpots(); // Use context data
+  const [isAnonymous, setIsAnonymous] = useState(() => {
+    return localStorage.getItem("username") === "Anonymous User";
+  });
 
   const [eventDetails, setEventDetails] = useState({
     date: "",
@@ -79,6 +83,25 @@ export default function CreatePostPage() {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // Sync with Profile Logic
+  useEffect(() => {
+    const syncWithProfile = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const currentAnonStatus = localStorage.getItem("isAnonymous") === "true";
+      if (isAnonymous === currentAnonStatus) return;
+
+      // Update DB - only the is_anonymous flag
+      await updateUserProfile(user.id, { is_anonymous: isAnonymous });
+      localStorage.setItem("isAnonymous", isAnonymous.toString());
+      // Trigger a storage event for other tabs to see (like ProfilePage)
+      window.dispatchEvent(new Event('storage'));
+    };
+
+    syncWithProfile();
+  }, [isAnonymous]);
 
   // Filter available floors when building changes
   useEffect(() => {
@@ -344,6 +367,7 @@ export default function CreatePostPage() {
         client_id: clientId,
         spot_id: selectedBuilding ? Number(selectedBuilding) : null,
         room_id: finalRoomId,
+        is_anonymous: isAnonymous,
       };
 
 
@@ -370,6 +394,7 @@ export default function CreatePostPage() {
             client_id: clientId,
             spot_id: selectedBuilding ? Number(selectedBuilding) : null,
             room_id: finalRoomId,
+            is_anonymous: isAnonymous, // Add is_anonymous to fallback
           };
 
           const { data: fbData, error: fbError } = await supabase
@@ -426,6 +451,7 @@ export default function CreatePostPage() {
       setCustomRoomName("");
       setCustomRoomNoise("");
       setRoomStatus("");
+      setIsAnonymous(false); // Reset anonymous state
 
       // Navigate back to feed
       navigate("/feed");
@@ -817,22 +843,41 @@ export default function CreatePostPage() {
               />
             </div>
 
-            {/* Buttons */}
-            <div className="cp-actions">
-              <button
-                type="submit"
-                className="btn-submit"
-                disabled={!content.trim() || isLoading}
-              >
-                {isLoading ? (uploadProgress > 0 ? "Uploading..." : "Posting...") : "Post"}
-              </button>
-              <button
-                type="button"
-                className="btn-cancel"
-                onClick={() => navigate("/feed")}
-              >
-                Cancel
-              </button>
+            {/* Submit Section */}
+            <div className="cp-form-section">
+              <div className="cp-anonymous-toggle">
+                <div className="cp-toggle-container">
+                  <div
+                    className={`cp-toggle-slider ${isAnonymous ? 'active' : ''}`}
+                    onClick={() => setIsAnonymous(!isAnonymous)}
+                  >
+                    <div className="cp-toggle-knob" />
+                  </div>
+                  <span className="cp-toggle-label">Post Anonymously</span>
+                </div>
+                <p className="cp-toggle-hint">
+                  {isAnonymous
+                    ? "Posting as 'Anonymous User'. This will also update your profile setting."
+                    : "Posting with your username. This will also update your profile setting."}
+                </p>
+              </div>
+
+              <div className="cp-actions">
+                <button
+                  type="submit"
+                  className="btn-submit"
+                  disabled={isLoading || !content.trim()}
+                >
+                  {isLoading ? (uploadProgress > 0 ? "Uploading..." : "Posting...") : "Create Post"}
+                </button>
+                <button
+                  type="button"
+                  className="btn-cancel"
+                  onClick={() => navigate("/feed")}
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
           </form>
         </>

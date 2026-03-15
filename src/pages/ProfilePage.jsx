@@ -1,5 +1,6 @@
 // src/pages/ProfilePage.jsx
 import { useState, useEffect } from "react";
+import { PawPrint } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useTheme } from "../ThemeContext";
@@ -11,7 +12,7 @@ import SpotCard from "../features/spots/components/SpotCard";
 import CalendarTab from "../features/profile/components/CalendarTab";
 import AuthRequiredModal from "../components/AuthRequiredModal";
 import FeedCard from "../features/feed/components/FeedCard";
-import { getUserProfile, updateUserProfile, isUsernameUnique } from "../services/userService";
+import { getUserProfile, updateUserProfile, isUsernameUnique, generateRandomUsername } from "../services/userService";
 import "../features/spots/Spots.css";
 
 export default function ProfilePage() {
@@ -86,10 +87,12 @@ export default function ProfilePage() {
         // Load profile from database
         const profile = await getUserProfile(currentUser.id);
         if (profile) {
+          // Priority 1: Use the explicit is_anonymous flag from DB
+          const dbAnonState = profile.is_anonymous ?? true;
+          setIsAnonymous(dbAnonState);
+
           if (profile.display_name) {
             setUsername(profile.display_name);
-            setIsAnonymous(profile.display_name === "Anonymous User");
-            // Store the association for future device-sharing checks
             localStorage.setItem("userUuid", currentUser.id);
             localStorage.setItem("username", profile.display_name);
           } else {
@@ -98,19 +101,16 @@ export default function ProfilePage() {
             const savedUsername = localStorage.getItem("username");
             
             if (savedUuid === currentUser.id && savedUsername && savedUsername !== "Anonymous User") {
-              // Valid local name for this specific user
               setUsername(savedUsername);
-              setIsAnonymous(false);
-              // Sync this to DB immediately
               await updateUserProfile(currentUser.id, { display_name: savedUsername });
             } else {
-              // Mismatch or first time, stay anonymous
-              setUsername("Anonymous User");
-              setIsAnonymous(true);
+              // First time or no name, stay anonymous and generate a hidden name
+              const randomName = await generateRandomUsername(currentUser.id);
+              setUsername(randomName);
+              await updateUserProfile(currentUser.id, { display_name: randomName, is_anonymous: true });
             }
           }
           
-          // Ensure email is synced
           if (profile.email) {
             setEmail(profile.email);
           } else if (currentUser.email) {
@@ -118,13 +118,15 @@ export default function ProfilePage() {
             setEmail(currentUser.email);
           }
         } else if (currentUser.email) {
-          // No profile at all, create one
+          // No profile at all, create one with a unique name but anonymous mode ON
+          const randomName = await generateRandomUsername(currentUser.id);
           await updateUserProfile(currentUser.id, { 
             email: currentUser.email,
-            display_name: "Anonymous User"
+            display_name: randomName,
+            is_anonymous: true
           });
           setEmail(currentUser.email);
-          setUsername("Anonymous User");
+          setUsername(randomName);
           setIsAnonymous(true);
         }
       } else {
@@ -132,7 +134,7 @@ export default function ProfilePage() {
         const savedUsername = localStorage.getItem("username");
         if (savedUsername) {
           setUsername(savedUsername);
-          setIsAnonymous(savedUsername === "Anonymous User");
+          setIsAnonymous(localStorage.getItem("isAnonymous") === "true");
         }
       }
     };
@@ -146,9 +148,9 @@ export default function ProfilePage() {
       if (newUser) {
         const profile = await getUserProfile(newUser.id);
         if (profile) {
+          setIsAnonymous(profile.is_anonymous ?? true);
           if (profile.display_name) {
             setUsername(profile.display_name);
-            setIsAnonymous(profile.display_name === "Anonymous User");
             localStorage.setItem("userUuid", newUser.id);
             localStorage.setItem("username", profile.display_name);
           }
@@ -244,20 +246,6 @@ export default function ProfilePage() {
     if (activeTab === 'votes') fetchUpvotedPosts();
   }, [user, activeTab]);
 
-  const generateRandomUsername = async (userId) => {
-    let uniqueName = "";
-    let isUnique = false;
-    let attempts = 0;
-    
-    while (!isUnique && attempts < 10) {
-      const randomId = Math.floor(1000 + Math.random() * 9000);
-      uniqueName = `SphereUser_${randomId}`;
-      isUnique = await isUsernameUnique(uniqueName, userId);
-      attempts++;
-    }
-    
-    return uniqueName || `SphereUser_${Date.now().toString().slice(-4)}`;
-  };
 
   const handlePreferenceChange = (key, value) => {
     const updatedPreferences = { ...preferences, [key]: value };
@@ -285,39 +273,20 @@ export default function ProfilePage() {
     }
 
     const newAnonState = !isAnonymous;
-    let newUsername = "";
 
-    if (newAnonState) {
-      // Enabling Anonymous
-      localStorage.setItem("lastUsername", username);
-      newUsername = "Anonymous User";
-    } else {
-      // Disabling Anonymous - restore last custom name
-      const lastCustomName = localStorage.getItem("lastUsername");
-      
-      if (!lastCustomName || lastCustomName === "Anonymous User" || lastCustomName === "Anonymous Student") {
-        // First time switching from anonymous to not, or no valid previous name
-        newUsername = await generateRandomUsername(user.id);
-      } else {
-        newUsername = lastCustomName;
-      }
-      
-      localStorage.setItem("lastUsername", newUsername);
-    }
-
-    // Update DB
+    // Update DB - only the is_anonymous flag
     const result = await updateUserProfile(user.id, { 
-      display_name: newUsername,
-      email: user.email // Ensure email is synced as well
+      is_anonymous: newAnonState,
+      email: user.email // Ensure email is synced
     });
+
     if (!result.success) {
       setError(`Error updating anonymous state: ${result.error}`);
       return;
     }
 
     setIsAnonymous(newAnonState);
-    setUsername(newUsername);
-    localStorage.setItem("username", newUsername);
+    localStorage.setItem("isAnonymous", newAnonState.toString());
     localStorage.setItem("userUuid", user.id);
   };
 
@@ -797,23 +766,49 @@ export default function ProfilePage() {
       <div style={profileHeaderStyle}>
         {/* Profile Icon - Click to Change */}
         <div
-          style={profileIconWrapperStyle}
-          onClick={() => setShowAvatarModal(true)}
+          style={{
+            ...profileIconWrapperStyle,
+            cursor: isAnonymous ? "default" : "pointer",
+            transform: "none"
+          }}
+          onClick={() => !isAnonymous && setShowAvatarModal(true)}
           onMouseEnter={(e) => {
-            e.currentTarget.querySelector('img').style.borderColor = "#007bff";
-            e.currentTarget.style.transform = "scale(1.05)";
+            if (!isAnonymous) {
+              const img = e.currentTarget.querySelector('img');
+              if (img) img.style.borderColor = "#007bff";
+              e.currentTarget.style.transform = "scale(1.05)";
+            }
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.querySelector('img').style.borderColor = "var(--border-color)";
-            e.currentTarget.style.transform = "scale(1)";
+            if (!isAnonymous) {
+              const img = e.currentTarget.querySelector('img');
+              if (img) img.style.borderColor = "var(--border-color)";
+              e.currentTarget.style.transform = "scale(1)";
+            }
           }}
-          title="Click to change avatar"
+          title={isAnonymous ? "Avatar changes are disabled in Anonymous Mode" : "Click to change avatar"}
         >
-          <img
-            src={avatarOptions[profilePicture] || avatarOptions[0]}
-            alt="Profile avatar"
-            style={profileIconLargeStyle}
-          />
+          {isAnonymous ? (
+            <div 
+              style={{
+                ...profileIconLargeStyle,
+                background: 'linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'white',
+                border: '3px solid var(--border-color)'
+              }}
+            >
+              <PawPrint size={48} />
+            </div>
+          ) : (
+            <img
+              src={avatarOptions[profilePicture] || avatarOptions[0]}
+              alt="Profile avatar"
+              style={profileIconLargeStyle}
+            />
+          )}
         </div>
 
         {/* Username Section */}

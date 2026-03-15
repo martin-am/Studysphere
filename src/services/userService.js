@@ -77,3 +77,22 @@ export const isUsernameUnique = async (username, currentUserId) => {
     return false; // Fail safe to not allow edit if check fails
   }
 };
+/**
+ * Generate a unique random username
+ * @param {string} userId - The UUID of the user
+ * @returns {Promise<string>} A unique username
+ */
+export const generateRandomUsername = async (userId) => {
+  let uniqueName = "";
+  let isUnique = false;
+  let attempts = 0;
+  
+  while (!isUnique && attempts < 10) {
+    const randomId = Math.floor(1000 + Math.random() * 9000);
+    uniqueName = `SphereUser_${randomId}`;
+    isUnique = await isUsernameUnique(uniqueName, userId);
+    attempts++;
+  }
+  
+  return uniqueName || `SphereUser_${Date.now().toString().slice(-4)}`;
+};
