@@ -501,17 +501,66 @@ html.dark-mode .fc-comment-item {
   font-size: 0.8rem;
 }
 
-.fc-comment-author {
-  font-weight: 700;
+/* Anonymous Author Styling */
+.fc-comment-author.anonymous {
+  color: #007bff;
+  font-style: italic;
 }
 
-.fc-comment-time {
+.fc-comment-input-area-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fc-comment-anonymous-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  background: rgba(0, 0, 0, 0.03);
+  border-radius: 12px;
+  width: fit-content;
+}
+
+html.dark-mode .fc-comment-anonymous-toggle {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.fc-toggle-slider {
+  width: 36px;
+  height: 18px;
+  background-color: #ccc;
+  border-radius: 9px;
+  position: relative;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.fc-toggle-slider.active {
+  background-color: #007bff;
+}
+
+.fc-toggle-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  background-color: white;
+  border-radius: 50%;
+  transition: left 0.3s ease;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+
+.fc-toggle-slider.active .fc-toggle-knob {
+  left: 20px;
+}
+
+.fc-toggle-label {
+  font-size: 0.85rem;
+  font-weight: 600;
   color: var(--text-secondary);
-}
-
-.fc-comment-text {
-  font-size: 0.95rem;
-  line-height: 1.4;
 }
 
 .fc-comment-input-area {
