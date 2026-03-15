@@ -1020,9 +1020,23 @@ html.dark-mode .checkin-busyness-indicator,
 html.dark-mode .checkin-timer {
   background-color: #374151 !important;
   /* Dark grey container */
-  color: #e5e7eb !important;
-  /* Light text */
 }
+
+/* 5. Time Inputs */
+html.dark-mode .time-input {
+  background-color: #374151 !important;
+  color: white !important;
+  border-color: #4b5563 !important;
+}
+
+/* --- THEME OVERRIDES FOR PAGE CONTEXT --- */
+html.dark-mode .checkin-modal.theme-page .checkin-busyness-indicator,
+html.dark-mode .checkin-modal.theme-page .checkin-timer,
+html.dark-mode .checkin-modal.theme-page .time-input {
+  background-color: var(--bg-secondary) !important;
+  border-color: var(--border-color) !important;
+}
+
 
 html.dark-mode .checkin-busyness-label {
   color: #e5e7eb !important;
