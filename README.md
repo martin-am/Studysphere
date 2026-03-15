@@ -67,5 +67,4 @@ Martin Amoamah
 * **Front-End Collaboration:** Work closely with Ariana to ensure that all mapping and location-based code logic, data and features are fully integrated into the UI and optimized for mobile-first responsiveness.
 * **Back-End Collaboration:** Works closely with Halil to specify requirements for location-related endpoints and design API endpoints that handle coordinates, map data, and spot submissions.
 * **Pin Placement & Location Submission:** Build functionality that allows users or administrators to place pins on the map to suggest or add new study locations, including form handling and validation for each submission.
-* **Location-Based Suggestions:** Create intelligent suggestion logic that recommends study spots to users based on proximity, user preferences, past behavior, or filters such as noise level and outlet availability.
 * **Location Tracking Implementation:** Implement location tracking using access point information or other mechanisms to estimate user position within the app while maintaining accuracy and performance.
