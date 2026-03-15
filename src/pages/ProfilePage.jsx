@@ -32,7 +32,7 @@ export default function ProfilePage() {
   const [user, setUser] = useState(null);
   const { favorites, toggleFavorite, loading: favLoading } = useFavorites();
   const { spots: studySpots } = useSpots(); // Use context data
-  const [username, setUsername] = useState("Anonymous Student");
+  const [username, setUsername] = useState("Anonymous User");
   const [isEditingUsername, setIsEditingUsername] = useState(false);
   const [tempUsername, setTempUsername] = useState("");
   const [profilePicture, setProfilePicture] = useState(0);
@@ -40,7 +40,7 @@ export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState("favorites");
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [isAnonymous, setIsAnonymous] = useState(false);
+  const [isAnonymous, setIsAnonymous] = useState(true);
   const [viewMode, setViewMode] = useState(() => {
     return localStorage.getItem('profileFavoritesViewMode') || 'list';
   });
@@ -89,7 +89,20 @@ export default function ProfilePage() {
             setProfilePicture(parseInt(profile.profile_picture_url, 10) || 0);
           }
           // Store email if missing from local state but in DB
-          if (profile.email) setEmail(profile.email);
+          if (profile.email) {
+            setEmail(profile.email);
+          } else if (currentUser.email) {
+            // Sync email to DB if it was missing
+            await updateUserProfile(currentUser.id, { email: currentUser.email });
+            setEmail(currentUser.email);
+          }
+        } else if (currentUser.email) {
+          // No profile yet, create one with email and default anon state
+          await updateUserProfile(currentUser.id, { 
+            email: currentUser.email,
+            display_name: "Anonymous User"
+          });
+          setEmail(currentUser.email);
         }
       } else {
         // Local storage fallback for anonymous
@@ -129,6 +142,21 @@ export default function ProfilePage() {
     };
   }, []);
 
+  const generateRandomUsername = async (userId) => {
+    let uniqueName = "";
+    let isUnique = false;
+    let attempts = 0;
+    
+    while (!isUnique && attempts < 10) {
+      const randomId = Math.floor(1000 + Math.random() * 9000);
+      uniqueName = `SphereUser_${randomId}`;
+      isUnique = await isUsernameUnique(uniqueName, userId);
+      attempts++;
+    }
+    
+    return uniqueName || `SphereUser_${Date.now().toString().slice(-4)}`;
+  };
+
   const handlePreferenceChange = (key, value) => {
     const updatedPreferences = { ...preferences, [key]: value };
     setPreferences(updatedPreferences);
@@ -163,12 +191,23 @@ export default function ProfilePage() {
       newUsername = "Anonymous User";
     } else {
       // Disabling Anonymous - restore last custom name
-      const lastCustomName = localStorage.getItem("lastUsername") || "Anonymous Student";
-      newUsername = lastCustomName;
+      const lastCustomName = localStorage.getItem("lastUsername");
+      
+      if (!lastCustomName || lastCustomName === "Anonymous User" || lastCustomName === "Anonymous Student") {
+        // First time switching from anonymous to not, or no valid previous name
+        newUsername = await generateRandomUsername(user.id);
+      } else {
+        newUsername = lastCustomName;
+      }
+      
+      localStorage.setItem("lastUsername", newUsername);
     }
 
     // Update DB
-    const result = await updateUserProfile(user.id, { display_name: newUsername });
+    const result = await updateUserProfile(user.id, { 
+      display_name: newUsername,
+      email: user.email // Ensure email is synced as well
+    });
     if (!result.success) {
       alert(`Error updating anonymous state: ${result.error}`);
       return;
@@ -187,7 +226,8 @@ export default function ProfilePage() {
         // Check uniqueness in DB
         const isUnique = await isUsernameUnique(newUsername, user.id);
         if (!isUnique) {
-          alert("This username is already taken. Please choose another one.");
+          setError("This username is already taken. Please choose another one.");
+          setLoading(false);
           return;
         }
         
@@ -674,7 +714,7 @@ export default function ProfilePage() {
             <>
               <div style={{ display: "flex", alignItems: "center", gap: "15px", flexWrap: "wrap" }}>
                 <span style={{ ...usernameTextStyle, fontSize: "clamp(20px, 5vw, 32px)" }}>
-                  {username || "Anonymous Student"}
+                  {isAnonymous ? "Anonymous User" : (username || "Anonymous Student")}
                 </span>
                 {!isAnonymous && (
                   <button

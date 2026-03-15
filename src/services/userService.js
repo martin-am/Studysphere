@@ -61,7 +61,7 @@ export const updateUserProfile = async (userId, profileData) => {
 export const isUsernameUnique = async (username, currentUserId) => {
   try {
     // Basic check for empty or default
-    if (!username || username === "Anonymous Student") return true;
+    if (!username || username === "Anonymous Student" || username === "Anonymous User") return true;
 
     const { data, error } = await supabase
       .from('users')
