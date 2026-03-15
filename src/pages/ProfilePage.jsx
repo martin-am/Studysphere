@@ -41,6 +41,7 @@ export default function ProfilePage() {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [isAnonymous, setIsAnonymous] = useState(true);
+  const [usernameError, setUsernameError] = useState("");
   const [viewMode, setViewMode] = useState(() => {
     return localStorage.getItem('profileFavoritesViewMode') || 'list';
   });
@@ -84,25 +85,43 @@ export default function ProfilePage() {
           if (profile.display_name) {
             setUsername(profile.display_name);
             setIsAnonymous(profile.display_name === "Anonymous User");
+            // Store the association for future device-sharing checks
+            localStorage.setItem("userUuid", currentUser.id);
+            localStorage.setItem("username", profile.display_name);
+          } else {
+            // DB has no name, check localStorage but VERIFY UUID
+            const savedUuid = localStorage.getItem("userUuid");
+            const savedUsername = localStorage.getItem("username");
+            
+            if (savedUuid === currentUser.id && savedUsername && savedUsername !== "Anonymous User") {
+              // Valid local name for this specific user
+              setUsername(savedUsername);
+              setIsAnonymous(false);
+              // Sync this to DB immediately
+              await updateUserProfile(currentUser.id, { display_name: savedUsername });
+            } else {
+              // Mismatch or first time, stay anonymous
+              setUsername("Anonymous User");
+              setIsAnonymous(true);
+            }
           }
-          if (profile.profile_picture_url) {
-            setProfilePicture(parseInt(profile.profile_picture_url, 10) || 0);
-          }
-          // Store email if missing from local state but in DB
+          
+          // Ensure email is synced
           if (profile.email) {
             setEmail(profile.email);
           } else if (currentUser.email) {
-            // Sync email to DB if it was missing
             await updateUserProfile(currentUser.id, { email: currentUser.email });
             setEmail(currentUser.email);
           }
         } else if (currentUser.email) {
-          // No profile yet, create one with email and default anon state
+          // No profile at all, create one
           await updateUserProfile(currentUser.id, { 
             email: currentUser.email,
             display_name: "Anonymous User"
           });
           setEmail(currentUser.email);
+          setUsername("Anonymous User");
+          setIsAnonymous(true);
         }
       } else {
         // Local storage fallback for anonymous
@@ -111,8 +130,6 @@ export default function ProfilePage() {
           setUsername(savedUsername);
           setIsAnonymous(savedUsername === "Anonymous User");
         }
-        const savedProfilePicture = localStorage.getItem("profilePicture");
-        if (savedProfilePicture) setProfilePicture(parseInt(savedProfilePicture, 10));
       }
     };
     checkUser();
@@ -128,10 +145,15 @@ export default function ProfilePage() {
           if (profile.display_name) {
             setUsername(profile.display_name);
             setIsAnonymous(profile.display_name === "Anonymous User");
+            localStorage.setItem("userUuid", newUser.id);
+            localStorage.setItem("username", profile.display_name);
           }
           if (profile.profile_picture_url) setProfilePicture(parseInt(profile.profile_picture_url, 10) || 0);
           if (profile.email) setEmail(profile.email);
         }
+      } else {
+        // Clear sensitive local data on sign out
+        localStorage.removeItem("userUuid");
       }
     });
 
@@ -209,24 +231,27 @@ export default function ProfilePage() {
       email: user.email // Ensure email is synced as well
     });
     if (!result.success) {
-      alert(`Error updating anonymous state: ${result.error}`);
+      setError(`Error updating anonymous state: ${result.error}`);
       return;
     }
 
     setIsAnonymous(newAnonState);
     setUsername(newUsername);
     localStorage.setItem("username", newUsername);
+    localStorage.setItem("userUuid", user.id);
   };
 
   const handleUsernameSave = async () => {
+    setUsernameError("");
     if (tempUsername.trim()) {
       const newUsername = tempUsername.trim();
       
       if (user) {
+        setLoading(true);
         // Check uniqueness in DB
         const isUnique = await isUsernameUnique(newUsername, user.id);
         if (!isUnique) {
-          setError("This username is already taken. Please choose another one.");
+          setUsernameError("This username is already taken. Please choose another one.");
           setLoading(false);
           return;
         }
@@ -234,13 +259,16 @@ export default function ProfilePage() {
         // Save to DB
         const result = await updateUserProfile(user.id, { display_name: newUsername });
         if (!result.success) {
-          alert(`Error saving username: ${result.error}`);
+          setUsernameError(`Error saving username: ${result.error}`);
+          setLoading(false);
           return;
         }
+        setLoading(false);
       }
       
       setUsername(newUsername);
       localStorage.setItem("username", newUsername);
+      if (user) localStorage.setItem("userUuid", user.id);
     }
     setIsEditingUsername(false);
   };
@@ -765,24 +793,70 @@ export default function ProfilePage() {
           ) : (
             <>
               <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
-                <input
-                  type="text"
-                  value={tempUsername}
-                  onChange={(e) => setTempUsername(e.target.value)}
-                  placeholder="Enter username"
-                  style={{ ...inputStyle, flex: 1, minWidth: "150px" }}
-                  autoFocus
-                />
-                <div style={{ display: "flex", gap: "5px" }}>
+                <div style={{ position: "relative" }}>
+                  <input
+                    type="text"
+                    value={tempUsername}
+                    onChange={(e) => {
+                      setTempUsername(e.target.value);
+                      setUsernameError("");
+                    }}
+                    style={{
+                      ...usernameTextStyle,
+                      fontSize: "clamp(18px, 4.5vw, 24px)",
+                      border: `2px solid ${usernameError ? "#ff4d4d" : theme === "dark" ? "#444" : "#ddd"}`,
+                      borderRadius: "8px",
+                      padding: "4px 12px",
+                      backgroundColor: theme === "dark" ? "#1a1a1a" : "#f5f5f5",
+                      color: usernameError ? "#ff4d4d" : "var(--text-primary)",
+                      width: "100%",
+                      maxWidth: "300px",
+                      outline: "none",
+                      transition: "border-color 0.2s ease"
+                    }}
+                    placeholder="Enter username"
+                    autoFocus
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleUsernameSave();
+                      if (e.key === "Escape") handleUsernameCancel();
+                    }}
+                  />
+                  {usernameError && (
+                    <div style={{
+                      color: "#ff4d4d",
+                      fontSize: "12px",
+                      marginTop: "4px",
+                      fontWeight: "500",
+                      position: "absolute",
+                      left: "4px",
+                      top: "100%"
+                    }}>
+                      {usernameError}
+                    </div>
+                  )}
+                </div>
+                <div style={{ display: "flex", gap: "8px", marginTop: usernameError ? "25px" : "0" }}>
                   <button
-                    style={{ ...editButtonStyle, backgroundColor: "#28a745" }}
+                    style={{
+                      ...editButtonStyle,
+                      backgroundColor: "#007bff",
+                      color: "white",
+                      border: "none"
+                    }}
                     onClick={handleUsernameSave}
+                    disabled={loading}
                   >
-                    Save
+                    {loading ? "..." : "Save"}
                   </button>
                   <button
-                    style={{ ...editButtonStyle, backgroundColor: "#6c757d" }}
+                    style={{
+                      ...editButtonStyle,
+                      backgroundColor: theme === "dark" ? "#333" : "#eee",
+                      color: "var(--text-primary)",
+                      border: "none"
+                    }}
                     onClick={handleUsernameCancel}
+                    disabled={loading}
                   >
                     Cancel
                   </button>
