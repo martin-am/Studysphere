@@ -9,6 +9,7 @@ import NotificationList from "../features/profile/components/NotificationList";
 import SpotCard from "../features/spots/components/SpotCard";
 import CalendarTab from "../features/profile/components/CalendarTab";
 import AuthRequiredModal from "../components/AuthRequiredModal";
+import { getUserProfile, updateUserProfile, isUsernameUnique } from "../services/userService";
 import "../features/spots/Spots.css";
 
 export default function ProfilePage() {
@@ -39,6 +40,7 @@ export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState("favorites");
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [isAnonymous, setIsAnonymous] = useState(false);
   const [viewMode, setViewMode] = useState(() => {
     return localStorage.getItem('profileFavoritesViewMode') || 'list';
   });
@@ -75,12 +77,49 @@ export default function ProfilePage() {
     const checkUser = async () => {
       const currentUser = await getCurrentUser();
       setUser(currentUser);
+      if (currentUser) {
+        // Load profile from database
+        const profile = await getUserProfile(currentUser.id);
+        if (profile) {
+          if (profile.display_name) {
+            setUsername(profile.display_name);
+            setIsAnonymous(profile.display_name === "Anonymous User");
+          }
+          if (profile.profile_picture_url) {
+            setProfilePicture(parseInt(profile.profile_picture_url, 10) || 0);
+          }
+          // Store email if missing from local state but in DB
+          if (profile.email) setEmail(profile.email);
+        }
+      } else {
+        // Local storage fallback for anonymous
+        const savedUsername = localStorage.getItem("username");
+        if (savedUsername) {
+          setUsername(savedUsername);
+          setIsAnonymous(savedUsername === "Anonymous User");
+        }
+        const savedProfilePicture = localStorage.getItem("profilePicture");
+        if (savedProfilePicture) setProfilePicture(parseInt(savedProfilePicture, 10));
+      }
     };
     checkUser();
 
     // Listen to Auth State Changes
-    const subscription = onAuthStateChange((event, session) => {
-      setUser(session?.user ?? null);
+    const subscription = onAuthStateChange(async (event, session) => {
+      const newUser = session?.user ?? null;
+      setUser(newUser);
+      
+      if (newUser) {
+        const profile = await getUserProfile(newUser.id);
+        if (profile) {
+          if (profile.display_name) {
+            setUsername(profile.display_name);
+            setIsAnonymous(profile.display_name === "Anonymous User");
+          }
+          if (profile.profile_picture_url) setProfilePicture(parseInt(profile.profile_picture_url, 10) || 0);
+          if (profile.email) setEmail(profile.email);
+        }
+      }
     });
 
     return () => {
@@ -101,14 +140,67 @@ export default function ProfilePage() {
       setShowAuthModal(true);
       return;
     }
+    if (isAnonymous) {
+      alert("Please disable Anonymous Mode to edit your username.");
+      return;
+    }
     setTempUsername(username);
     setIsEditingUsername(true);
   };
 
-  const handleUsernameSave = () => {
+  const handleToggleAnonymous = async () => {
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
+
+    const newAnonState = !isAnonymous;
+    let newUsername = "";
+
+    if (newAnonState) {
+      // Enabling Anonymous
+      localStorage.setItem("lastUsername", username);
+      newUsername = "Anonymous User";
+    } else {
+      // Disabling Anonymous - restore last custom name
+      const lastCustomName = localStorage.getItem("lastUsername") || "Anonymous Student";
+      newUsername = lastCustomName;
+    }
+
+    // Update DB
+    const result = await updateUserProfile(user.id, { display_name: newUsername });
+    if (!result.success) {
+      alert(`Error updating anonymous state: ${result.error}`);
+      return;
+    }
+
+    setIsAnonymous(newAnonState);
+    setUsername(newUsername);
+    localStorage.setItem("username", newUsername);
+  };
+
+  const handleUsernameSave = async () => {
     if (tempUsername.trim()) {
-      setUsername(tempUsername.trim());
-      localStorage.setItem("username", tempUsername.trim());
+      const newUsername = tempUsername.trim();
+      
+      if (user) {
+        // Check uniqueness in DB
+        const isUnique = await isUsernameUnique(newUsername, user.id);
+        if (!isUnique) {
+          alert("This username is already taken. Please choose another one.");
+          return;
+        }
+        
+        // Save to DB
+        const result = await updateUserProfile(user.id, { display_name: newUsername });
+        if (!result.success) {
+          alert(`Error saving username: ${result.error}`);
+          return;
+        }
+      }
+      
+      setUsername(newUsername);
+      localStorage.setItem("username", newUsername);
     }
     setIsEditingUsername(false);
   };
@@ -118,9 +210,15 @@ export default function ProfilePage() {
     setIsEditingUsername(false);
   };
 
-  const handleProfilePictureChange = (picture) => {
+  const handleProfilePictureChange = async (picture) => {
     setProfilePicture(picture);
     localStorage.setItem("profilePicture", picture);
+    
+    if (user) {
+      // Save index as string in profile_picture_url for now
+      await updateUserProfile(user.id, { profile_picture_url: picture.toString() });
+    }
+    
     setShowAvatarModal(false);
   };
 
@@ -578,14 +676,49 @@ export default function ProfilePage() {
                 <span style={{ ...usernameTextStyle, fontSize: "clamp(20px, 5vw, 32px)" }}>
                   {username || "Anonymous Student"}
                 </span>
-                <button
-                  style={editButtonStyle}
-                  onClick={handleUsernameEdit}
-                >
-                  Edit
-                </button>
+                {!isAnonymous && (
+                  <button
+                    style={editButtonStyle}
+                    onClick={handleUsernameEdit}
+                  >
+                    Edit
+                  </button>
+                )}
               </div>
-              <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: 0 }}>
+              
+              {/* Anonymous Toggle */}
+              <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "5px" }}>
+                <div 
+                  onClick={handleToggleAnonymous}
+                  style={{
+                    width: "40px",
+                    height: "20px",
+                    backgroundColor: isAnonymous ? "#007bff" : "#ccc",
+                    borderRadius: "10px",
+                    position: "relative",
+                    cursor: "pointer",
+                    transition: "all 0.3s ease",
+                    border: "1px solid var(--border-color)"
+                  }}
+                >
+                  <div style={{
+                    position: "absolute",
+                    top: "2px",
+                    left: isAnonymous ? "22px" : "2px",
+                    width: "14px",
+                    height: "14px",
+                    backgroundColor: "white",
+                    borderRadius: "50%",
+                    transition: "all 0.3s ease",
+                    boxShadow: "0 1px 3px rgba(0,0,0,0.2)"
+                  }} />
+                </div>
+                <span style={{ fontSize: "14px", fontWeight: "500", color: "var(--text-secondary)" }}>
+                  Anonymous Mode {isAnonymous ? "Enabled" : "Disabled"}
+                </span>
+              </div>
+
+              <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: 0, marginTop: "5px" }}>
                 This is how you'll appear to other users
               </p>
             </>
