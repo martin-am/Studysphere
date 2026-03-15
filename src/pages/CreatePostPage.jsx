@@ -1,5 +1,6 @@
 // src/CreatePostPage.jsx
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { checkProfanity } from "../utils/profanityFilter";
@@ -472,34 +473,67 @@ export default function CreatePostPage() {
         </div>
       ) : !session ? (
         <div className="auth-card">
-          <div style={{ marginBottom: "16px", display: 'flex', justifyContent: 'center', color: 'var(--text-primary)' }}>
-            <AmenityIcon type="lock" size={64} />
+          <div style={{
+              marginBottom: '20px',
+              backgroundColor: 'rgba(255, 193, 7, 0.1)',
+              padding: '20px',
+              borderRadius: '50%',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+          }}>
+              <AmenityIcon type="lock" size={40} style={{ stroke: '#ffc107', strokeWidth: 2 }} />
           </div>
-          <h3>Authentication Required</h3>
-          <p>
+          <h3 style={{ margin: '0 0 10px 0', fontSize: '1.4rem', fontWeight: '700', color: 'var(--text-primary)' }}>Account Required</h3>
+          <p style={{ margin: '0 0 24px 0', color: 'var(--text-secondary)', fontSize: '1rem', lineHeight: '1.5' }}>
             You must be signed in to contribute to StudySphere. <br />
             Join the community to share updates, events, and find study buddies!
           </p>
-          <div className="auth-actions">
+          <div className="auth-actions" style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', maxWidth: '300px', margin: '0 auto' }}>
             <button
               onClick={() => setShowSignInModal(true)}
               className="btn-primary"
+              style={{
+                  padding: '14px',
+                  borderRadius: '12px',
+                  border: 'none',
+                  backgroundColor: '#007bff',
+                  color: 'white',
+                  fontWeight: '600',
+                  fontSize: '1rem',
+                  cursor: 'pointer',
+                  width: '100%',
+                  boxShadow: '0 4px 12px rgba(0, 123, 255, 0.2)'
+              }}
             >
               Sign In
             </button>
             <button
               onClick={() => navigate("/feed")}
               className="btn-secondary"
+              style={{
+                  padding: '14px',
+                  borderRadius: '12px',
+                  border: '1px solid var(--border-color)',
+                  backgroundColor: 'transparent',
+                  color: 'var(--text-secondary)',
+                  fontWeight: '600',
+                  fontSize: '1rem',
+                  cursor: 'pointer',
+                  width: '100%'
+              }}
             >
               Back to Feed
             </button>
           </div>
 
-          <SignInModal
-            isOpen={showSignInModal}
-            onClose={() => setShowSignInModal(false)}
-            onSuccess={() => setShowSignInModal(false)}
-          />
+          {showSignInModal && createPortal(
+            <SignInModal
+              isOpen={showSignInModal}
+              onClose={() => setShowSignInModal(false)}
+              onSuccess={() => setShowSignInModal(false)}
+            />, document.body
+          )}
         </div>
       ) : (
         <>
