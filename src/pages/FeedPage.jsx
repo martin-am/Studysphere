@@ -50,7 +50,14 @@ export default function FeedPage({ refreshTrigger = 0 }) {
             .select('vote_type')
             .eq('post_id', post.id);
 
-          // 2. NEW: Fetch Comment Count
+          // 2. Fetch Author Profile (New)
+          const { data: profile } = post.user_id ? await supabase
+            .from('users')
+            .select('display_name, profile_picture_url')
+            .eq('user_id', post.user_id)
+            .maybeSingle() : { data: null };
+
+          // 3. NEW: Fetch Comment Count
           // { count: 'exact', head: true } asks Supabase for just the number, not the actual data
           const { count: commentCount, error: commentError } = await supabase
             .from('post_comments')
@@ -63,6 +70,7 @@ export default function FeedPage({ refreshTrigger = 0 }) {
             const downvotes = votes.filter((v) => v.vote_type === 'down').length;
             return {
               ...post,
+              author: profile,
               upvotes,
               downvotes,
               myVote: myVoteData ? myVoteData.vote_type : null,

@@ -1,6 +1,7 @@
 // src/pages/ProfilePage.jsx
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "../supabaseClient";
 import { useTheme } from "../ThemeContext";
 import { signIn, signUp, signOut, getCurrentUser, onAuthStateChange, getAppClientIdSync } from "../services/authService";
 import { useFavorites } from "../features/spots/hooks/useFavorites";
@@ -9,6 +10,7 @@ import NotificationList from "../features/profile/components/NotificationList";
 import SpotCard from "../features/spots/components/SpotCard";
 import CalendarTab from "../features/profile/components/CalendarTab";
 import AuthRequiredModal from "../components/AuthRequiredModal";
+import FeedCard from "../features/feed/components/FeedCard";
 import { getUserProfile, updateUserProfile, isUsernameUnique } from "../services/userService";
 import "../features/spots/Spots.css";
 
@@ -37,11 +39,13 @@ export default function ProfilePage() {
   const [tempUsername, setTempUsername] = useState("");
   const [profilePicture, setProfilePicture] = useState(0);
   const [showAvatarModal, setShowAvatarModal] = useState(false);
-  const [activeTab, setActiveTab] = useState("favorites");
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [isAnonymous, setIsAnonymous] = useState(true);
   const [usernameError, setUsernameError] = useState("");
+  const [userPosts, setUserPosts] = useState([]);
+  const [upvotedPosts, setUpvotedPosts] = useState([]);
+  const [activeTab, setActiveTab] = useState("favorites"); // feeds favorites, posts, votes
   const [viewMode, setViewMode] = useState(() => {
     return localStorage.getItem('profileFavoritesViewMode') || 'list';
   });
@@ -163,6 +167,82 @@ export default function ProfilePage() {
       }
     };
   }, []);
+
+  // Fetch User Posts
+  useEffect(() => {
+    const fetchUserPosts = async () => {
+      if (!user) return;
+      try {
+        const { data, error } = await supabase
+          .from('feed_posts')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+        
+        // Transform to include counts and author (similar to FeedPage)
+        const enriched = await Promise.all((data || []).map(async (post) => {
+          const { count: comments } = await supabase.from('post_comments').select('*', { count: 'exact', head: true }).eq('post_id', post.id);
+          const { data: votes } = await supabase.from('post_votes').select('vote_type').eq('post_id', post.id);
+          const { data: profile } = await supabase.from('users').select('display_name, profile_picture_url').eq('user_id', post.user_id).maybeSingle();
+          
+          const up = votes?.filter(v => v.vote_type === 'up').length || 0;
+          const down = votes?.filter(v => v.vote_type === 'down').length || 0;
+          return { ...post, author: profile, upvotes: up, downvotes: down, comment_count: comments || 0 };
+        }));
+        
+        setUserPosts(enriched);
+      } catch (err) {
+        console.error('Error fetching user posts:', err);
+      }
+    };
+
+    const fetchUpvotedPosts = async () => {
+      if (!user) return;
+      try {
+        // Get post IDs the user upvoted
+        const { data: voteData, error: voteError } = await supabase
+          .from('post_votes')
+          .select('post_id')
+          .eq('client_id', user.id)
+          .eq('vote_type', 'up');
+
+        if (voteError) throw voteError;
+        
+        const postIds = voteData?.map(v => v.post_id) || [];
+        if (postIds.length === 0) {
+          setUpvotedPosts([]);
+          return;
+        }
+
+        const { data, error } = await supabase
+          .from('feed_posts')
+          .select('*')
+          .in('id', postIds)
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        const enriched = await Promise.all((data || []).map(async (post) => {
+          const { count: comments } = await supabase.from('post_comments').select('*', { count: 'exact', head: true }).eq('post_id', post.id);
+          const { data: votes } = await supabase.from('post_votes').select('vote_type').eq('post_id', post.id);
+          const { data: profile } = await supabase.from('users').select('display_name, profile_picture_url').eq('user_id', post.user_id).maybeSingle();
+          
+          const up = votes?.filter(v => v.vote_type === 'up').length || 0;
+          const down = votes?.filter(v => v.vote_type === 'down').length || 0;
+          return { ...post, author: profile, upvotes: up, downvotes: down, comment_count: comments || 0 };
+        }));
+
+        setUpvotedPosts(enriched);
+      } catch (err) {
+        console.error('Error fetching upvoted posts:', err);
+      }
+    };
+
+    if (activeTab === 'posts') fetchUserPosts();
+    if (activeTab === 'votes') fetchUpvotedPosts();
+  }, [user, activeTab]);
 
   const generateRandomUsername = async (userId) => {
     let uniqueName = "";
@@ -879,6 +959,18 @@ export default function ProfilePage() {
           Favorites
         </button>
         <button
+          style={tabStyle(activeTab === "posts")}
+          onClick={() => setActiveTab("posts")}
+        >
+          My Posts
+        </button>
+        <button
+          style={tabStyle(activeTab === "votes")}
+          onClick={() => setActiveTab("votes")}
+        >
+          My Votes
+        </button>
+        <button
           style={tabStyle(activeTab === "notifications")}
           onClick={() => setActiveTab("notifications")}
         >
@@ -891,78 +983,161 @@ export default function ProfilePage() {
           Calendar
         </button>
         <button
-          style={tabStyle(activeTab === "myposts")}
-          onClick={() => setActiveTab("myposts")}
+          style={tabStyle(activeTab === "settings")}
+          onClick={() => setActiveTab("settings")}
         >
-          My Posts
-        </button>
-        <button
-          style={tabStyle(activeTab === "upvotes")}
-          onClick={() => setActiveTab("upvotes")}
-        >
-          Upvotes
+          Summary
         </button>
       </div>
 
       {/* Content based on active tab */}
       <div style={{ minHeight: "300px" }}>
-        {/* Favorites Tab */}
-        {activeTab === "favorites" && (
-          <div style={sectionStyle}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px" }}>
-              <h2 style={{ ...sectionTitleStyle, marginBottom: 0 }}>My Favorite Spots</h2>
-              <div className="view-toggle-container">
-                <button
-                  className={`view-toggle-btn ${viewMode === 'list' ? 'active' : ''}`}
-                  onClick={() => handleViewModeChange('list')}
-                  aria-label="List view"
-                >
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-                </button>
-                <button
-                  className={`view-toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
-                  onClick={() => handleViewModeChange('grid')}
-                  aria-label="Grid view"
-                >
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-                </button>
+        {/* Tab Content */}
+        <div style={{ padding: "0" }}>
+          {activeTab === "favorites" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+              <div style={sectionStyle}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px" }}>
+                  <h2 style={{ ...sectionTitleStyle, marginBottom: 0 }}>My Favorite Spots</h2>
+                  <div className="view-toggle-container">
+                    <button
+                      className={`view-toggle-btn ${viewMode === 'list' ? 'active' : ''}`}
+                      onClick={() => handleViewModeChange('list')}
+                      aria-label="List view"
+                    >
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                    </button>
+                    <button
+                      className={`view-toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
+                      onClick={() => handleViewModeChange('grid')}
+                      aria-label="Grid view"
+                    >
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                    </button>
+                  </div>
+                </div>
+                <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginBottom: "15px" }}>
+                  You'll get notifications when others post about these locations.
+                </p>
+
+                {!user ? (
+                  <div style={{ color: "var(--text-secondary)", fontSize: "14px", fontStyle: "italic" }}>
+                    Sign in to favorite spots.
+                  </div>
+                ) : favLoading ? (
+                  <div style={{ color: "var(--text-secondary)", fontSize: "14px" }}>Loading favorites...</div>
+                ) : favorites.length === 0 ? (
+                  <div style={{ color: "var(--text-secondary)", fontSize: "14px", fontStyle: "italic" }}>
+                    No favorites yet. Start favoriting spots to get updates!
+                  </div>
+                ) : (
+                  <div className={`spots-grid view-${viewMode}`} style={{ marginTop: "20px" }}>
+                    {favorites.map(favId => {
+                      const spot = studySpots.find(s => s.id === favId);
+                      if (!spot) return null;
+                      return (
+                        <div key={favId} className="spot-card-wrapper">
+                          <SpotCard
+                            spot={spot}
+                            onClick={() => navigate(`/spots/${spot.id}`)}
+                            showLiveStatus={true}
+                            verboseStatus={viewMode === 'list'}
+                            style={{ height: '100%' }}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
-            <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginBottom: "15px" }}>
-              You'll get notifications when others post about these locations.
-            </p>
+          )}
 
-            {!user ? (
-              <div style={{ color: "var(--text-secondary)", fontSize: "14px", fontStyle: "italic" }}>
-                Sign in to favorite spots.
+          {activeTab === "posts" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: "15px", padding: "10px" }}>
+              {userPosts.length > 0 ? (
+                userPosts.map(post => (
+                  <FeedCard key={post.id} post={post} />
+                ))
+              ) : (
+                <div style={{ textAlign: "center", padding: "40px", color: "var(--text-secondary)" }}>
+                  <p>You haven't posted anything yet.</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === "votes" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: "15px", padding: "10px" }}>
+              {upvotedPosts.length > 0 ? (
+                upvotedPosts.map(post => (
+                  <FeedCard key={post.id} post={post} />
+                ))
+              ) : (
+                <div style={{ textAlign: "center", padding: "40px", color: "var(--text-secondary)" }}>
+                  <p>You haven't upvoted any posts yet.</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === "settings" && (
+            <div style={sectionStyle}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px" }}>
+                <h2 style={{ ...sectionTitleStyle, marginBottom: 0 }}>My Favorite Spots</h2>
+                <div className="view-toggle-container">
+                  <button
+                    className={`view-toggle-btn ${viewMode === 'list' ? 'active' : ''}`}
+                    onClick={() => handleViewModeChange('list')}
+                    aria-label="List view"
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                  </button>
+                  <button
+                    className={`view-toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
+                    onClick={() => handleViewModeChange('grid')}
+                    aria-label="Grid view"
+                  >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                  </button>
+                </div>
               </div>
-            ) : favLoading ? (
-              <div style={{ color: "var(--text-secondary)", fontSize: "14px" }}>Loading favorites...</div>
-            ) : favorites.length === 0 ? (
-              <div style={{ color: "var(--text-secondary)", fontSize: "14px", fontStyle: "italic" }}>
-                No favorites yet. Start favoriting spots to get updates!
-              </div>
-            ) : (
-              <div className={`spots-grid view-${viewMode}`} style={{ marginTop: "20px" }}>
-                {favorites.map(favId => {
-                  const spot = studySpots.find(s => s.id === favId);
-                  if (!spot) return null;
-                  return (
-                    <div key={favId} className="spot-card-wrapper">
-                      <SpotCard
-                        spot={spot}
-                        onClick={() => navigate(`/spots/${spot.id}`)}
-                        showLiveStatus={true}
-                        verboseStatus={viewMode === 'list'}
-                        style={{ height: '100%' }}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
+              <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginBottom: "15px" }}>
+                You'll get notifications when others post about these locations.
+              </p>
+
+              {!user ? (
+                <div style={{ color: "var(--text-secondary)", fontSize: "14px", fontStyle: "italic" }}>
+                  Sign in to favorite spots.
+                </div>
+              ) : favLoading ? (
+                <div style={{ color: "var(--text-secondary)", fontSize: "14px" }}>Loading favorites...</div>
+              ) : favorites.length === 0 ? (
+                <div style={{ color: "var(--text-secondary)", fontSize: "14px", fontStyle: "italic" }}>
+                  No favorites yet. Start favoriting spots to get updates!
+                </div>
+              ) : (
+                <div className={`spots-grid view-${viewMode}`} style={{ marginTop: "20px" }}>
+                  {favorites.map(favId => {
+                    const spot = studySpots.find(s => s.id === favId);
+                    if (!spot) return null;
+                    return (
+                      <div key={favId} className="spot-card-wrapper">
+                        <SpotCard
+                          spot={spot}
+                          onClick={() => navigate(`/spots/${spot.id}`)}
+                          showLiveStatus={true}
+                          verboseStatus={viewMode === 'list'}
+                          style={{ height: '100%' }}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Notifications Tab */}
         {activeTab === "notifications" && (
@@ -982,26 +1157,6 @@ export default function ProfilePage() {
         {activeTab === "calendar" && (
           <div style={sectionStyle}>
             <CalendarTab />
-          </div>
-        )}
-
-        {/* My Posts Tab */}
-        {activeTab === "myposts" && (
-          <div style={sectionStyle}>
-            <h2 style={sectionTitleStyle}>My Posts</h2>
-            <div style={{ color: "var(--text-secondary)", fontSize: "14px", fontStyle: "italic" }}>
-              Your posts will appear here. This feature is coming soon!
-            </div>
-          </div>
-        )}
-
-        {/* My Upvotes Tab */}
-        {activeTab === "upvotes" && (
-          <div style={sectionStyle}>
-            <h2 style={sectionTitleStyle}>My Upvotes</h2>
-            <div style={{ color: "var(--text-secondary)", fontSize: "14px", fontStyle: "italic" }}>
-              Posts you've upvoted will appear here. This feature is coming soon!
-            </div>
           </div>
         )}
       </div>

@@ -379,20 +379,6 @@ export default function CreatePostPage() {
 
           if (fbError) throw fbError;
           data = fbData;
-        } else if (insertError.message && insertError.message.includes("post_type")) {
-          // Try without post_type
-          const fallbackData = {
-            text: postContent + (imageUrls.length > 0 ? `\n\n[Images: ${imageUrls.join(', ')}]` : ''),
-            user_id: clientId,
-            spot_id: selectedBuilding ? Number(selectedBuilding) : null,
-            room_id: finalRoomId,
-          };
-
-          const { data: fbData, error: fbError } = await supabase
-            .from("feed_posts")
-            .insert([fallbackData])
-            .select();
-
           if (fbError) throw fbError;
           data = fbData;
         } else {

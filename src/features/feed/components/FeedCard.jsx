@@ -224,15 +224,53 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     });
   };
 
+  const author = post.author || {};
+  const isPostAnonymous = !post.user_id || author.display_name === "Anonymous User";
+  const authorDisplayName = isPostAnonymous ? "Anonymous User" : (author.display_name || "Anonymous Student");
+
+  // Avatar Options (sync with ProfilePage)
+  const avatarOptions = [
+    "/profile-icons/avatar-0.png",
+    "/profile-icons/avatar-1.png",
+    "/profile-icons/avatar-2.png",
+    "/profile-icons/avatar-3.png",
+    "/profile-icons/avatar-4.png",
+    "/profile-icons/avatar-5.png",
+    "/profile-icons/avatar-6.png",
+  ];
+
+  const renderAvatar = () => {
+    if (isPostAnonymous) {
+      // Use a consistent premium gradient for anonymous users
+      const anonymousGradient = 'linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%)';
+      return (
+        <div className="fc-avatar-container" style={{ background: anonymousGradient, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
+          <PawPrint size={20} />
+        </div>
+      );
+    }
+
+    const avatarIndex = parseInt(author.profile_picture_url, 10) || 0;
+    const avatarSrc = avatarOptions[avatarIndex] || avatarOptions[0];
+
+    return (
+      <div className="fc-avatar-container" style={{ border: '1px solid var(--border-color)', overflow: 'hidden' }}>
+        <img 
+          src={avatarSrc} 
+          alt={authorDisplayName} 
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+        />
+      </div>
+    );
+  };
+
   return (
     <div className="feed-card premium-card">
       <div className="fc-header">
         <div className="fc-header-left">
-          <div className="fc-avatar-container" style={{ background: avatarBackground, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
-            <PawPrint size={20} />
-          </div>
+          {renderAvatar()}
           <div className="fc-author-info">
-            <span className="fc-author-name">Anonymous Student</span>
+            <span className="fc-author-name">{authorDisplayName}</span>
             <span className="fc-timestamp">{formatTimeAgo(post.created_at)}</span>
           </div>
         </div>

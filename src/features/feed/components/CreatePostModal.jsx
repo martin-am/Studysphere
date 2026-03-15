@@ -186,11 +186,13 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }) {
       // Try to insert with post_type first
       let insertError = null;
 
+      const { data: { user } } = await supabase.auth.getUser();
+
       const insertResult = await supabase.from("feed_posts").insert([
         {
           text: cleanedText,
           post_type: postType,
-          user_id: null, // Keep this null for anonymous posts
+          user_id: user ? user.id : null,
           client_id: clientId,
         },
       ]);
