@@ -109,7 +109,7 @@ export default function CommentList({ postId, onCommentAdded }) {
                         <div key={comment.comment_id || comment.id} className="fc-comment-item">
                             <div className="fc-comment-meta">
                                 <span className={`fc-comment-author ${comment.is_anonymous ? 'anonymous' : ''}`}>
-                                    {comment.is_anonymous ? 'Anonymous User' : 'Someone'}
+                                    {comment.is_anonymous ? 'Anonymous User' : (comment.users?.display_name || 'Someone')}
                                 </span>
                                 <span className="fc-comment-time">{formatTimeAgo(comment.created_at)}</span>
                             </div>

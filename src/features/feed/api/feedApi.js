@@ -46,7 +46,12 @@ export const feedApi = {
     getComments: async (postId) => {
         const { data, error } = await supabase
             .from('post_comments')
-            .select('*')
+            .select(`
+                *,
+                users (
+                    display_name
+                )
+            `)
             .eq('post_id', postId)
             .order('created_at', { ascending: true });
 
