@@ -521,7 +521,7 @@ export default function CreatePostPage() {
             {[
               { id: "generic", label: "Post", iconType: "chat" },
               { id: "event", label: "Event", iconType: "event" },
-              { id: "study_group", label: "Study Group", iconType: "study_group" },
+              // { id: "study_group", label: "Study Group", iconType: "study_group" },
             ].map((type) => (
               <button
                 key={type.id}
