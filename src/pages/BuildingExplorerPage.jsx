@@ -380,6 +380,53 @@ export default function BuildingExplorerPage() {
                                     {buildingData.name}
                                 </motion.h1>
 
+                                {isDesktop && (
+                                    <motion.button
+                                        whileTap={{ scale: 0.9 }}
+                                        onClick={() => {
+                                            if (!isAuthed) {
+                                                setShowAuthModal(true);
+                                            } else {
+                                                toggleFavorite(buildingIdInt);
+                                            }
+                                        }}
+                                        style={{
+                                            background: 'none',
+                                            border: 'none',
+                                            padding: 0,
+                                            marginTop: '4px',
+                                            cursor: 'pointer',
+                                            flexShrink: 0,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))'
+                                        }}
+                                    >
+                                        <AmenityIcon
+                                            type="heart"
+                                            size={28}
+                                            style={{
+                                                fill: favorites.includes(buildingIdInt) ? '#ff4081' : 'rgba(0,0,0,0.3)',
+                                                stroke: favorites.includes(buildingIdInt) ? '#ff4081' : 'white',
+                                                strokeWidth: 2.5
+                                            }}
+                                        />
+                                    </motion.button>
+                                )}
+                            </div>
+                            <motion.span
+                                initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
+                                style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.9)', textShadow: '0 1px 3px rgba(0,0,0,0.6)' }}
+                            >
+                                {/* Metadata */}
+                                Open until 2:00 AM • {buildingData.averageBusyness > 70 ? 'Very Busy' : 'Quiet'}
+                            </motion.span>
+                        </div>
+
+                        {/* Actions Group */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0, paddingBottom: '2px' }}>
+                            {!isDesktop && (
                                 <motion.button
                                     whileTap={{ scale: 0.9 }}
                                     onClick={() => {
@@ -393,9 +440,7 @@ export default function BuildingExplorerPage() {
                                         background: 'none',
                                         border: 'none',
                                         padding: 0,
-                                        marginTop: '4px',
                                         cursor: 'pointer',
-                                        flexShrink: 0,
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
@@ -412,18 +457,8 @@ export default function BuildingExplorerPage() {
                                         }}
                                     />
                                 </motion.button>
-                            </div>
-                            <motion.span
-                                initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
-                                style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.9)', textShadow: '0 1px 3px rgba(0,0,0,0.6)' }}
-                            >
-                                {/* Metadata */}
-                                Open until 2:00 AM • {buildingData.averageBusyness > 70 ? 'Very Busy' : 'Quiet'}
-                            </motion.span>
-                        </div>
-
-                        {/* Actions Group */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0, paddingBottom: '2px' }}>
+                            )}
+                            
                             {/* Check-In Button */}
                             <motion.button
                                 whileTap={{ scale: 0.95 }}
