@@ -977,12 +977,6 @@ export default function ProfilePage() {
         >
           Calendar
         </button>
-        <button
-          style={tabStyle(activeTab === "settings")}
-          onClick={() => setActiveTab("settings")}
-        >
-          Summary
-        </button>
       </div>
 
       {/* Content based on active tab */}
@@ -1076,65 +1070,7 @@ export default function ProfilePage() {
             </div>
           )}
 
-          {activeTab === "settings" && (
-            <div style={sectionStyle}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px" }}>
-                <h2 style={{ ...sectionTitleStyle, marginBottom: 0 }}>My Favorite Spots</h2>
-                <div className="view-toggle-container">
-                  <button
-                    className={`view-toggle-btn ${viewMode === 'list' ? 'active' : ''}`}
-                    onClick={() => handleViewModeChange('list')}
-                    aria-label="List view"
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-                  </button>
-                  <button
-                    className={`view-toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
-                    onClick={() => handleViewModeChange('grid')}
-                    aria-label="Grid view"
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-                  </button>
-                </div>
-              </div>
-              <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginBottom: "15px" }}>
-                You'll get notifications when others post about these locations.
-              </p>
-
-              {!user ? (
-                <div style={{ color: "var(--text-secondary)", fontSize: "14px", fontStyle: "italic" }}>
-                  Sign in to favorite spots.
-                </div>
-              ) : favLoading ? (
-                <div style={{ color: "var(--text-secondary)", fontSize: "14px" }}>Loading favorites...</div>
-              ) : favorites.length === 0 ? (
-                <div style={{ color: "var(--text-secondary)", fontSize: "14px", fontStyle: "italic" }}>
-                  No favorites yet. Start favoriting spots to get updates!
-                </div>
-              ) : (
-                <div className={`spots-grid view-${viewMode}`} style={{ marginTop: "20px" }}>
-                  {favorites.map(favId => {
-                    const spot = studySpots.find(s => s.id === favId);
-                    if (!spot) return null;
-                    return (
-                      <div key={favId} className="spot-card-wrapper">
-                        <SpotCard
-                          spot={spot}
-                          onClick={() => navigate(`/spots/${spot.id}`)}
-                          showLiveStatus={true}
-                          verboseStatus={viewMode === 'list'}
-                          style={{ height: '100%' }}
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
         </div>
-
-        {/* Notifications Tab */}
         {activeTab === "notifications" && (
           <div style={sectionStyle}>
             <h2 style={sectionTitleStyle}>Notifications</h2>

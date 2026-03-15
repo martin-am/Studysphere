@@ -3,6 +3,7 @@ import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { feedApi } from '../../../features/feed/api/feedApi';
 import { checkProfanity } from '../../../utils/profanityFilter';
 import { supabase } from '../../../supabaseClient';
+import { PawPrint } from 'lucide-react';
 
 export default function CommentList({ postId, onCommentAdded }) {
     const queryClient = useQueryClient();
@@ -86,6 +87,60 @@ export default function CommentList({ postId, onCommentAdded }) {
         return "now";
     };
 
+    const avatarOptions = [
+        "/profile-icons/avatar-0.png",
+        "/profile-icons/avatar-1.png",
+        "/profile-icons/avatar-2.png",
+        "/profile-icons/avatar-3.png",
+        "/profile-icons/avatar-4.png",
+        "/profile-icons/avatar-5.png",
+        "/profile-icons/avatar-6.png",
+    ];
+
+    const renderCommentAvatar = (comment) => {
+        const isAnon = comment.is_anonymous;
+        const author = comment.users || {};
+        
+        if (isAnon) {
+            const anonymousGradient = 'linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%)';
+            return (
+                <div style={{ 
+                    width: '32px', 
+                    height: '32px', 
+                    borderRadius: '10px', 
+                    background: anonymousGradient, 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    color: 'white',
+                    flexShrink: 0
+                }}>
+                    <PawPrint size={14} />
+                </div>
+            );
+        }
+
+        const avatarIndex = parseInt(author.profile_picture_url, 10) || 0;
+        const avatarSrc = avatarOptions[avatarIndex] || avatarOptions[0];
+
+        return (
+            <div style={{ 
+                width: '32px', 
+                height: '32px', 
+                borderRadius: '10px', 
+                border: '1px solid var(--border-color)', 
+                overflow: 'hidden',
+                flexShrink: 0
+            }}>
+                <img 
+                    src={avatarSrc} 
+                    alt={author.display_name || 'User'} 
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                />
+            </div>
+        );
+    };
+
     return (
         <div className="fc-comments-container">
             {commentError && (
@@ -106,14 +161,17 @@ export default function CommentList({ postId, onCommentAdded }) {
                     </div>
                 ) : (
                     comments.map((comment) => (
-                        <div key={comment.comment_id || comment.id} className="fc-comment-item">
-                            <div className="fc-comment-meta">
-                                <span className={`fc-comment-author ${comment.is_anonymous ? 'anonymous' : ''}`}>
-                                    {comment.is_anonymous ? 'Anonymous User' : (comment.users?.display_name || 'Someone')}
-                                </span>
-                                <span className="fc-comment-time">{formatTimeAgo(comment.created_at)}</span>
+                        <div key={comment.comment_id || comment.id} className="fc-comment-item" style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                            {renderCommentAvatar(comment)}
+                            <div style={{ flex: 1 }}>
+                                <div className="fc-comment-meta">
+                                    <span className={`fc-comment-author ${comment.is_anonymous ? 'anonymous' : ''}`}>
+                                        {comment.is_anonymous ? 'Anonymous User' : (comment.users?.display_name || 'Someone')}
+                                    </span>
+                                    <span className="fc-comment-time">{formatTimeAgo(comment.created_at)}</span>
+                                </div>
+                                <div className="fc-comment-text">{comment.text}</div>
                             </div>
-                            <div className="fc-comment-text">{comment.text}</div>
                         </div>
                     ))
                 )}
