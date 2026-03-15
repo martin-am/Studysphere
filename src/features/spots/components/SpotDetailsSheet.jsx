@@ -13,14 +13,7 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
     const containerRef = useRef(null);
     const reviewFormRef = useRef(null);
 
-    // Scroll to the form after it opens
-    useEffect(() => {
-        if (isFormOpen && reviewFormRef.current) {
-            setTimeout(() => {
-                reviewFormRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }, 150);
-        }
-    }, [isFormOpen]);
+    // Auto-scroll removed to prevent mobile iOS scroll-lock bugs
 
     // Reset state when spot changes
     useEffect(() => {
@@ -92,7 +85,6 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                 borderTopRightRadius: '24px',
                 boxShadow: '0 -4px 20px rgba(0,0,0,0.1)',
                 overflowY: 'auto',
-                paddingBottom: '100px',
                 scrollBehavior: 'smooth',
                 position: 'relative',
                 zIndex: 2
@@ -418,6 +410,9 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                         </motion.div>
                     )}
                 </AnimatePresence>
+                
+                {/* Explicit spacer to fix iOS/Safari bugs ignoring paddingBottom on scroll containers */}
+                <div className="bottom-scroll-spacer" />
             </div>
         </div>
     );

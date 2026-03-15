@@ -2381,3 +2381,14 @@ html.dark-mode .sb-item.selected {
 .sb-reviews {
   font-size: 0.8rem;
 }
+
+/* SpotDetailsSheet mobile scroll fix */
+.bottom-scroll-spacer {
+  height: 120px;
+}
+
+@media (min-width: 768px) {
+  .bottom-scroll-spacer {
+    height: 80px;
+  }
+}

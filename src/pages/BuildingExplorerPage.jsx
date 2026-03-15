@@ -492,7 +492,10 @@ export default function BuildingExplorerPage() {
                                 // Let's simplify: Full screen cover for mobile detail for now, or nice card stack
                                 top: 0, left: 0, right: 0, bottom: 0,
                                 zIndex: 50,
-                                backgroundColor: 'var(--bg-primary)'
+                                backgroundColor: 'var(--bg-primary)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                overflow: 'hidden'
                             }}
                         >
                             {/* Mobile Back Button (Detail -> List) */}
