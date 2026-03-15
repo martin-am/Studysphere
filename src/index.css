@@ -982,12 +982,14 @@ html.dark-mode .custom-user-marker {
 
 /* 1. Modal Container */
 html.dark-mode .checkin-modal {
-  background-color: #1f2937 !important;
-  /* Dark Grey */
+  background-color: #1f2937 !important; /* Dark Grey for Map */
   border-top: 1px solid #374151;
-  /* Subtle top border */
   box-shadow: 0 -4px 25px rgba(0, 0, 0, 0.5);
-  /* Stronger shadow */
+}
+
+html.dark-mode .checkin-modal.theme-page {
+  background-color: var(--bg-primary) !important;
+  border-top: 1px solid var(--border-color);
 }
 
 /* 2. Typography (Headings & Messages) */

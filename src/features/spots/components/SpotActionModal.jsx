@@ -51,7 +51,7 @@ const isWithinRange = (userCoords, spotCoords, rangeMeters) => {
   return distance <= rangeMeters;
 };
 
-const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut, onClose, userLocation, initialMode = 'check-in' }) => {
+const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckOut, onClose, userLocation, initialMode = 'check-in', themeContext = 'map' }) => {
   // viewState: 'menu' | 'check-in' | 'checking-in' | 'checked-in' | 'error' | 'idle'
   const [viewState, setViewState] = useState(initialMode);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -330,7 +330,7 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
       <div className={`checkin-modal-backdrop ${isOpen ? 'open' : ''}`} onClick={onClose} />
       <div
         ref={modalRef}
-        className={`checkin-modal ${isOpen ? 'open' : ''}`}
+        className={`checkin-modal theme-${themeContext} ${isOpen ? 'open' : ''}`}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}

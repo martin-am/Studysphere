@@ -567,6 +567,7 @@ export default function BuildingExplorerPage() {
                 activeCheckIn={activeCheckIn}
                 // PASS LIVE LOCATION TO FIX DOUBLE TAP
                 userLocation={userLocation && { lat: userLocation.latitude, lng: userLocation.longitude }}
+                themeContext="page"
             />
             {/* Auth Modal */}
             < AuthRequiredModal

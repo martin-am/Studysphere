@@ -265,6 +265,7 @@ export default function FloorDetailPage() {
                 onCheckIn={async () => await handleCheckIn(buildingId)}
                 onCheckOut={handleCheckOut}
                 activeCheckIn={activeCheckIn}
+                themeContext="page"
             />
         </div>
     );
