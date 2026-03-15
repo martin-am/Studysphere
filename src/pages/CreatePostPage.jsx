@@ -339,7 +339,7 @@ export default function CreatePostPage() {
         }
 
         if (building && roomName && roomStatus) {
-          const statusText = roomStatus === 'Free' ? '**[Free]**' : roomStatus === 'Busy' ? '**[Busy]**' : '**[Class]**';
+          const statusText = roomStatus === 'Free' ? '**Free**' : roomStatus === 'Busy' ? '**Busy**' : '**Class**';
           postContent = `${statusText} **${building.name} - ${roomName} is ${roomStatus}**\n\n${postContent}`;
         }
       }
