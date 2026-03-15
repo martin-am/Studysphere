@@ -216,18 +216,20 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const renderTextWithBold = (text) => {
     if (!text) return null;
     
-    // Split by both bold markers and status tags
-    const parts = text.split(/(\*\*Free\*\*|\*\*Busy\*\*|\*\*Class\*\*|\*\*.*?\*\*)/g);
+    // Split by both bold markers and status tags (supporting both old [Free] and new Free formats)
+    const parts = text.split(/(\*\*\[?Free\]?\*\*|\*\*\[?Busy\]?\*\*|\*\*\[?Class\]?\*\*|\*\*.*?\*\*)/g);
     
     return parts.map((part, index) => {
       // Handle Status Badges
-      if (part === '**Free**') {
+      const cleanPart = part.replace(/\*\*/g, '').replace(/[\[\]]/g, '');
+      
+      if (cleanPart === 'Free') {
         return <span key={index} className="status-badge free">Free</span>;
       }
-      if (part === '**Busy**') {
+      if (cleanPart === 'Busy') {
         return <span key={index} className="status-badge busy">Busy</span>;
       }
-      if (part === '**Class**') {
+      if (cleanPart === 'Class') {
         return <span key={index} className="status-badge class">Class</span>;
       }
       
