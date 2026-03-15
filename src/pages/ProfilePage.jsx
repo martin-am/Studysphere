@@ -8,6 +8,7 @@ import { useSpots } from "../features/spots/context/SpotsContext";
 import NotificationList from "../features/profile/components/NotificationList";
 import SpotCard from "../features/spots/components/SpotCard";
 import CalendarTab from "../features/profile/components/CalendarTab";
+import AuthRequiredModal from "../components/AuthRequiredModal";
 import "../features/spots/Spots.css";
 
 export default function ProfilePage() {
@@ -30,13 +31,14 @@ export default function ProfilePage() {
   const [user, setUser] = useState(null);
   const { favorites, toggleFavorite, loading: favLoading } = useFavorites();
   const { spots: studySpots } = useSpots(); // Use context data
-  const [username, setUsername] = useState("");
+  const [username, setUsername] = useState("Anonymous Student");
   const [isEditingUsername, setIsEditingUsername] = useState(false);
   const [tempUsername, setTempUsername] = useState("");
   const [profilePicture, setProfilePicture] = useState(0);
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [activeTab, setActiveTab] = useState("favorites");
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [viewMode, setViewMode] = useState(() => {
     return localStorage.getItem('profileFavoritesViewMode') || 'list';
   });
@@ -95,6 +97,10 @@ export default function ProfilePage() {
   };
 
   const handleUsernameEdit = () => {
+    if (!user) {
+      setShowAuthModal(true);
+      return;
+    }
     setTempUsername(username);
     setIsEditingUsername(true);
   };
@@ -570,7 +576,7 @@ export default function ProfilePage() {
             <>
               <div style={{ display: "flex", alignItems: "center", gap: "15px", flexWrap: "wrap" }}>
                 <span style={{ ...usernameTextStyle, fontSize: "clamp(20px, 5vw, 32px)" }}>
-                  {username || "Anonymous User"}
+                  {username || "Anonymous Student"}
                 </span>
                 <button
                   style={editButtonStyle}
@@ -1178,6 +1184,12 @@ export default function ProfilePage() {
           </div>
         </div>
       )}
+      {/* Auth Required Modal */}
+      <AuthRequiredModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        message="Sign in to change your username."
+      />
     </div>
   );
 }
