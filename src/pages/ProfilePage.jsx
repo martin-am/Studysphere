@@ -13,6 +13,7 @@ import CalendarTab from "../features/profile/components/CalendarTab";
 import AuthRequiredModal from "../components/AuthRequiredModal";
 import FeedCard from "../features/feed/components/FeedCard";
 import { getUserProfile, updateUserProfile, isUsernameUnique, generateRandomUsername } from "../services/userService";
+import SignInModal from "../components/SignInModal";
 import "../features/spots/Spots.css";
 
 export default function ProfilePage() {
@@ -26,11 +27,8 @@ export default function ProfilePage() {
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
   const [showSignInModal, setShowSignInModal] = useState(false);
-  const [isSigningUp, setIsSigningUp] = useState(false);
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [error, setError] = useState("");
+  const [profileError, setProfileError] = useState("");
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState(null);
   const { favorites, toggleFavorite, loading: favLoading } = useFavorites();
@@ -130,12 +128,9 @@ export default function ProfilePage() {
           setIsAnonymous(true);
         }
       } else {
-        // Local storage fallback for anonymous
-        const savedUsername = localStorage.getItem("username");
-        if (savedUsername) {
-          setUsername(savedUsername);
-          setIsAnonymous(localStorage.getItem("isAnonymous") === "true");
-        }
+        // Force fully anonymous mode when not signed in
+        setUsername("Anonymous User");
+        setIsAnonymous(true);
       }
     };
     checkUser();
@@ -158,8 +153,10 @@ export default function ProfilePage() {
           if (profile.email) setEmail(profile.email);
         }
       } else {
-        // Clear sensitive local data on sign out
+        // Clear sensitive local data and force anonymous mode on sign out
         localStorage.removeItem("userUuid");
+        setUsername("Anonymous User");
+        setIsAnonymous(true);
       }
     });
 
@@ -281,7 +278,8 @@ export default function ProfilePage() {
     });
 
     if (!result.success) {
-      setError(`Error updating anonymous state: ${result.error}`);
+      setProfileError(`Error updating anonymous state: ${result.error}`);
+      alert(`Error updating anonymous state: ${result.error}`);
       return;
     }
 
@@ -339,77 +337,6 @@ export default function ProfilePage() {
     setShowAvatarModal(false);
   };
 
-  // Handle sign up
-  const handleSignUp = async (e) => {
-    e.preventDefault();
-    setError("");
-
-    // Validation
-    if (!email.trim()) {
-      setError("Email is required");
-      return;
-    }
-    if (!password.trim()) {
-      setError("Password is required");
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError("Passwords do not match");
-      return;
-    }
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters");
-      return;
-    }
-
-    setLoading(true);
-    const result = await signUp(email, password);
-    setLoading(false);
-
-    if (!result.success) {
-      setError(result.error);
-    } else {
-      setError("");
-      alert(result.message);
-      setEmail("");
-      setPassword("");
-      setConfirmPassword("");
-      setIsSigningUp(false);
-    }
-  };
-
-  // Handle sign in
-  const handleSignInSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
-
-    if (!email.trim()) {
-      setError("Email is required");
-      return;
-    }
-    if (!password.trim()) {
-      setError("Password is required");
-      return;
-    }
-
-    setLoading(true);
-    const result = await signIn(email, password);
-    setLoading(false);
-
-    if (!result.success) {
-      setError(result.error);
-    } else {
-      setError("");
-      setUser(result.data.user);
-      alert(result.message);
-      setShowSignInModal(false);
-      setEmail("");
-      setPassword("");
-      setConfirmPassword("");
-      setIsSigningUp(false);
-    }
-  };
-
   // Handle sign out
   const handleSignOut = async () => {
     const result = await signOut();
@@ -424,11 +351,7 @@ export default function ProfilePage() {
   // Handle modal close
   const handleCloseModal = () => {
     setShowSignInModal(false);
-    setError("");
-    setEmail("");
-    setPassword("");
-    setConfirmPassword("");
-    setIsSigningUp(false);
+    setProfileError("");
   };
 
   const containerStyle = {
@@ -1476,47 +1399,14 @@ export default function ProfilePage() {
       )}
 
       {/* Sign In Modal */}
-      {showSignInModal && (
-        <div style={modalOverlayStyle} onClick={handleCloseModal}>
-          <div style={modalContentStyle} onClick={(e) => e.stopPropagation()}>
-            <h2 style={modalTitleStyle}>{isSigningUp ? "Create Account" : "Sign In"}</h2>
-            <form onSubmit={isSigningUp ? handleSignUp : handleSignInSubmit}>
-              <input
-                type="email"
-                placeholder="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                style={{ ...inputStyle, width: "100%", marginBottom: "10px" }}
-              />
-              <input
-                type="password"
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                style={{ ...inputStyle, width: "100%", marginBottom: "10px" }}
-              />
-              {isSigningUp && (
-                <input
-                  type="password"
-                  placeholder="Confirm Password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  style={{ ...inputStyle, width: "100%", marginBottom: "10px" }}
-                />
-              )}
-              {error && <p style={{ color: "#dc3545", fontSize: "14px" }}>{error}</p>}
-              <div style={{ display: "flex", gap: "10px" }}>
-                <button type="submit" style={buttonStyle}>
-                  {loading ? "Processing..." : isSigningUp ? "Sign Up" : "Sign In"}
-                </button>
-                <button type="button" onClick={() => setIsSigningUp(!isSigningUp)} style={{ ...buttonStyle, backgroundColor: "#6c757d" }}>
-                  {isSigningUp ? "Back to Sign In" : "Create Account"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <SignInModal
+        isOpen={showSignInModal}
+        onClose={handleCloseModal}
+        onSuccess={(newUser) => {
+          setUser(newUser);
+          setShowSignInModal(false);
+        }}
+      />
       {/* Auth Required Modal */}
       <AuthRequiredModal
         isOpen={showAuthModal}
