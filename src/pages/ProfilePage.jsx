@@ -141,6 +141,7 @@ export default function ProfilePage() {
       setUser(newUser);
       
       if (newUser) {
+        setClientId(newUser.id);
         const profile = await getUserProfile(newUser.id);
         if (profile) {
           setIsAnonymous(profile.is_anonymous ?? true);
@@ -157,6 +158,9 @@ export default function ProfilePage() {
         localStorage.removeItem("userUuid");
         setUsername("Anonymous User");
         setIsAnonymous(true);
+        // Refresh the client ID (anonymous UUID)
+        const id = getAppClientIdSync();
+        setClientId(id);
       }
     });
 
