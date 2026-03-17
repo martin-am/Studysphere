@@ -10,6 +10,7 @@ import ProfilePage from "./pages/ProfilePage";
 import CreatePostPage from "./pages/CreatePostPage";
 import GroupsPage from "./pages/GroupsPage";
 import GroupDetailPage from "./pages/GroupDetailPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 import { RoutingProvider, useRouting } from "./RoutingContext";
 import DirectionsBar from "./features/maps/components/DirectionsBar";
 import Header from "./Header";
@@ -85,6 +86,7 @@ function AppLayout() {
               <Route path="/create" element={<CreatePostPage />} />
               <Route path="/groups" element={<GroupsPage />} />
               <Route path="/groups/:groupId" element={<GroupDetailPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
             </Routes>
           </LayoutGroup>
         </AnimatePresence>
