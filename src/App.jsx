@@ -33,7 +33,6 @@ function AppLayout() {
   const handleScroll = () => {
     // Hide nav while scrolling
     setIsNavVisible(false);
-
     // Clear existing timer
     if (scrollTimer) {
       clearTimeout(scrollTimer);
