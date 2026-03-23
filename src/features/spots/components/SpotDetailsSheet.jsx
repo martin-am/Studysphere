@@ -407,6 +407,7 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
             initialIndex={0}
             isOpen={isImageViewerOpen}
             onClose={() => setIsImageViewerOpen(false)}
+            allowZoom={false}
         />
         </>
     );

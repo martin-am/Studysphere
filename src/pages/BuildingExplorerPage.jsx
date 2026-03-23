@@ -704,6 +704,7 @@ export default function BuildingExplorerPage() {
                 initialIndex={0}
                 isOpen={isHeroImageViewerOpen}
                 onClose={() => setIsHeroImageViewerOpen(false)}
+                allowZoom={false}
             />
         </div >
     );
