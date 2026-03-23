@@ -5,13 +5,16 @@ import AmenityIcon from '../../../features/spots/components/AmenityIcon';
 import ReviewForm from '../../../features/spots/components/ReviewForm';
 import { getHeroImage } from '../../../features/spots/components/SpotHero';
 import { supabase } from '../../../supabaseClient';
+import ImageViewer from '../../../components/ImageViewer';
 
 export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, onCheckIn, isCheckedIn, isLoading = false }) {
     const [isFormOpen, setIsFormOpen] = useState(false);
+    const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
     const [statusHistory, setStatusHistory] = useState([]);
     const [sortBy, setSortBy] = useState('newest'); // 'newest', 'rating_high', 'rating_low'
     const containerRef = useRef(null);
     const reviewFormRef = useRef(null);
+    const heroImage = getHeroImage(spot);
 
     // Auto-scroll removed to prevent mobile iOS scroll-lock bugs
 
@@ -75,6 +78,7 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
     }
 
     return (
+        <>
         <div
             ref={containerRef}
             className="sheet-container"
@@ -91,11 +95,14 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
             }}
         >
             {/* Compact Animated Hero Section */}
-            <div style={{ position: 'relative', height: '180px', overflow: 'hidden', backgroundColor: '#000' }}>
+            <div
+                onClick={() => setIsImageViewerOpen(true)}
+                style={{ position: 'relative', height: '180px', overflow: 'hidden', backgroundColor: '#000' }}
+            >
                 <AnimatePresence mode='popLayout'>
                     <motion.img
                         key={spot.id}
-                        src={getHeroImage(spot)}
+                        src={heroImage}
                         alt={spot.name || 'Spot Image'}
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
@@ -395,5 +402,12 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                 <div className="bottom-scroll-spacer" />
             </div>
         </div>
+        <ImageViewer
+            images={heroImage ? [heroImage] : []}
+            initialIndex={0}
+            isOpen={isImageViewerOpen}
+            onClose={() => setIsImageViewerOpen(false)}
+        />
+        </>
     );
 }

@@ -16,6 +16,7 @@ import SpotCarousel from '../features/spots/components/SpotCarousel'; // Fallbac
 import { useFavorites } from '../features/spots/hooks/useFavorites';
 import AmenityIcon from '../features/spots/components/AmenityIcon';
 import AuthRequiredModal from '../components/AuthRequiredModal';
+import ImageViewer from '../components/ImageViewer';
 import { useLocationContext } from '../features/maps/context/LocationContext';
 
 export default function BuildingExplorerPage() {
@@ -44,6 +45,7 @@ export default function BuildingExplorerPage() {
     // UI State
     const [isDesktop, setIsDesktop] = useState(window.innerWidth > 768);
     const [isCheckInModalOpen, setIsCheckInModalOpen] = useState(false);
+    const [isHeroImageViewerOpen, setIsHeroImageViewerOpen] = useState(false);
     const [showAuthModal, setShowAuthModal] = useState(false);
 
     // Check-in Hook
@@ -348,7 +350,10 @@ export default function BuildingExplorerPage() {
                 }}
             >
                 {/* Hero Image Background */}
-                <div style={{ position: 'relative', height: '140px', width: '100%', overflow: 'hidden' }}>
+                <div
+                    onClick={() => setIsHeroImageViewerOpen(true)}
+                    style={{ position: 'relative', height: '140px', width: '100%', overflow: 'hidden' }}
+                >
                     <motion.div
                         layoutId={`spot-img-${buildingIdInt}`}
                         transition={springTransition}
@@ -365,12 +370,17 @@ export default function BuildingExplorerPage() {
                     {/* Back Button (Fade in) */}
                     <motion.button
                         initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}
-                        onClick={handleBackFromBuilding}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            handleBackFromBuilding();
+                        }}
                         style={{
-                            position: 'absolute', top: '16px', left: '16px',
+                            position: 'fixed',
+                            top: 'calc(var(--header-height, 60px) + 12px)',
+                            left: '16px',
                             background: 'rgba(0,0,0,0.5)', border: 'none',
                             borderRadius: '50%', width: '36px', height: '36px',
-                            color: 'white', fontSize: '20px', cursor: 'pointer', zIndex: 10,
+                            color: 'white', fontSize: '20px', cursor: 'pointer', zIndex: 120,
                             display: 'flex', alignItems: 'center', justifyContent: 'center'
                         }}
                     >
@@ -395,7 +405,8 @@ export default function BuildingExplorerPage() {
                                 {isDesktop && (
                                     <motion.button
                                         whileTap={{ scale: 0.9 }}
-                                        onClick={() => {
+                                        onClick={(e) => {
+                                            e.stopPropagation();
                                             if (!isAuthed) {
                                                 setShowAuthModal(true);
                                             } else {
@@ -475,7 +486,8 @@ export default function BuildingExplorerPage() {
                             {!isDesktop && (
                                 <motion.button
                                     whileTap={{ scale: 0.9 }}
-                                    onClick={() => {
+                                    onClick={(e) => {
+                                        e.stopPropagation();
                                         if (!isAuthed) {
                                             setShowAuthModal(true);
                                         } else {
@@ -508,7 +520,10 @@ export default function BuildingExplorerPage() {
                             {/* Check-In Button */}
                             <motion.button
                                 whileTap={{ scale: 0.95 }}
-                                onClick={() => setIsCheckInModalOpen(true)}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setIsCheckInModalOpen(true);
+                                }}
                                 style={{
                                     padding: '8px 16px',
                                     borderRadius: '20px',
@@ -683,6 +698,12 @@ export default function BuildingExplorerPage() {
                 isOpen={showAuthModal}
                 onClose={() => setShowAuthModal(false)}
                 message="Sign in to favorite spots."
+            />
+            <ImageViewer
+                images={buildingData?.imageUrl ? [buildingData.imageUrl] : []}
+                initialIndex={0}
+                isOpen={isHeroImageViewerOpen}
+                onClose={() => setIsHeroImageViewerOpen(false)}
             />
         </div >
     );
