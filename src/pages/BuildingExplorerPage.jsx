@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'; // Added useRef
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { supabase } from '../supabaseClient';
 import { getCurrentUser } from '../services/authService';
@@ -21,6 +21,16 @@ import { useLocationContext } from '../features/maps/context/LocationContext';
 export default function BuildingExplorerPage() {
     const { buildingId } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
+
+    const handleBackFromBuilding = () => {
+        if (location.state?.fromSpotsList) {
+            navigate('/spots', { state: { skipSpotSharedLayout: true } });
+        } else {
+            navigate(-1);
+        }
+    };
+
     const [user, setUser] = useState(null);
     const [selectedFloorId, setSelectedFloorId] = useState(null);
     const [selectedSpot, setSelectedSpot] = useState(null);
@@ -355,7 +365,7 @@ export default function BuildingExplorerPage() {
                     {/* Back Button (Fade in) */}
                     <motion.button
                         initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}
-                        onClick={() => navigate(-1)}
+                        onClick={handleBackFromBuilding}
                         style={{
                             position: 'absolute', top: '16px', left: '16px',
                             background: 'rgba(0,0,0,0.5)', border: 'none',

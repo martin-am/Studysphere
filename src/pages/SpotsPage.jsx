@@ -1,6 +1,6 @@
 // src/SpotsPage.jsx
-import { useState, useMemo, useLayoutEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useMemo, useLayoutEffect, useEffect, useRef } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 // import { studySpots } from './studySpotsData'; // Removed static import
 import { useSpots } from '../features/spots/context/SpotsContext';
@@ -52,6 +52,9 @@ const BusynessBar = ({ percentage }) => {
 
 export default function SpotsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const skipReturnLayoutOnceRef = useRef(location.state?.skipSpotSharedLayout === true);
+  const [sharedLayoutReady, setSharedLayoutReady] = useState(() => !skipReturnLayoutOnceRef.current);
   const {
     searchQuery, setSearchQuery,
     filters, setFilters,
@@ -80,13 +83,22 @@ export default function SpotsPage() {
     }
   }, [scrollPosition]);
 
+  // After returning from a building, skip shared layout for one paint cycle, then re-enable for the next open
+  useEffect(() => {
+    if (!skipReturnLayoutOnceRef.current) return;
+    skipReturnLayoutOnceRef.current = false;
+    navigate('/spots', { replace: true, state: {} });
+    const t = window.setTimeout(() => setSharedLayoutReady(true), 350);
+    return () => window.clearTimeout(t);
+  }, [navigate]);
+
   const handleSpotClick = (spot) => {
     const scrollContainer = document.getElementById('main-scroll-container');
     if (scrollContainer) {
       setScrollPosition(scrollContainer.scrollTop);
     }
     setLastClickedId(spot.id);
-    navigate(`/spots/${spot.id}`);
+    navigate(`/spots/${spot.id}`, { state: { fromSpotsList: true } });
   };
 
   // Filter and search the spots
@@ -210,6 +222,7 @@ export default function SpotsPage() {
                   verboseStatus={true}
                   showLiveStatus={true}
                   style={{ height: '100%' }}
+                  disableSharedLayout={!sharedLayoutReady}
                 />
               </div>
             ))}
