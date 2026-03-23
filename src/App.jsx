@@ -37,7 +37,6 @@ function AppLayout() {
     if (scrollTimer) {
       clearTimeout(scrollTimer);
     }
-
     // Show nav again after scrolling stops (paused)
     const newTimer = setTimeout(() => {
       setIsNavVisible(true);
