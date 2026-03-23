@@ -184,7 +184,7 @@ export default function ReviewForm({ floorId, buildingId, spotId, user, onReview
 
     // ─── Form Content ───────────────────────────────────────────
     return (
-        <div style={{ paddingTop: '4px', paddingBottom: '8px' }}>
+        <div style={{ paddingTop: '4px', paddingBottom: '32px', maxWidth: '500px', margin: '0 auto', width: '100%' }}>
             {/* Section title */}
             <h3 style={{
                 margin: '0 0 20px 0',
@@ -287,7 +287,7 @@ export default function ReviewForm({ floorId, buildingId, spotId, user, onReview
                             border: '1px solid var(--border-color)',
                             backgroundColor: 'var(--bg-secondary)',
                             color: 'var(--text-primary)',
-                            fontSize: '0.875rem',
+                            fontSize: '16px', // 16px prevents iOS Safari auto-zoom trap
                             lineHeight: '1.6',
                             resize: 'none',
                             boxSizing: 'border-box',

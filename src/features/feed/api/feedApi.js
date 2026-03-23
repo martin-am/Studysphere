@@ -46,7 +46,12 @@ export const feedApi = {
     getComments: async (postId) => {
         const { data, error } = await supabase
             .from('post_comments')
-            .select('*')
+            .select(`
+                *,
+                users (
+                    display_name
+                )
+            `)
             .eq('post_id', postId)
             .order('created_at', { ascending: true });
 
@@ -54,7 +59,7 @@ export const feedApi = {
         return data || [];
     },
 
-    addComment: async ({ postId, userId, userEmail, text }) => {
+    addComment: async ({ postId, userId, userEmail, text, isAnonymous }) => {
         const { data, error } = await supabase
             .from('post_comments')
             .insert([
@@ -63,6 +68,7 @@ export const feedApi = {
                     user_id: userId,
                     user_email: userEmail,
                     text,
+                    is_anonymous: isAnonymous,
                 },
             ])
             .select();

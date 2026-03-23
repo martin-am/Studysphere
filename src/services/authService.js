@@ -1,5 +1,6 @@
 // src/services/authService.js
 import { supabase } from '../supabaseClient';
+import { updateUserProfile } from './userService';
 
 /**
  * Sign up a new user with email and password
@@ -24,6 +25,13 @@ export const signUp = async (email, password) => {
 
       // Update local storage so that logout maintains the same UUID and avoids double-counting!
       localStorage.setItem('anon_client_uuid', data.user.id);
+
+      // Create/Update user profile in public.users
+      await updateUserProfile(data.user.id, {
+        email: data.user.email,
+        display_name: "Anonymous Student", // Default name for new users
+        role: 'USER'
+      });
 
       if (oldClientId && oldClientId !== data.user.id) {
         try {
@@ -70,6 +78,11 @@ export const signIn = async (email, password) => {
 
       // Update local storage so that logout maintains the same UUID and avoids double-counting!
       localStorage.setItem('anon_client_uuid', data.user.id);
+
+      // Sync user profile in public.users (don't overwrite display_name if it exists)
+      await updateUserProfile(data.user.id, {
+        email: data.user.email
+      });
 
       if (oldClientId && oldClientId !== data.user.id) {
         try {

@@ -58,11 +58,13 @@ export default function BuildingExplorerPage() {
         id: buildingIdInt,
         name: "Loading...",
         imageUrl: "",
-        averageBusyness: 0,
+        busynessPercentage: 0,
         amenities: {}
     };
 
-    const buildingData = spots.find(b => b.id === buildingIdInt) || (spots.length > 0 ? spots[0] : fallbackSpot);
+    const buildingData = useMemo(() => {
+        return spots.find(b => Number(b.id) === Number(buildingIdInt)) || (spots.length > 0 ? spots[0] : fallbackSpot);
+    }, [spots, buildingIdInt]);
 
     // Generate floors dynamically based on buildingData.totalFloors
     const floors = useMemo(() => {
@@ -283,8 +285,7 @@ export default function BuildingExplorerPage() {
                     try {
                         const notif = new Notification("Study Session Complete", {
                             body: "You have been automatically checked out.",
-                            icon: "https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png",
-                            requireInteraction: true
+                            icon: "https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png"
                         });
                         notif.onclick = function () { window.focus(); notif.close(); };
                     } catch (e) {
@@ -366,57 +367,154 @@ export default function BuildingExplorerPage() {
                         ←
                     </motion.button>
 
-                    {/* Title (Fade In - No Shared Element to avoid alignment issues) */}
-                    <div style={{ position: 'absolute', bottom: '16px', left: '20px', right: '20px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                            <motion.h1
-                                initial={{ opacity: 0, x: -20 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: 0.1, ...springTransition }}
-                                style={{ margin: 0, fontSize: '1.6rem', color: 'white', textShadow: '0 2px 4px rgba(0,0,0,0.5)' }}
-                            >
-                                {buildingData.name}
-                            </motion.h1>
+                    {/* Header Content (Text and Actions) */}
+                    <div style={{ position: 'absolute', bottom: '16px', left: '20px', right: '20px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '16px' }}>
+                        
+                        {/* Text Group */}
+                        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
+                                <motion.h1
+                                    initial={{ opacity: 0, x: -20 }}
+                                    animate={{ opacity: 1, x: 0 }}
+                                    transition={{ delay: 0.1, ...springTransition }}
+                                    style={{ margin: 0, fontSize: '1.6rem', color: 'white', textShadow: '0 2px 4px rgba(0,0,0,0.5)', lineHeight: '1.2' }}
+                                >
+                                    {buildingData.name}
+                                </motion.h1>
 
-                            <motion.button
-                                whileTap={{ scale: 0.9 }}
-                                onClick={() => {
-                                    if (!isAuthed) {
-                                        setShowAuthModal(true);
-                                    } else {
-                                        toggleFavorite(buildingIdInt);
-                                    }
+                                {isDesktop && (
+                                    <motion.button
+                                        whileTap={{ scale: 0.9 }}
+                                        onClick={() => {
+                                            if (!isAuthed) {
+                                                setShowAuthModal(true);
+                                            } else {
+                                                toggleFavorite(buildingIdInt);
+                                            }
+                                        }}
+                                        style={{
+                                            background: 'none',
+                                            border: 'none',
+                                            padding: 0,
+                                            marginTop: '4px',
+                                            cursor: 'pointer',
+                                            flexShrink: 0,
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))'
+                                        }}
+                                    >
+                                        <AmenityIcon
+                                            type="heart"
+                                            size={28}
+                                            style={{
+                                                fill: favorites.includes(buildingIdInt) ? '#ff4081' : 'rgba(0,0,0,0.3)',
+                                                stroke: favorites.includes(buildingIdInt) ? '#ff4081' : 'white',
+                                                strokeWidth: 2.5
+                                            }}
+                                        />
+                                    </motion.button>
+                                )}
+                            </div>
+                            
+                            {/* Standardized Busyness Badge */}
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                transition={{ delay: 0.2 }}
+                                style={{ 
+                                    display: 'flex', 
+                                    alignItems: 'center', 
+                                    gap: '8px',
+                                    marginTop: '2px'
                                 }}
-                                style={{
-                                    background: 'none',
-                                    border: 'none',
-                                    padding: 0,
-                                    cursor: 'pointer',
-                                    color: favorites.includes(buildingIdInt) ? '#ff4081' : 'rgba(255,255,255,0.7)',
+                            >
+                                <div style={{
                                     display: 'flex',
                                     alignItems: 'center',
-                                    justifyContent: 'center',
-                                    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))'
+                                    gap: '6px',
+                                    backgroundColor: 'rgba(0,0,0,0.4)',
+                                    padding: '4px 10px',
+                                    borderRadius: '12px',
+                                    backdropFilter: 'blur(8px)',
+                                    border: '1px solid rgba(255,255,255,0.1)'
+                                }}>
+                                    <div style={{
+                                        width: '8px',
+                                        height: '8px',
+                                        borderRadius: '50%',
+                                        backgroundColor: Number(buildingData?.busynessPercentage || 0) >= 80 ? '#ef4444' : 
+                                                         Number(buildingData?.busynessPercentage || 0) >= 60 ? '#f59e0b' : 
+                                                         Number(buildingData?.busynessPercentage || 0) >= 30 ? '#eab308' : '#22c55e'
+                                    }} />
+                                    <span style={{ fontSize: '0.85rem', color: 'white', fontWeight: '600' }}>
+                                        {Number(buildingData?.busynessPercentage || 0) >= 80 ? 'Very Busy' : 
+                                         Number(buildingData?.busynessPercentage || 0) >= 60 ? 'Moderately Busy' : 
+                                         Number(buildingData?.busynessPercentage || 0) >= 30 ? 'Somewhat Busy' : 'Not Busy'}
+                                    </span>
+                                </div>
+                                <span style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.8)', textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}>
+                                    • Open until 2:00 AM
+                                </span>
+                            </motion.div>
+                        </div>
+
+                        {/* Actions Group */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0, paddingBottom: '2px' }}>
+                            {!isDesktop && (
+                                <motion.button
+                                    whileTap={{ scale: 0.9 }}
+                                    onClick={() => {
+                                        if (!isAuthed) {
+                                            setShowAuthModal(true);
+                                        } else {
+                                            toggleFavorite(buildingIdInt);
+                                        }
+                                    }}
+                                    style={{
+                                        background: 'none',
+                                        border: 'none',
+                                        padding: 0,
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))'
+                                    }}
+                                >
+                                    <AmenityIcon
+                                        type="heart"
+                                        size={28}
+                                        style={{
+                                            fill: favorites.includes(buildingIdInt) ? '#ff4081' : 'rgba(0,0,0,0.3)',
+                                            stroke: favorites.includes(buildingIdInt) ? '#ff4081' : 'white',
+                                            strokeWidth: 2.5
+                                        }}
+                                    />
+                                </motion.button>
+                            )}
+                            
+                            {/* Check-In Button */}
+                            <motion.button
+                                whileTap={{ scale: 0.95 }}
+                                onClick={() => setIsCheckInModalOpen(true)}
+                                style={{
+                                    padding: '8px 16px',
+                                    borderRadius: '20px',
+                                    border: 'none',
+                                    backgroundColor: (activeCheckIn && activeCheckIn.location_id === buildingIdInt) ? '#ef4444' : '#22c55e',
+                                    color: 'white',
+                                    fontWeight: 'bold',
+                                    fontSize: '0.9rem',
+                                    cursor: 'pointer',
+                                    boxShadow: '0 2px 4px rgba(0,0,0,0.5)',
+                                    whiteSpace: 'nowrap'
                                 }}
                             >
-                                <AmenityIcon
-                                    type="heart"
-                                    size={28}
-                                    style={{
-                                        fill: favorites.includes(buildingIdInt) ? '#ff4081' : 'none',
-                                        stroke: favorites.includes(buildingIdInt) ? '#ff4081' : 'white',
-                                        strokeWidth: 2.5
-                                    }}
-                                />
+                                {(activeCheckIn && activeCheckIn.location_id === buildingIdInt) ? 'Check Out' : 'Check In'}
                             </motion.button>
                         </div>
-                        <motion.span
-                            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
-                            style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.9)' }}
-                        >
-                            {/* Metadata */}
-                            Open until 2:00 AM • {buildingData.averageBusyness > 70 ? 'Very Busy' : 'Quiet'}
-                        </motion.span>
                     </div>
                 </div>
 
@@ -492,7 +590,10 @@ export default function BuildingExplorerPage() {
                                 // Let's simplify: Full screen cover for mobile detail for now, or nice card stack
                                 top: 0, left: 0, right: 0, bottom: 0,
                                 zIndex: 50,
-                                backgroundColor: 'var(--bg-primary)'
+                                backgroundColor: 'var(--bg-primary)',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                overflow: 'hidden'
                             }}
                         >
                             {/* Mobile Back Button (Detail -> List) */}
@@ -554,16 +655,18 @@ export default function BuildingExplorerPage() {
                 isOpen={isCheckInModalOpen}
                 onClose={() => setIsCheckInModalOpen(false)}
                 location={{
-                    id: selectedSpot?.buildingId || buildingIdInt,
-                    name: buildingData?.name || 'This Spot',
-                    coords: buildingData?.coords // Pass coords to avoid lookup failure
+                    id: buildingIdInt,
+                    name: buildingData?.name || 'This Building',
+                    coords: buildingData?.coords, // Pass coords to avoid lookup failure
+                    busynessLevel: buildingData?.busynessPercentage
                 }}
-                // Pass the WRAPPED handler that deals with the timer
-                onCheckIn={async (id, duration) => await handleCheckInWithTimer(selectedSpot?.buildingId || buildingIdInt, duration)}
+                // Always check into the building since we moved the button to the header
+                onCheckIn={async (id, duration) => await handleCheckInWithTimer(buildingIdInt, duration)}
                 onCheckOut={handleCheckOutWrapper}
                 activeCheckIn={activeCheckIn}
                 // PASS LIVE LOCATION TO FIX DOUBLE TAP
                 userLocation={userLocation && { lat: userLocation.latitude, lng: userLocation.longitude }}
+                themeContext="page"
             />
             {/* Auth Modal */}
             < AuthRequiredModal

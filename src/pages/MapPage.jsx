@@ -488,6 +488,11 @@ export default function MapPage() {
     nearbyCountsRef.current = nearbyCounts;
   }, [nearbyCounts]);
 
+  const studySpotsRef = useRef(studySpots);
+  useEffect(() => {
+    studySpotsRef.current = studySpots;
+  }, [studySpots]);
+
   // --- STABLE DEPENDENCY FOR MARKERS ---
   // This ensures we only recreate DOM elements if the spots THEMSELVES change (id, coords, img),
   // not just when the busyness/context updates.
@@ -594,9 +599,9 @@ export default function MapPage() {
         const freshNearbyCounts = nearbyCountsRef.current || {};
         const userCount = freshNearbyCounts[spot.id] || 0;
 
-        let busynessLevel = 'low';
-        if (userCount >= 10) busynessLevel = 'high';
-        else if (userCount >= 5) busynessLevel = 'medium';
+        // Find this spot in the globally managed spots list to get the official busyness percentage
+        const spotData = studySpotsRef.current.find(s => s.id === spot.id);
+        const busynessLevel = spotData ? spotData.busynessPercentage : 0;
 
         setSelectedLocation({
           id: spot.id,
@@ -1167,6 +1172,34 @@ export default function MapPage() {
     resultMarkersRef.current = [];
   };
 
+  // --- Real-time Autocomplete Effect ---
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length === 0) {
+      setResults([]);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      const bboxParam = UCONN_BBOX.join(",");
+      const proximityParam = UCONN_CENTER.join(",");
+      const typesParam = "poi,address";
+      const url = `https://api.maptiler.com/geocoding/${encodeURIComponent(q)}.json?key=${MAPTILER_KEY}&limit=8&bbox=${bboxParam}&proximity=${proximityParam}&types=${typesParam}`;
+
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error(`Geocoding error ${resp.status}`);
+        const data = await resp.json();
+        const feats = (data.features || []).slice(0, 8);
+        setResults(feats);
+      } catch (err) {
+        console.error("Autocomplete error:", err);
+      }
+    }, 400); // 400ms debounce
+
+    return () => clearTimeout(timer);
+  }, [query]);
+
   const handleClearSearch = () => {
     setQuery("");     // Clear the text input
     setResults([]);   // Clear the results list
@@ -1258,24 +1291,42 @@ export default function MapPage() {
 
     setIsAutoPanEnabled(false);
 
+    // 1. Clear any existing "click" or previous search selection marker
     if (clickMarkerRef.current) { clickMarkerRef.current.remove(); clickMarkerRef.current = null; }
 
-    // Using zoom: 17 here to match your other zooms
+    // 2. Identify if this result corresponds to an existing Study Spot
+    // Comparison by name (text) AND coordinates proximity
+    const matchedSpot = studySpots.find(s => {
+      const nameMatch = s.name && feature.text && s.name.toLowerCase() === feature.text.toLowerCase();
+      const dist = Math.sqrt(Math.pow(s.coords[0] - lon, 2) + Math.pow(s.coords[1] - lat, 2));
+      return nameMatch || dist < 0.0001; // Approx 10m tolerance
+    });
+
+    // 3. ZOOM/FLY first
     map.flyTo({ center: [lon, lat], zoom: 17, essential: true });
 
-    const markerIndex = results.findIndex(r => r.id === feature.id);
-    const targetMarker = markerIndex !== -1 ? resultMarkersRef.current[markerIndex] : null;
+    // 4. Handle Popup logic (shared with markers)
+    const placeName = feature.text || "Result";
+    const fullAddress = feature.place_name || "";
+    const popup = createPopup(lon, lat, placeName, fullAddress);
 
-    if (targetMarker) {
-      if (popupRef.current) popupRef.current.remove();
-      targetMarker.togglePopup();
-      popupRef.current = targetMarker.getPopup();
+    // 5. If NOT a study spot, add the PAW ICON
+    if (!matchedSpot) {
+      const el = document.createElement('div');
+      el.className = 'custom-click-marker'; // Paw icon style
+      const pMarker = new maplibregl.Marker({ element: el })
+        .setLngLat([lon, lat])
+        .setPopup(popup)
+        .addTo(map);
+      
+      clickMarkerRef.current = pMarker;
+      pMarker.togglePopup();
+      popupRef.current = pMarker.getPopup();
     } else {
+      // It is a study spot. The blue dot is already there. Just show the popup!
       if (popupRef.current) popupRef.current.remove();
-      const placeName = feature.text || "Result";
-      const fullAddress = feature.place_name || "";
-      popupRef.current = createPopup(lon, lat, placeName, fullAddress);
-      popupRef.current.addTo(map);
+      popup.addTo(map);
+      popupRef.current = popup;
     }
   };
   // --- END SEARCH FUNCTIONS ---
@@ -1416,8 +1467,7 @@ export default function MapPage() {
               const notif = new Notification("Study Session Complete", {
                 body: "You have been automatically checked out.",
                 // Use a generic icon or remove this line if 404ing
-                icon: "https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png",
-                requireInteraction: true // Keeps notification on screen until user clicks
+                icon: "https://ezzzhvzjhybvbhmdsobw.supabase.co/storage/v1/object/public/Icons/PawIcon.png"
               });
 
               // Optional: Focus window when clicked
@@ -1537,9 +1587,7 @@ export default function MapPage() {
 
         {/* Your results container */}
         <div className="results-container">
-          {results.length === 0 ? (
-            <div className="no-results">No results yet. Search the campus or click the map.</div>
-          ) : (
+          {results.length > 0 && (
             <ul className="results-list">
               {results.map((r, i) => (
                 <li key={r.id || i} className="search-result-item" onClick={() => handleResultClick(r)}>

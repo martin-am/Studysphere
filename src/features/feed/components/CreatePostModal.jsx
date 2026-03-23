@@ -4,6 +4,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Calendar, Users, MessageSquare } from "lucide-react";
 import { supabase } from "../../../supabaseClient";
 import { checkProfanity } from "../../../utils/profanityFilter";
+import { updateUserProfile, generateRandomUsername } from "../../../services/userService";
+import { useEffect } from "react";
 
 export default function CreatePostModal({ isOpen, onClose, onPostCreated }) {
   const [postType, setPostType] = useState(null); // null, "event", "study_group", or "generic"
@@ -20,6 +22,55 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }) {
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [isAnonymous, setIsAnonymous] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(false);
+
+  // Sync with Profile Logic
+  useEffect(() => {
+    const fetchProfileAndInit = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        setIsInitialized(true);
+        return;
+      }
+
+      // Fetch actual DB state first
+      const { data: profile } = await supabase
+        .from('users')
+        .select('is_anonymous')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (profile) {
+        const dbAnon = profile.is_anonymous ?? true;
+        setIsAnonymous(dbAnon);
+        localStorage.setItem("isAnonymous", dbAnon.toString());
+      }
+      setIsInitialized(true);
+    };
+
+    fetchProfileAndInit();
+  }, [isOpen]); // Re-fetch when modal opens to stay synced
+
+  useEffect(() => {
+    const syncWithProfile = async () => {
+      if (!isInitialized) return;
+
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const currentAnonStatus = localStorage.getItem("isAnonymous") === "true";
+      if (isAnonymous === currentAnonStatus) return;
+
+      // Update DB - only the is_anonymous flag
+      await updateUserProfile(user.id, { is_anonymous: isAnonymous });
+      localStorage.setItem("isAnonymous", isAnonymous.toString());
+      // Trigger a storage event for other tabs to see (like ProfilePage)
+      window.dispatchEvent(new Event('storage'));
+    };
+
+    syncWithProfile();
+  }, [isAnonymous, isInitialized]);
 
   const modalOverlayStyle = {
     position: "fixed",
@@ -186,11 +237,14 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }) {
       // Try to insert with post_type first
       let insertError = null;
 
+      const { data: { user } } = await supabase.auth.getUser();
+
       const insertResult = await supabase.from("feed_posts").insert([
         {
           text: cleanedText,
           post_type: postType,
-          user_id: null, // Keep this null for anonymous posts
+          user_id: user ? user.id : null,
+          is_anonymous: isAnonymous,
           client_id: clientId,
         },
       ]);
@@ -201,7 +255,8 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }) {
           const retryResult = await supabase.from("feed_posts").insert([
             {
               text: cleanedText,
-              user_id: clientId,
+              user_id: user ? user.id : clientId,
+              is_anonymous: isAnonymous,
             },
           ]);
 
@@ -303,6 +358,43 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }) {
                   />
                 </div>
               )}
+
+              {/* Anonymous Toggle */}
+              <div style={formGroupStyle}>
+                <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "10px", backgroundColor: "#f8f9fa", borderRadius: "8px", border: "1px solid #e9ecef" }}>
+                  <div 
+                    onClick={() => setIsAnonymous(!isAnonymous)}
+                    style={{
+                      width: "40px",
+                      height: "20px",
+                      backgroundColor: isAnonymous ? "#007bff" : "#ccc",
+                      borderRadius: "10px",
+                      position: "relative",
+                      cursor: "pointer",
+                      transition: "all 0.3s ease",
+                    }}
+                  >
+                    <div style={{
+                      position: "absolute",
+                      top: "2px",
+                      left: isAnonymous ? "22px" : "2px",
+                      width: "14px",
+                      height: "14px",
+                      backgroundColor: "white",
+                      borderRadius: "50%",
+                      transition: "all 0.3s ease",
+                    }} />
+                  </div>
+                  <span style={{ fontSize: "14px", fontWeight: "600", color: "#495057" }}>
+                    Post Anonymously
+                  </span>
+                </div>
+                <p style={{ fontSize: "11px", color: "#6c757d", marginTop: "5px", marginLeft: "5px" }}>
+                  {isAnonymous 
+                    ? "Your post will appear as 'Anonymous User'. This will also update your profile setting." 
+                    : "Your post will show your username. This will also update your profile setting."}
+                </p>
+              </div>
 
               {postType === "event" && (
                 <>

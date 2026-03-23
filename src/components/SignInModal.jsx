@@ -62,11 +62,25 @@ export default function SignInModal({ isOpen, onClose, onSuccess }) {
         }
 
         setLoading(true);
+
+        // Check if user exists first to give a better error message
+        const userExists = await checkUserExists(email);
+        if (!userExists) {
+            setLoading(false);
+            setError("No account found with this email. Please create an account.");
+            return;
+        }
+
         const result = await signIn(email, password);
         setLoading(false);
 
         if (!result.success) {
-            setError(result.error);
+            // Check for specific Supabase error for wrong password
+            if (result.error.includes("Invalid login credentials")) {
+                setError("Incorrect password. Please try again or reset your password.");
+            } else {
+                setError(result.error);
+            }
         } else {
             setError("");
             alert(result.message);

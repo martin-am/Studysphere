@@ -12,7 +12,7 @@ export default function FeedPage({ refreshTrigger = 0 }) {
   const [filteredPosts, setFilteredPosts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [activeFilter, setActiveFilter] = useState('latest'); // 'latest', 'hot', 'events', 'study_groups'
+  const [activeFilter, setActiveFilter] = useState('latest'); // 'latest', 'hot', 'events' // 'study_groups' removed
   const [anonClientUUID, setAnonClientUUID] = useState(null);
 
   useEffect(() => {
@@ -50,7 +50,14 @@ export default function FeedPage({ refreshTrigger = 0 }) {
             .select('vote_type')
             .eq('post_id', post.id);
 
-          // 2. NEW: Fetch Comment Count
+          // 2. Fetch Author Profile (New)
+          const { data: profile } = post.user_id ? await supabase
+            .from('users')
+            .select('display_name, profile_picture_url')
+            .eq('user_id', post.user_id)
+            .maybeSingle() : { data: null };
+
+          // 3. NEW: Fetch Comment Count
           // { count: 'exact', head: true } asks Supabase for just the number, not the actual data
           const { count: commentCount, error: commentError } = await supabase
             .from('post_comments')
@@ -63,6 +70,7 @@ export default function FeedPage({ refreshTrigger = 0 }) {
             const downvotes = votes.filter((v) => v.vote_type === 'down').length;
             return {
               ...post,
+              author: profile,
               upvotes,
               downvotes,
               myVote: myVoteData ? myVoteData.vote_type : null,
@@ -136,7 +144,7 @@ export default function FeedPage({ refreshTrigger = 0 }) {
   const getPostTypeFromText = (text) => {
     if (!text) return 'generic';
     if (text.includes('EVENT:')) return 'event';
-    if (text.includes('STUDY GROUP:')) return 'study_group';
+    // if (text.includes('STUDY GROUP:')) return 'study_group';
     return 'generic';
   };
 
@@ -156,12 +164,15 @@ export default function FeedPage({ refreshTrigger = 0 }) {
       filtered = filtered.filter((p) => {
         return p.post_type === 'event' || getPostTypeFromText(p.text) === 'event';
       });
-    } else if (activeFilter === 'study_groups') {
+    } 
+    /* 
+    else if (activeFilter === 'study_groups') {
       // Check post_type column first, then fall back to parsing text
       filtered = filtered.filter((p) => {
         return p.post_type === 'study_group' || getPostTypeFromText(p.text) === 'study_group';
       });
-    }
+    } 
+    */
     // 'latest' is the default sorting (already done in fetch)
 
     setFilteredPosts(filtered);
@@ -191,9 +202,12 @@ export default function FeedPage({ refreshTrigger = 0 }) {
     if (filteredPosts.length === 0) {
       if (activeFilter === 'events') {
         return <p className="feed-empty">No events posted yet.</p>;
-      } else if (activeFilter === 'study_groups') {
+      } 
+      /*
+      else if (activeFilter === 'study_groups') {
         return <p className="feed-empty">No study groups posted yet.</p>;
       }
+      */
       return <p className="feed-empty">No posts yet. Be the first!</p>;
     }
 
@@ -217,7 +231,7 @@ export default function FeedPage({ refreshTrigger = 0 }) {
           { id: 'latest', label: 'Latest' },
           { id: 'hot', label: 'Hot' },
           { id: 'events', label: 'Events' },
-          { id: 'study_groups', label: 'Study Groups' },
+          // { id: 'study_groups', label: 'Study Groups' },
         ].map((filter) => (
           <button
             key={filter.id}

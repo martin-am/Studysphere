@@ -53,28 +53,42 @@ export default function MessageBubble({ message, isOwn }) {
             {isFile && fileData.file_url && (
                 <>
                     {message.content && <div style={{ marginBottom: '6px' }}>{message.content}</div>}
-                    <a
-                        href={fileData.file_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="message-file-preview"
-                    >
-                        <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '24px', height: '24px' }}>{getFileIcon(fileData.file_type)}</span>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{
-                                fontSize: '12px', fontWeight: '600',
-                                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                            }}>
-                                {fileData.file_name || 'File'}
-                            </div>
-                            {fileData.file_size && (
-                                <div style={{ fontSize: '10px', opacity: 0.7 }}>
-                                    {formatFileSize(fileData.file_size)}
-                                </div>
-                            )}
+                    
+                    {fileData.file_type?.startsWith('image/') ? (
+                        <div 
+                            className="message-image-thumb-container"
+                            onClick={() => message.onImageClick?.(fileData.file_url, fileData.file_name)}
+                        >
+                            <img 
+                                src={fileData.file_url} 
+                                alt={fileData.file_name} 
+                                className="message-image-thumb"
+                            />
                         </div>
-                        <span style={{ fontSize: '14px' }}>↓</span>
-                    </a>
+                    ) : (
+                        <a
+                            href={fileData.file_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="message-file-preview"
+                        >
+                            <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '24px', height: '24px' }}>{getFileIcon(fileData.file_type)}</span>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                                <div style={{
+                                    fontSize: '12px', fontWeight: '600',
+                                    whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                                }}>
+                                    {fileData.file_name || 'File'}
+                                </div>
+                                {fileData.file_size && (
+                                    <div style={{ fontSize: '10px', opacity: 0.7 }}>
+                                        {formatFileSize(fileData.file_size)}
+                                    </div>
+                                )}
+                            </div>
+                            <span style={{ fontSize: '14px' }}>↓</span>
+                        </a>
+                    )}
                 </>
             )}
 
