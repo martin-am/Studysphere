@@ -8,7 +8,8 @@ import {
     createPreviewUrl,
     revokePreviewUrl,
     formatFileSize,
-    MAX_IMAGES
+    MAX_IMAGES,
+    convertHeicIfNeeded
 } from '../utils/imageUtils';
 
 export default function ImageUpload({
@@ -21,13 +22,27 @@ export default function ImageUpload({
     const [error, setError] = useState('');
     const fileInputRef = useRef(null);
 
-    const handleFiles = useCallback((files) => {
+    const handleFiles = useCallback(async (files) => {
         if (disabled) return;
 
         setError('');
+        
+        // Prevent unnecessary processing
+        let fileArr = Array.from(files);
+        const slotsLeft = maxImages - images.length;
+        if (fileArr.length > slotsLeft) {
+             fileArr = fileArr.slice(0, slotsLeft);
+             setError(`You can only upload up to ${maxImages} images per post.`);
+             setTimeout(() => setError(''), 4000);
+        }
+
+        const processedFiles = [];
+        for (const file of fileArr) {
+            processedFiles.push(await convertHeicIfNeeded(file));
+        }
 
         const { validFiles, errors } = validateImages(
-            Array.from(files),
+            processedFiles,
             images.length
         );
 
@@ -46,7 +61,7 @@ export default function ImageUpload({
 
             onImagesChange([...images, ...newImages]);
         }
-    }, [images, onImagesChange, disabled]);
+    }, [images, onImagesChange, disabled, maxImages]);
 
     const handleDragEnter = (e) => {
         e.preventDefault();
@@ -191,7 +206,7 @@ export default function ImageUpload({
                             </span>
                         </div>
                         <div className="dropzone-hint">
-                            JPG, PNG, WebP, GIF • Max {maxImages} images • 5MB each
+                            JPG, PNG, WebP, GIF, HEIC • Max {maxImages} images • 5MB each
                         </div>
                     </div>
                 </div>
