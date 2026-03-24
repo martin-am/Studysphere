@@ -1492,6 +1492,12 @@ html.dark-mode .time-label {
   animation: slideDown 0.3s ease;
 }
 
+html.dark-mode .image-upload-error {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.15) 0%, rgba(153, 27, 27, 0.15) 100%);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
+}
+
 .error-icon {
   font-size: 16px;
 }

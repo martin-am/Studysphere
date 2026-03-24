@@ -584,17 +584,22 @@ export default function CreatePostPage() {
             />
 
             {/* Upload Progress */}
-            {isLoading && uploadProgress > 0 && (
-              <div className="upload-progress-container">
-                <div className="progress-label">
-                  Uploading images... {uploadProgress}%
+            {isLoading && (
+              <div className="upload-progress-container" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div className="groups-spinner" style={{ width: '22px', height: '22px', borderWidth: '2px', borderColor: '#007bff', borderTopColor: 'transparent' }} />
+                  <div className="progress-label" style={{ margin: 0, fontSize: '1rem', color: 'var(--text-primary)' }}>
+                    {uploadProgress > 0 ? `Uploading images... ${uploadProgress}%` : `Preparing post...`}
+                  </div>
                 </div>
-                <div className="progress-track">
-                  <div
-                    className="progress-fill"
-                    style={{ width: `${uploadProgress}%` }}
-                  />
-                </div>
+                {images.length > 0 && uploadProgress > 0 && (
+                  <div className="progress-track" style={{ marginTop: '4px' }}>
+                    <div
+                      className="progress-fill"
+                      style={{ width: `${uploadProgress}%` }}
+                    />
+                  </div>
+                )}
               </div>
             )}
 

@@ -367,6 +367,12 @@ html.dark-mode .progress-track {
     align-items: center;
 }
 
+html.dark-mode .cp-error {
+    color: #ff7875;
+    background-color: rgba(255, 77, 79, 0.15);
+    border: 1px solid rgba(255, 77, 79, 0.3);
+}
+
 /* --- Action Buttons --- */
 .cp-actions {
     display: flex;

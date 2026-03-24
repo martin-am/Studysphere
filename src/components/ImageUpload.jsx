@@ -20,12 +20,14 @@ export default function ImageUpload({
 }) {
     const [isDragging, setIsDragging] = useState(false);
     const [error, setError] = useState('');
+    const [isProcessing, setIsProcessing] = useState(false);
     const fileInputRef = useRef(null);
 
     const handleFiles = useCallback(async (files) => {
-        if (disabled) return;
+        if (disabled || isProcessing) return;
 
         setError('');
+        setIsProcessing(true);
         
         // Prevent unnecessary processing
         let fileArr = Array.from(files);
@@ -61,7 +63,9 @@ export default function ImageUpload({
 
             onImagesChange([...images, ...newImages]);
         }
-    }, [images, onImagesChange, disabled, maxImages]);
+        
+        setIsProcessing(false);
+    }, [images, onImagesChange, disabled, maxImages, isProcessing]);
 
     const handleDragEnter = (e) => {
         e.preventDefault();
@@ -216,6 +220,14 @@ export default function ImageUpload({
             {images.length > 0 && (
                 <div className="image-count-indicator">
                     📷 {images.length}/{maxImages} images attached
+                </div>
+            )}
+
+            {/* Processing Indicator */}
+            {isProcessing && (
+                <div style={{ marginTop: '12px', padding: '12px', background: 'var(--bg-secondary)', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', border: '1px solid var(--border-light)' }}>
+                    <div className="groups-spinner" style={{ width: '18px', height: '18px', borderWidth: '2px' }} />
+                    <span style={{ fontSize: '0.9rem', color: 'var(--text-primary)', fontWeight: 500 }}>Processing attachment(s)...</span>
                 </div>
             )}
         </div>
