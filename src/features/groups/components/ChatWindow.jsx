@@ -11,6 +11,7 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
     const [previewImage, setPreviewImage] = useState(null); // { url, name }
     const [pendingFile, setPendingFile] = useState(null);
     const [pendingPreview, setPendingPreview] = useState(null);
+    const [isProcessingFile, setIsProcessingFile] = useState(false);
     const messagesEndRef = useRef(null);
     const fileInputRef = useRef(null);
     const messagesContainerRef = useRef(null);
@@ -68,6 +69,7 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
         const file = e.target.files[0];
         if (!file) return;
 
+        setIsProcessingFile(true);
         const processedFile = await convertHeicIfNeeded(file);
         
         setPendingFile(processedFile);
@@ -77,6 +79,7 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
             setPendingPreview(null);
         }
 
+        setIsProcessingFile(false);
         // Reset file input
         e.target.value = '';
     };
@@ -131,21 +134,34 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
 
             {/* Input bar wrapper */}
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-                {pendingFile && (
+                {isProcessingFile && (
+                    <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', gap: '12px', background: 'var(--bg-secondary)', borderTop: '1px solid var(--border-light)' }}>
+                        <div className="groups-spinner" style={{ width: '20px', height: '20px', borderWidth: '2px' }} />
+                        <div style={{ flex: 1, fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                            Converting / Processing...
+                        </div>
+                    </div>
+                )}
+                {pendingFile && !isProcessingFile && (
                     <div style={{ padding: '8px 16px', borderBottom: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', gap: '12px', background: 'var(--bg-secondary)', borderTop: '1px solid var(--border-light)' }}>
                         {pendingPreview ? (
-                            <img src={pendingPreview} alt="Preview" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '4px' }} />
+                            <img src={pendingPreview} alt="Preview" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '4px', opacity: sending ? 0.6 : 1 }} />
                         ) : (
-                            <div style={{ width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-tertiary)', borderRadius: '4px' }}>
+                            <div style={{ width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-tertiary)', borderRadius: '4px', opacity: sending ? 0.6 : 1 }}>
                                 <Paperclip size={20} />
                             </div>
                         )}
                         <div style={{ flex: 1, fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-primary)' }}>
                             {pendingFile.name}
+                            {sending && <span style={{ marginLeft: '12px', fontSize: '0.85rem', color: '#3b82f6', fontWeight: 500 }}>Uploading...</span>}
                         </div>
-                        <button onClick={handleRemovePendingFile} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', color: 'var(--text-secondary)' }} title="Remove file">
-                            <X size={16} />
-                        </button>
+                        {!sending ? (
+                            <button onClick={handleRemovePendingFile} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', color: 'var(--text-secondary)' }} title="Remove file">
+                                <X size={16} />
+                            </button>
+                        ) : (
+                            <div className="groups-spinner" style={{ width: '16px', height: '16px', borderWidth: '2px', marginRight: '4px' }} />
+                        )}
                     </div>
                 )}
                 {/* Input bar */}
