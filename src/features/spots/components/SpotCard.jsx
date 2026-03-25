@@ -6,7 +6,7 @@ import { getHeroImage } from '../../../features/spots/components/SpotHero';
 import { useFavorites } from '../../../features/spots/hooks/useFavorites';
 import AuthRequiredModal from '../../../components/AuthRequiredModal';
 
-export default function SpotCard({ spot, isSelected, onClick, style = {}, verboseStatus = false, showFavorite = true, showLiveStatus = false }) {
+export default function SpotCard({ spot, isSelected, onClick, style = {}, verboseStatus = false, showFavorite = true, showLiveStatus = false, disableSharedLayout = false }) {
     const { favorites, toggleFavorite, isAuthed } = useFavorites();
     const [showAuthModal, setShowAuthModal] = useState(false);
 
@@ -49,10 +49,13 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
 
     const amenityList = getAmenityList(spot.amenities);
 
+    const cardLayoutProps = disableSharedLayout ? {} : { layoutId: `spot-card-container-${spot.id}` };
+    const imgLayoutProps = disableSharedLayout ? {} : { layoutId: `spot-img-${spot.id}` };
+
     return (
         <>
             <motion.div
-                layoutId={`spot-card-container-${spot.id}`}
+                {...cardLayoutProps}
                 id={`spot-card-${spot.id}`}
                 onClick={onClick}
                 whileTap={{ scale: 0.98 }}
@@ -134,7 +137,7 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
                 {/* Thumbnail Image */}
                 <div className="spot-card-hero" style={{ height: '120px', overflow: 'hidden', position: 'relative' }}>
                     <motion.img
-                        layoutId={`spot-img-${spot.id}`}
+                        {...imgLayoutProps}
                         src={getHeroImage(spot)}
                         alt={spot.name}
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
