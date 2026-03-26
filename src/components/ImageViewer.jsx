@@ -10,7 +10,8 @@ export default function ImageViewer({
     images = [],
     initialIndex = 0,
     isOpen,
-    onClose
+    onClose,
+    allowZoom = true
 }) {
     const [currentIndex, setCurrentIndex] = useState(initialIndex);
     const [isZoomed, setIsZoomed] = useState(false);
@@ -72,6 +73,7 @@ export default function ImageViewer({
     }, [images.length]);
 
     const toggleZoom = () => {
+        if (!allowZoom) return;
         setIsZoomed(!isZoomed);
     };
 
@@ -164,7 +166,7 @@ export default function ImageViewer({
             )}
 
             {/* Main image container */}
-            <div className={`image-viewer-content ${isZoomed ? 'zoomed' : ''}`}>
+            <div className={`image-viewer-content ${allowZoom && isZoomed ? 'zoomed' : ''}`}>
                 {isLoading && (
                     <div className="image-viewer-loading">
                         <div className="loading-spinner" />
@@ -176,7 +178,7 @@ export default function ImageViewer({
                     className="image-viewer-img"
                     onClick={toggleZoom}
                     onLoad={() => setIsLoading(false)}
-                    style={{ cursor: isZoomed ? 'zoom-out' : 'zoom-in' }}
+                    style={{ cursor: allowZoom ? (isZoomed ? 'zoom-out' : 'zoom-in') : 'default' }}
                 />
             </div>
 
@@ -203,9 +205,11 @@ export default function ImageViewer({
             )}
 
             {/* Zoom indicator */}
-            <div className="image-viewer-zoom-hint">
-                {isZoomed ? 'Click to zoom out' : 'Click image to zoom'}
-            </div>
+            {allowZoom && (
+                <div className="image-viewer-zoom-hint">
+                    {isZoomed ? 'Click to zoom out' : 'Click image to zoom'}
+                </div>
+            )}
         </div>,
         document.body
     );

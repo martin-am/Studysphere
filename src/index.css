@@ -1,9 +1,8 @@
-/* src/index.css */
 :root {
   --nav-bar-height: 70px;
   /* Define the height here */
   --header-height: 60px;
-  /* NEW: Define header height */
+  /* Define header height */
 
   /* Light mode colors */
   --bg-primary: #ffffff;
@@ -55,32 +54,7 @@ html.dark-mode button:has(+ span) {
   color: white;
 }
 
-/* Custom Scrollbars for Dark Mode */
-html.dark-mode {
-  scrollbar-color: #555555 var(--bg-primary);
-  scrollbar-width: thin;
-}
 
-html.dark-mode ::-webkit-scrollbar {
-  width: 14px;
-  height: 14px;
-}
-
-html.dark-mode ::-webkit-scrollbar-track {
-  background: var(--bg-primary);
-}
-
-html.dark-mode ::-webkit-scrollbar-thumb {
-  background-color: #555555;
-  border-radius: 10px;
-  border: 3px solid var(--bg-primary);
-}
-
-html.dark-mode ::-webkit-scrollbar-thumb:hover {
-  background-color: #777777;
-}
-
-/* --- Global Resets & Base Styles --- */
 html,
 body {
   margin: 0;
@@ -295,16 +269,16 @@ html.dark-mode .spot-bubble-checkin-count {
 .sidebar {
   position: absolute;
   top: 20px;
-  /* Increased top offset slightly */
   left: 12px;
   z-index: 1500;
-  background: var(--bg-secondary);
+  background: var(--bg-primary);
   padding: 10px;
-  border-radius: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(12, 35, 64, 0.12);
   width: 90%;
   max-width: 320px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-  font-family: Arial, sans-serif;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   box-sizing: border-box;
   color: var(--text-primary);
 }
@@ -312,30 +286,42 @@ html.dark-mode .spot-bubble-checkin-count {
 .search-form {
   display: flex;
   gap: 8px;
+  align-items: center;
 }
 
 .search-input {
   flex: 1;
   padding: 8px 30px 8px 10px;
-  border-radius: 6px;
+  border-radius: 8px;
   border: 1px solid var(--border-color);
   font-size: 14px;
   min-width: 0;
   background-color: var(--bg-primary);
   color: var(--text-primary);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: rgba(12, 35, 64, 0.4);
+  box-shadow: 0 0 0 3px rgba(12, 35, 64, 0.1);
 }
 
 .search-button {
-  padding: 8px 10px;
-  border-radius: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
   border: none;
-  background: #007bff;
+  background: #0c2340;
   color: white;
   cursor: pointer;
+  font-weight: 700;
+  font-size: 14px;
+  font-family: inherit;
+  transition: background 0.15s ease;
 }
 
 .search-button:hover {
-  background: #0056b3;
+  background: #152a4a;
 }
 
 /* --- Search Results --- */
@@ -395,6 +381,7 @@ html.dark-mode .spot-bubble-checkin-count {
   margin-top: 8px;
   font-size: 12px;
   color: var(--text-secondary);
+  line-height: 1.35;
 }
 
 /* --- Error Message Toast --- */
@@ -581,32 +568,48 @@ html.dark-mode .recenter-button:hover {
 .input-wrapper {
   position: relative;
   flex: 1;
-  /* Makes the wrapper grow to fill space */
   display: flex;
-  /* Helps align input */
 }
 
 .clear-search-button {
   position: absolute;
-  right: 5px;
-  /* Position 5px from the right edge */
+  right: 6px;
   top: 50%;
   transform: translateY(-50%);
-  /* Vertically centers it */
   background: transparent;
   border: none;
-  font-size: 1.4rem;
-  /* Makes the 'X' larger */
-  color: #888;
+  font-size: 20px;
+  color: var(--text-secondary);
   cursor: pointer;
   padding: 0 5px;
   line-height: 1;
   z-index: 2;
-  /* Ensures it's above the input */
+  opacity: 0.78;
+  transition: opacity 0.16s ease, color 0.16s ease;
 }
 
 .clear-search-button:hover {
-  color: #000;
+  opacity: 1;
+  color: var(--text-primary);
+}
+
+html.dark-mode .sidebar {
+  border-color: rgba(224, 230, 237, 0.14);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+
+html.dark-mode .search-input:focus {
+  border-color: rgba(224, 230, 237, 0.35);
+  box-shadow: 0 0 0 3px rgba(224, 230, 237, 0.08);
+}
+
+html.dark-mode .search-button {
+  background: #e0e6ed;
+  color: #0c2340;
+}
+
+html.dark-mode .search-button:hover {
+  background: #ffffff;
 }
 
 /* --- Custom Spot Marker --- */
@@ -977,19 +980,30 @@ html.dark-mode .custom-user-marker {
   box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
 }
 
+.checkin-button.secondary {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  flex: 1;
+  box-shadow: none;
+}
+
+.checkin-button.secondary:hover {
+  background: var(--bg-secondary);
+  box-shadow: none;
+}
+
 
 /* --- DARK MODE OVERRIDE for Check-In Modal --- */
 
 /* 1. Modal Container */
 html.dark-mode .checkin-modal {
-  background-color: #1f2937 !important; /* Dark Grey for Map */
+  background-color: #1f2937 !important;
+  /* Dark Grey */
   border-top: 1px solid #374151;
+  /* Subtle top border */
   box-shadow: 0 -4px 25px rgba(0, 0, 0, 0.5);
-}
-
-html.dark-mode .checkin-modal.theme-page {
-  background-color: var(--bg-primary) !important;
-  border-top: 1px solid var(--border-color);
+  /* Stronger shadow */
 }
 
 /* 2. Typography (Headings & Messages) */
@@ -1020,23 +1034,9 @@ html.dark-mode .checkin-busyness-indicator,
 html.dark-mode .checkin-timer {
   background-color: #374151 !important;
   /* Dark grey container */
+  color: #e5e7eb !important;
+  /* Light text */
 }
-
-/* 5. Time Inputs */
-html.dark-mode .time-input {
-  background-color: #374151 !important;
-  color: white !important;
-  border-color: #4b5563 !important;
-}
-
-/* --- THEME OVERRIDES FOR PAGE CONTEXT --- */
-html.dark-mode .checkin-modal.theme-page .checkin-busyness-indicator,
-html.dark-mode .checkin-modal.theme-page .checkin-timer,
-html.dark-mode .checkin-modal.theme-page .time-input {
-  background-color: var(--bg-secondary) !important;
-  border-color: var(--border-color) !important;
-}
-
 
 html.dark-mode .checkin-busyness-label {
   color: #e5e7eb !important;
@@ -1233,42 +1233,44 @@ html.dark-mode .checkin-checkmark-check {
 
 /* --- Feed Filter Buttons --- */
 .feed-filter-btn {
-  padding: 8px 16px;
+  padding: 8px 18px;
   border: 1px solid var(--border-color);
-  border-radius: 20px;
-  background-color: var(--bg-secondary);
-  color: var(--text-primary);
+  border-radius: 6px;
+  background-color: transparent;
+  color: var(--text-secondary);
   cursor: pointer;
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: 0.8rem;
+  font-weight: 700;
   white-space: nowrap;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  transition: all 0.2s ease;
 }
 
 /* Hover State (Light Mode) */
 .feed-filter-btn:hover {
-  background-color: #e6e6e6;
-  /* Slightly darker than white */
+  background-color: rgba(12, 35, 64, 0.06);
+  border-color: var(--text-secondary);
 }
 
 /* Hover State (Dark Mode) */
 html.dark-mode .feed-filter-btn:hover {
-  background-color: #3d3d3d;
-  /* Lighter grey highlight */
+  background-color: rgba(255, 255, 255, 0.08);
   color: #fff;
 }
 
 /* Active State (Selected Button) */
 .feed-filter-btn.active {
-  background-color: #007bff;
+  background-color: #0c2340;
   color: white;
-  border-color: #007bff;
+  border-color: #0c2340;
 }
 
 /* Dark Mode Active State Adjustment */
 html.dark-mode .feed-filter-btn.active {
-  background-color: #0056b3;
-  border-color: #0056b3;
+  background-color: #e0e6ed;
+  color: #0c2340;
+  border-color: #e0e6ed;
 }
 
 /* Tablet and larger screens */
@@ -1434,6 +1436,7 @@ html.dark-mode .vote-btn.down-active {
 }
 
 .time-input[type=number] {
+  appearance: textfield;
   -moz-appearance: textfield;
   /* Firefox */
 }
@@ -1516,25 +1519,24 @@ html.dark-mode .image-upload-error {
 
 /* Dropzone */
 .image-upload-dropzone {
-  border: 2px dashed var(--border-color);
-  border-radius: 16px;
-  padding: 32px 24px;
+  border: 1px dashed var(--border-color);
+  border-radius: 10px;
+  padding: 28px 20px;
   text-align: center;
   cursor: pointer;
-  transition: all 0.3s ease;
-  background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+  transition: border-color 0.2s ease, background 0.2s ease;
+  background: var(--bg-primary);
 }
 
 .image-upload-dropzone:hover {
-  border-color: #007bff;
-  background: linear-gradient(135deg, #e7f3ff 0%, #f0f7ff 100%);
+  border-color: rgba(12, 35, 64, 0.28);
+  background: var(--bg-secondary);
 }
 
 .image-upload-dropzone.dragging {
-  border-color: #007bff;
-  background: linear-gradient(135deg, #dbeafe 0%, #e0f2fe 100%);
-  border-style: solid;
-  transform: scale(1.01);
+  border-color: #0c2340;
+  background: rgba(12, 35, 64, 0.04);
+  border-style: dashed;
 }
 
 .image-upload-dropzone.disabled {
@@ -1544,8 +1546,8 @@ html.dark-mode .image-upload-error {
 
 html.dark-mode .image-upload-dropzone:hover,
 html.dark-mode .image-upload-dropzone.dragging {
-  border-color: #60a5fa;
-  background: linear-gradient(135deg, #1e3a5f 0%, #1e293b 100%);
+  border-color: rgba(224, 230, 237, 0.3);
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .dropzone-content {
@@ -1562,8 +1564,12 @@ html.dark-mode .image-upload-dropzone.dragging {
 
 .image-upload-dropzone:hover .dropzone-icon,
 .image-upload-dropzone.dragging .dropzone-icon {
-  color: #007bff;
-  transform: scale(1.1);
+  color: #0c2340;
+}
+
+html.dark-mode .image-upload-dropzone:hover .dropzone-icon,
+html.dark-mode .image-upload-dropzone.dragging .dropzone-icon {
+  color: #e0e6ed;
 }
 
 .dropzone-text {
@@ -1587,6 +1593,81 @@ html.dark-mode .image-upload-dropzone.dragging {
   font-size: 16px;
   color: var(--text-secondary);
   opacity: 0.8;
+}
+
+.image-upload-compact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.image-upload-compact-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.image-upload-unified {
+  width: 100%;
+  border: 1px dashed rgba(12, 35, 64, 0.22);
+  border-radius: 8px;
+  padding: 10px 12px 9px;
+  color: var(--text-primary);
+  background: linear-gradient(180deg, rgba(12, 35, 64, 0.02), rgba(12, 35, 64, 0.04));
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.image-upload-unified__main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0c2340;
+}
+
+.image-upload-unified__sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.79rem;
+  color: var(--text-secondary);
+}
+
+.image-upload-unified:hover {
+  border-color: rgba(12, 35, 64, 0.34);
+  background: linear-gradient(180deg, rgba(12, 35, 64, 0.03), rgba(12, 35, 64, 0.07));
+}
+
+.image-upload-unified.dragging {
+  border-color: #0c2340;
+  background: rgba(12, 35, 64, 0.09);
+  transform: translateY(-1px);
+}
+
+.image-upload-unified.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+html.dark-mode .image-upload-unified {
+  border-color: rgba(224, 230, 237, 0.22);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.04));
+}
+
+html.dark-mode .image-upload-unified__main {
+  color: #e0e6ed;
+}
+
+html.dark-mode .image-upload-unified:hover {
+  border-color: rgba(224, 230, 237, 0.28);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.07));
+}
+
+html.dark-mode .image-upload-unified.dragging {
+  border-color: rgba(224, 230, 237, 0.45);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 /* Image Preview Grid */
@@ -1675,9 +1756,15 @@ html.dark-mode .image-upload-dropzone.dragging {
 }
 
 .image-add-more-btn:hover {
-  border-color: #007bff;
-  color: #007bff;
-  background: rgba(0, 123, 255, 0.05);
+  border-color: rgba(12, 35, 64, 0.35);
+  color: #0c2340;
+  background: rgba(12, 35, 64, 0.05);
+}
+
+html.dark-mode .image-add-more-btn:hover {
+  border-color: rgba(224, 230, 237, 0.3);
+  color: #e0e6ed;
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .image-add-more-btn .add-icon {
@@ -1694,17 +1781,19 @@ html.dark-mode .image-upload-dropzone.dragging {
 .image-count-indicator {
   margin-top: 12px;
   padding: 8px 12px;
-  background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+  background: rgba(12, 35, 64, 0.07);
+  border: 1px solid rgba(12, 35, 64, 0.12);
   border-radius: 8px;
   font-size: 13px;
-  font-weight: 500;
-  color: #0369a1;
+  font-weight: 600;
+  color: #0c2340;
   text-align: center;
 }
 
 html.dark-mode .image-count-indicator {
-  background: linear-gradient(135deg, #1e3a5f 0%, #1e293b 100%);
-  color: #7dd3fc;
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #e0e6ed;
 }
 
 /* =========================================
@@ -2427,15 +2516,4 @@ html.dark-mode .sb-item.selected {
 
 .sb-reviews {
   font-size: 0.8rem;
-}
-
-/* SpotDetailsSheet mobile scroll fix */
-.bottom-scroll-spacer {
-  height: 120px;
-}
-
-@media (min-width: 768px) {
-  .bottom-scroll-spacer {
-    height: 80px;
-  }
 }

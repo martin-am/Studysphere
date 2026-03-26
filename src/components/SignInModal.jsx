@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { signIn, signUp, resetPassword, checkUserExists } from "../services/authService";
 import { useNotifications } from "../features/profile/hooks/useNotifications";
+import "./SignInModal.css";
 
 export default function SignInModal({ isOpen, onClose, onSuccess }) {
     const { showToast } = useNotifications();
@@ -162,103 +163,19 @@ export default function SignInModal({ isOpen, onClose, onSuccess }) {
         onClose();
     };
 
-    // Styles
-    const modalOverlayStyle = {
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: "rgba(0, 0, 0, 0.5)",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        zIndex: 3000,
-        paddingTop: "60px",
-    };
-
-    const modalContentStyle = {
-        backgroundColor: "var(--bg-secondary)",
-        borderRadius: "12px",
-        padding: "30px",
-        maxWidth: "400px",
-        width: "90%",
-        boxShadow: "0 10px 40px rgba(0, 0, 0, 0.3)",
-    };
-
-    const modalTitleStyle = {
-        fontSize: "24px",
-        fontWeight: "bold",
-        color: "var(--text-primary)",
-        marginBottom: "15px",
-        marginTop: 0,
-    };
-
-    const modalTextStyle = {
-        fontSize: "14px",
-        color: "var(--text-secondary)",
-        marginBottom: "20px",
-        lineHeight: "1.6",
-    };
-
-    const inputStyle = {
-        width: "100%",
-        padding: "10px 12px",
-        border: "1px solid var(--border-color)",
-        borderRadius: "6px",
-        fontSize: "14px",
-        boxSizing: "border-box",
-        backgroundColor: "var(--bg-primary)",
-        color: "var(--text-primary)",
-        marginBottom: "12px",
-    };
-
-    const errorMessageStyle = {
-        color: "#dc3545",
-        fontSize: "12px",
-        marginBottom: "12px",
-        padding: "8px",
-        backgroundColor: "#f8d7da",
-        borderRadius: "4px",
-        border: "1px solid #f5c6cb",
-    };
-
-    const buttonGroupStyle = {
-        display: "flex",
-        gap: "10px",
-    };
-
-    const cancelButtonStyle = {
-        flex: 1,
-        padding: "12px",
-        backgroundColor: "#6c757d",
-        color: "white",
-        border: "none",
-        borderRadius: "6px",
-        cursor: "pointer",
-        fontSize: "14px",
-        fontWeight: "600",
-    };
-
-    const loginButtonStyle = {
-        flex: 1,
-        padding: "12px",
-        backgroundColor: "#007bff",
-        color: "white",
-        border: "none",
-        borderRadius: "6px",
-        cursor: "pointer",
-        fontSize: "14px",
-        fontWeight: "600",
-    };
-
     return (
-        <div style={modalOverlayStyle} onClick={handleClose}>
-            <div style={modalContentStyle} onClick={(e) => e.stopPropagation()}>
-                <h2 style={modalTitleStyle}>
+        <div className="sign-in-modal__overlay" onClick={handleClose} role="presentation">
+            <div
+                className="sign-in-modal__panel"
+                onClick={(e) => e.stopPropagation()}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="sign-in-modal-title"
+            >
+                <h2 id="sign-in-modal-title" className="sign-in-modal__title">
                     {isForgotPassword ? "Reset Password" : (isSigningUp ? "Create Account" : "Sign In")}
                 </h2>
-                <p style={modalTextStyle}>
+                <p className="sign-in-modal__lead">
                     {isForgotPassword
                         ? "Enter your email to receive a password reset link"
                         : (isSigningUp
@@ -266,7 +183,7 @@ export default function SignInModal({ isOpen, onClose, onSuccess }) {
                             : "Sign in to your account to unlock full features")}
                 </p>
 
-                {error && <div style={errorMessageStyle}>{error}</div>}
+                {error && <div className="sign-in-modal__error">{error}</div>}
 
                 <form onSubmit={isForgotPassword ? handleForgotPassword : (isSigningUp ? handleSignUp : handleSignInSubmit)}>
                     <input
@@ -274,8 +191,9 @@ export default function SignInModal({ isOpen, onClose, onSuccess }) {
                         placeholder="Email address"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        style={inputStyle}
+                        className="sign-in-modal__field"
                         disabled={loading}
+                        autoComplete="email"
                     />
                     {!isForgotPassword && (
                         <>
@@ -284,18 +202,19 @@ export default function SignInModal({ isOpen, onClose, onSuccess }) {
                                 placeholder="Password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                style={inputStyle}
+                                className="sign-in-modal__field"
                                 disabled={loading}
+                                autoComplete={isSigningUp ? "new-password" : "current-password"}
                             />
                             {!isSigningUp && !isForgotPassword && (
-                                <div style={{ textAlign: "right", marginBottom: "12px", marginTop: "-4px" }}>
+                                <div className="sign-in-modal__forgot-wrap">
                                     <button
                                         type="button"
                                         onClick={() => {
                                             setIsForgotPassword(true);
                                             setError("");
                                         }}
-                                        style={{ background: "none", border: "none", color: "#007bff", cursor: "pointer", fontSize: "12px", padding: 0 }}
+                                        className="sign-in-modal__link"
                                     >
                                         Forgot password?
                                     </button>
@@ -307,37 +226,34 @@ export default function SignInModal({ isOpen, onClose, onSuccess }) {
                                     placeholder="Confirm password"
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
-                                    style={inputStyle}
+                                    className="sign-in-modal__field"
                                     disabled={loading}
+                                    autoComplete="new-password"
                                 />
                             )}
                         </>
                     )}
 
-                    <div style={buttonGroupStyle}>
+                    <div className="sign-in-modal__actions">
                         <button
                             type="button"
                             onClick={handleClose}
-                            style={cancelButtonStyle}
+                            className="sign-in-modal__btn sign-in-modal__btn--ghost"
                             disabled={loading}
-                            onMouseOver={(e) => (e.target.style.backgroundColor = "#5a6268")}
-                            onMouseOut={(e) => (e.target.style.backgroundColor = "#6c757d")}
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
-                            style={loginButtonStyle}
+                            className="sign-in-modal__btn sign-in-modal__btn--primary"
                             disabled={loading}
-                            onMouseOver={(e) => (e.target.style.backgroundColor = "#0056b3")}
-                            onMouseOut={(e) => (e.target.style.backgroundColor = "#007bff")}
                         >
                             {loading ? (isForgotPassword ? "Sending..." : (isSigningUp ? "Creating..." : "Signing In...")) : (isForgotPassword ? "Send Reset Link" : (isSigningUp ? "Create Account" : "Sign In"))}
                         </button>
                     </div>
                 </form>
 
-                <p style={{ textAlign: "center", fontSize: "13px", color: "var(--text-secondary)", marginTop: "15px" }}>
+                <p className="sign-in-modal__footer">
                     {isForgotPassword ? (
                         <button
                             onClick={() => {
@@ -345,7 +261,7 @@ export default function SignInModal({ isOpen, onClose, onSuccess }) {
                                 setError("");
                             }}
                             type="button"
-                            style={{ background: "none", border: "none", color: "#007bff", cursor: "pointer", fontWeight: "600", fontSize: "13px" }}
+                            className="sign-in-modal__link"
                         >
                             Back to Sign In
                         </button>
@@ -353,18 +269,12 @@ export default function SignInModal({ isOpen, onClose, onSuccess }) {
                         <>
                             {isSigningUp ? "Already have an account? " : "Don't have an account? "}
                             <button
+                                type="button"
                                 onClick={() => {
                                     setIsSigningUp(!isSigningUp);
                                     setError("");
                                 }}
-                                style={{
-                                    background: "none",
-                                    border: "none",
-                                    color: "#007bff",
-                                    cursor: "pointer",
-                                    fontWeight: "600",
-                                    fontSize: "13px",
-                                }}
+                                className="sign-in-modal__link"
                             >
                                 {isSigningUp ? "Sign In" : "Create Account"}
                             </button>

@@ -1,6 +1,6 @@
 // src/App.jsx
-import { useState, useLayoutEffect } from "react";
-import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from "react-router-dom";
+import { useState, useLayoutEffect, useEffect, useRef, useCallback } from "react";
+import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
 import MapPage from "./pages/MapPage";
 import FeedPage from "./pages/FeedPage";
@@ -27,7 +27,9 @@ function AppLayout() {
   const { isRouting } = useRouting();
   const [feedRefreshTrigger, setFeedRefreshTrigger] = useState(0);
   const [isNavVisible, setIsNavVisible] = useState(true);
-  const [scrollTimer, setScrollTimer] = useState(null);
+  const lastScrollTopRef = useRef(0);
+  const scrollTimeoutRef = useRef(null);
+  const suppressHideUntilRef = useRef(0);
   const location = useLocation();
 
   const handleScroll = () => {
@@ -57,6 +59,57 @@ function AppLayout() {
     }
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (scrollTimeoutRef.current) {
+      clearTimeout(scrollTimeoutRef.current);
+    }
+    setIsNavVisible(true);
+    lastScrollTopRef.current = 0;
+    suppressHideUntilRef.current = Date.now() + 220;
+  }, [location.pathname]);
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const handleScroll = useCallback((event) => {
+    if (isRouting) {
+      if (!isNavVisible) setIsNavVisible(true);
+      return;
+    }
+
+    const currentScrollTop = event.currentTarget.scrollTop;
+
+    if (Date.now() < suppressHideUntilRef.current) {
+      if (!isNavVisible) setIsNavVisible(true);
+      lastScrollTopRef.current = currentScrollTop;
+      return;
+    }
+
+    const isNearTop = currentScrollTop < 24;
+    const scrollDelta = currentScrollTop - lastScrollTopRef.current;
+    const isMeaningfulScroll = Math.abs(scrollDelta) > 1.5;
+
+    if (isNearTop) {
+      if (!isNavVisible) setIsNavVisible(true);
+    } else if (isMeaningfulScroll) {
+      if (isNavVisible) setIsNavVisible(false);
+    }
+
+    if (scrollTimeoutRef.current) {
+      clearTimeout(scrollTimeoutRef.current);
+    }
+    scrollTimeoutRef.current = setTimeout(() => {
+      setIsNavVisible(true);
+    }, 210);
+
+    lastScrollTopRef.current = currentScrollTop;
+  }, [isNavVisible, isRouting]);
+
   return (
     <>
       <Header />
@@ -68,8 +121,7 @@ function AppLayout() {
           height: "100%",
           boxSizing: "border-box",
           paddingTop: "var(--header-height, 60px)",
-          // Only apply padding if NOT on the map page ("/")
-          paddingBottom: window.location.pathname === "/" ? "0" : "80px",
+          paddingBottom: location.pathname === "/" ? "0" : "80px",
           overflowY: "auto"
         }}>
         <AnimatePresence mode="popLayout">
