@@ -1,0 +1,19 @@
+0ae0dbd Merge pull request #33 from ans22014/dev_Halil
+266c87a Merge branch 'main' into dev_Halil
+af464d0 change
+7215f30 fix scroll restoration logic
+253a18f also change modal design structure
+45f590d Merge pull request #32 from ans22014/dev_Halil
+b5a6401 change groupModal style
+92f8486 change sign in structure
+0155ed0 change sign in UI
+b7b687c Merge pull request #31 from ans22014/dev_Halil
+36201fb change header layout
+63d9c35 change bottom nav structure
+85420ef change bottom nav css
+629b9c7 fix zoom in feature
+33d1ad0 fixed image opening, cursor and back button
+33aa9e5 Merge pull request #30 from ans22014/dev_Martin
+21a7e93 Skip spots return animation
+3dd958a Merge pull request #28 from ans22014/dev_Martin
+b59fdcf Merge pull request #27 from ans22014/dev_Martin
