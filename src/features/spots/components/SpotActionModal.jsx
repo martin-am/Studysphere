@@ -87,6 +87,16 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
     });
   };
 
+  const handleCreatePostClick = () => {
+    if (!location || !location.id) return;
+    onClose();
+    navigate('/create', {
+      state: {
+        buildingId: location.id
+      }
+    });
+  };
+
   const handleFavoriteClick = (e) => {
     e.stopPropagation();
     if (!isAuthed) {
@@ -381,7 +391,7 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
           {/* ... (Menu and Form Content check-in-menu-container etc - keep existing) */}
           {/* --- MENU STATE --- */}
           {viewState === 'menu' && (
-            <div className="checkin-menu-container" style={{ display: 'flex', gap: '12px', marginTop: '10px' }}>
+            <div className="checkin-menu-container" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '10px' }}>
               <button onClick={handleMapClick} className="cm-menu-btn map-btn">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
@@ -402,6 +412,13 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                 </svg>
                 <span>Check In</span>
+              </button>
+
+              <button onClick={handleCreatePostClick} className="cm-menu-btn post-btn">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+                </svg>
+                <span>Create Post</span>
               </button>
             </div>
           )}
@@ -512,11 +529,13 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
              .map-btn { background: #e0f2fe; color: #0284c7; }
              .info-btn { background: #f3f4f6; color: #4b5563; }
              .checkin-btn { background: #dcfce7; color: #16a34a; }
+             .post-btn { background: #f3e8ff; color: #9333ea; }
 
              /* Dark Mode Overrides */
              html.dark-mode .map-btn { background: #0c4a6e; color: #7dd3fc; }
              html.dark-mode .info-btn { background: #374151; color: #d1d5db; }
              html.dark-mode .checkin-btn { background: #14532d; color: #86efac; }
+             html.dark-mode .post-btn { background: #4c1d95; color: #c084fc; }
 
              .checkin-button.secondary {
                  background: transparent;

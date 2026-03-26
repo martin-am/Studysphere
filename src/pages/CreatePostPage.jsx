@@ -1,7 +1,7 @@
 // src/CreatePostPage.jsx
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { checkProfanity } from "../utils/profanityFilter";
 import { updateUserProfile, generateRandomUsername } from "../services/userService";
@@ -18,6 +18,7 @@ import { getAppClientIdSync } from "../services/authService";
 
 export default function CreatePostPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [postType, setPostType] = useState("generic");
   const [content, setContent] = useState("");
   const [title, setTitle] = useState("");
@@ -68,6 +69,11 @@ export default function CreatePostPage() {
 
   // Check auth on mount
   useEffect(() => {
+    // Check if we arrived with a building pre-selected from the map
+    if (location.state?.buildingId) {
+      setSelectedBuilding(String(location.state.buildingId));
+    }
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setAuthLoading(false);
