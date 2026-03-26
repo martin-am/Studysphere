@@ -94,10 +94,9 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                 zIndex: 2
             }}
         >
-            {/* Compact Animated Hero Section */}
             <div
                 onClick={() => setIsImageViewerOpen(true)}
-                style={{ position: 'relative', height: '180px', overflow: 'hidden', backgroundColor: '#000' }}
+                style={{ position: 'relative', height: '180px', overflow: 'hidden', backgroundColor: '#0c2340' }}
             >
                 <AnimatePresence mode='popLayout'>
                     <motion.img

@@ -33,7 +33,7 @@ export default function SpotHero({
                 position: 'relative',
                 height: height,
                 width: '100%',
-                backgroundColor: 'var(--bg-secondary)',
+                backgroundColor: '#0c2340',
                 overflow: 'hidden'
             }}
         >
@@ -71,7 +71,7 @@ export default function SpotHero({
             {isLoading && (
                 <div style={{
                     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-                    backgroundColor: 'var(--bg-secondary)',
+                    backgroundColor: '#0c2340',
                     zIndex: 20
                 }} />
             )}

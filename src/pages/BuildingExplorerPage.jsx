@@ -342,7 +342,7 @@ export default function BuildingExplorerPage() {
                 transition={shouldReduceMotion ? {} : springTransition}
                 style={{
                     flexShrink: 0,
-                    backgroundColor: 'var(--bg-secondary)',
+                    backgroundColor: '#0c2340', // Navy Blue to match dev_Halil's new UI banner color
                     borderBottom: '1px solid var(--border-color)',
                     zIndex: 20,
                     overflow: 'hidden',
