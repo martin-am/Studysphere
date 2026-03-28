@@ -3,7 +3,7 @@ import { useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
 import { feedApi } from '../../../features/feed/api/feedApi';
 import { checkProfanity } from '../../../utils/profanityFilter';
 import { supabase } from '../../../supabaseClient';
-import { PawPrint } from 'lucide-react';
+import { UserRound } from 'lucide-react';
 
 export default function CommentList({ postId, onCommentAdded }) {
     const queryClient = useQueryClient();
@@ -38,7 +38,7 @@ export default function CommentList({ postId, onCommentAdded }) {
 
         const { data: { user }, error: authError } = await supabase.auth.getUser();
         if (authError || !user) {
-            setCommentError('🔒 You must be signed in to leave a comment.');
+            setCommentError('You must be signed in to leave a comment.');
             return;
         }
 
@@ -102,20 +102,9 @@ export default function CommentList({ postId, onCommentAdded }) {
         const author = comment.users || {};
         
         if (isAnon) {
-            const anonymousGradient = 'linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%)';
             return (
-                <div style={{ 
-                    width: '32px', 
-                    height: '32px', 
-                    borderRadius: '10px', 
-                    background: anonymousGradient, 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'center', 
-                    color: 'white',
-                    flexShrink: 0
-                }}>
-                    <PawPrint size={14} />
+                <div className="fc-comment-avatar fc-comment-avatar--anonymous" aria-hidden>
+                    <UserRound size={15} strokeWidth={1.75} />
                 </div>
             );
         }
@@ -124,18 +113,10 @@ export default function CommentList({ postId, onCommentAdded }) {
         const avatarSrc = avatarOptions[avatarIndex] || avatarOptions[0];
 
         return (
-            <div style={{ 
-                width: '32px', 
-                height: '32px', 
-                borderRadius: '10px', 
-                border: '1px solid var(--border-color)', 
-                overflow: 'hidden',
-                flexShrink: 0
-            }}>
-                <img 
-                    src={avatarSrc} 
-                    alt={author.display_name || 'User'} 
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+            <div className="fc-comment-avatar">
+                <img
+                    src={avatarSrc}
+                    alt={author.display_name || 'User'}
                 />
             </div>
         );
@@ -144,7 +125,7 @@ export default function CommentList({ postId, onCommentAdded }) {
     return (
         <div className="fc-comments-container">
             {commentError && (
-                <div style={{ color: '#dc3545', fontSize: '0.85rem', marginBottom: '8px', padding: '6px 8px', backgroundColor: '#f8d7da', borderRadius: '4px' }}>
+                <div className="fc-comment-error" role="alert">
                     {commentError}
                 </div>
             )}
@@ -161,9 +142,9 @@ export default function CommentList({ postId, onCommentAdded }) {
                     </div>
                 ) : (
                     comments.map((comment) => (
-                        <div key={comment.comment_id || comment.id} className="fc-comment-item" style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                        <div key={comment.comment_id || comment.id} className="fc-comment-item">
                             {renderCommentAvatar(comment)}
-                            <div style={{ flex: 1 }}>
+                            <div className="fc-comment-body">
                                 <div className="fc-comment-meta">
                                     <span className={`fc-comment-author ${comment.is_anonymous ? 'anonymous' : ''}`}>
                                         {comment.is_anonymous ? 'Anonymous User' : (comment.users?.display_name || 'Someone')}
@@ -182,10 +163,20 @@ export default function CommentList({ postId, onCommentAdded }) {
                     <div
                         className={`fc-toggle-slider ${isAnonymous ? 'active' : ''}`}
                         onClick={() => setIsAnonymous(!isAnonymous)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setIsAnonymous(!isAnonymous);
+                            }
+                        }}
+                        role="switch"
+                        aria-checked={isAnonymous}
+                        aria-label="Comment anonymously"
+                        tabIndex={0}
                     >
-                        <div className="fc-toggle-knob" />
+                        <div className="fc-toggle-knob" aria-hidden />
                     </div>
-                    <span className="fc-toggle-label">Comment Anonymously</span>
+                    <span className="fc-toggle-label">Comment anonymously</span>
                 </div>
 
                 <div className="fc-comment-input-area">
@@ -198,14 +189,16 @@ export default function CommentList({ postId, onCommentAdded }) {
                                 handleAddComment();
                             }
                         }}
-                        placeholder="Write a comment..."
+                        placeholder="Write a comment…"
                         className="fc-input"
                         disabled={isSubmitting}
                     />
                     <button
+                        type="button"
                         className="fc-send-btn"
                         onClick={handleAddComment}
                         disabled={isSubmitting || !newComment.trim()}
+                        aria-label="Send comment"
                     >
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                             <line x1="22" y1="2" x2="11" y2="13"></line>
