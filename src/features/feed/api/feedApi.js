@@ -92,4 +92,34 @@ export const feedApi = {
 
         if (error) throw error;
     },
+
+    updatePost: async ({ postId, clientId, userId, text }) => {
+        let query = supabase
+            .from('feed_posts')
+            .update({ text, updated_at: new Date().toISOString() })
+            .eq('id', postId);
+
+        if (userId) {
+            query = query.eq('user_id', userId);
+        } else {
+            query = query.eq('client_id', clientId);
+        }
+
+        const { data, error } = await query.select().maybeSingle();
+        if (error) throw error;
+        return data;
+    },
+
+    deletePost: async ({ postId, clientId, userId }) => {
+        let query = supabase.from('feed_posts').delete().eq('id', postId);
+
+        if (userId) {
+            query = query.eq('user_id', userId);
+        } else {
+            query = query.eq('client_id', clientId);
+        }
+
+        const { error } = await query;
+        if (error) throw error;
+    },
 };
