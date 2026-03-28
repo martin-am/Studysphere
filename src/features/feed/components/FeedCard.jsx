@@ -4,7 +4,8 @@ import { feedApi } from '../../../features/feed/api/feedApi';
 import ImageCarousel from '../../../components/ImageCarousel';
 import SuspenseLoader from '../../../components/SuspenseLoader';
 import { getAppClientIdSync } from '../../../services/authService';
-import { Calendar, Users, MessageSquare, PawPrint } from 'lucide-react';
+import { supabase } from '../../../supabaseClient';
+import { Calendar, Users, MessageSquare, UserRound, ThumbsUp, ThumbsDown } from 'lucide-react';
 
 const CommentList = React.lazy(() => import('./CommentList'));
 
@@ -18,6 +19,8 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
 
   // Menu & Modal States
   const [showReportModal, setShowReportModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef(null);
 
@@ -25,6 +28,13 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const [reportDescription, setReportDescription] = useState('');
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
   const [reportMessage, setReportMessage] = useState('');
+  const [editText, setEditText] = useState(post.text || '');
+  const [editMessage, setEditMessage] = useState('');
+  const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
+  const [isSubmittingDelete, setIsSubmittingDelete] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState(null);
+  const [localPostText, setLocalPostText] = useState(post.text || '');
+  const [isDeleted, setIsDeleted] = useState(false);
   const [commentCount, setCommentCount] = useState(post.comment_count || 0);
   const clientId = getAppClientIdSync();
 
@@ -49,6 +59,17 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      setCurrentUserId(data?.user?.id || null);
+    });
+  }, []);
+
+  useEffect(() => {
+    setLocalPostText(post.text || '');
+    setEditText(post.text || '');
+  }, [post.text]);
 
   const formatTimeAgo = (dateString) => {
     const date = new Date(dateString);
@@ -190,28 +211,59 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     return { cleanText: text, images: [] };
   };
 
-  const { cleanText, images: textImages } = extractImagesFromText(post.text);
+  const { cleanText: localCleanText, images: textImages } = extractImagesFromText(localPostText);
   const displayImages = [...(post.images || []), ...textImages];
+  const canManagePost =
+    (currentUserId && post.user_id && currentUserId === post.user_id) ||
+    (!!clientId && post.client_id && clientId === post.client_id);
 
-  const getAvatarColor = (id) => {
-    if (!id) return 'linear-gradient(135deg, #a8c0ff 0%, #3f2b96 100%)';
-    const colors = [
-      'linear-gradient(135deg, #f6d365 0%, #fda085 100%)',
-      'linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%)',
-      'linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)',
-      'linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%)',
-      'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-      'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-      'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
-    ];
-    let hash = 0;
-    for (let i = 0; i < id.length; i++) {
-      hash = id.charCodeAt(i) + ((hash << 5) - hash);
+  const handleEditPost = useCallback(async () => {
+    const nextText = editText.trim();
+    if (!nextText) {
+      setEditMessage('Post text cannot be empty.');
+      return;
     }
-    return colors[Math.abs(hash) % colors.length];
-  };
 
-  const avatarBackground = getAvatarColor(post.author_id || post.id);
+    setIsSubmittingEdit(true);
+    setEditMessage('');
+    try {
+      await feedApi.updatePost({
+        postId: post.id,
+        clientId,
+        userId: currentUserId,
+        text: nextText,
+      });
+      setLocalPostText(nextText);
+      setEditMessage('Post updated.');
+      setTimeout(() => {
+        setShowEditModal(false);
+        setShowMenu(false);
+      }, 700);
+    } catch (err) {
+      setEditMessage(err.message || 'Failed to update post.');
+    } finally {
+      setIsSubmittingEdit(false);
+    }
+  }, [editText, post.id, clientId, currentUserId]);
+
+  const handleDeletePost = useCallback(async () => {
+    setIsSubmittingDelete(true);
+    setEditMessage('');
+    try {
+      await feedApi.deletePost({
+        postId: post.id,
+        clientId,
+        userId: currentUserId,
+      });
+      setShowDeleteModal(false);
+      setShowMenu(false);
+      setIsDeleted(true);
+    } catch (err) {
+      setEditMessage(err.message || 'Failed to delete post.');
+    } finally {
+      setIsSubmittingDelete(false);
+    }
+  }, [post.id, clientId, currentUserId]);
 
   const renderTextWithBold = (text) => {
     if (!text) return null;
@@ -258,11 +310,9 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
 
   const renderAvatar = () => {
     if (isPostAnonymous) {
-      // Use a consistent premium gradient for anonymous users
-      const anonymousGradient = 'linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%)';
       return (
-        <div className="fc-avatar-container" style={{ background: anonymousGradient, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white' }}>
-          <PawPrint size={20} />
+        <div className="fc-avatar-container fc-avatar-container--anonymous" aria-hidden>
+          <UserRound size={20} strokeWidth={1.75} />
         </div>
       );
     }
@@ -280,6 +330,8 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
       </div>
     );
   };
+
+  if (isDeleted) return null;
 
   return (
     <div className="feed-card premium-card">
@@ -309,16 +361,34 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
             </button>
             {showMenu && (
               <div className="fc-menu-dropdown">
-                <button className="fc-menu-item warning" onClick={() => setShowReportModal(true)}>
-                  Report Post
-                </button>
+                {canManagePost ? (
+                  <>
+                    <button
+                      className="fc-menu-item"
+                      onClick={() => {
+                        setEditMessage('');
+                        setEditText(localPostText);
+                        setShowEditModal(true);
+                      }}
+                    >
+                      Edit Post
+                    </button>
+                    <button className="fc-menu-item warning" onClick={() => setShowDeleteModal(true)}>
+                      Delete Post
+                    </button>
+                  </>
+                ) : (
+                  <button className="fc-menu-item warning" onClick={() => setShowReportModal(true)}>
+                    Report Post
+                  </button>
+                )}
               </div>
             )}
           </div>
         </div>
       </div>
 
-      <div className="fc-content" style={{ whiteSpace: 'pre-wrap' }}>{renderTextWithBold(cleanText)}</div>
+      <div className="fc-content" style={{ whiteSpace: 'pre-wrap' }}>{renderTextWithBold(localCleanText)}</div>
 
       {displayImages.length > 0 && (
         <ImageCarousel images={displayImages} />
@@ -327,27 +397,41 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
       <div className="fc-actions-premium">
         <div className="fc-action-pill vote-pill">
           <button
+            type="button"
             className={`fc-vote-btn up ${userVote === 'up' ? 'active' : ''}`}
             onClick={() => handleVote('up')}
+            aria-pressed={userVote === 'up'}
+            aria-label={userVote === 'up' ? 'Remove upvote' : 'Upvote'}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
-            </svg>
+            <ThumbsUp
+              size={20}
+              strokeWidth={userVote === 'up' ? 2.25 : 2}
+              fill={userVote === 'up' ? 'currentColor' : 'none'}
+              aria-hidden
+            />
           </button>
 
-          <span className={`fc-vote-count ${(voteCount.up - voteCount.down) > 0 ? 'positive' :
-            (voteCount.up - voteCount.down) < 0 ? 'negative' : ''
-            }`}>
+          <span
+            className={`fc-vote-count ${(voteCount.up - voteCount.down) > 0 ? 'positive' :
+              (voteCount.up - voteCount.down) < 0 ? 'negative' : ''
+              }`}
+          >
             {(voteCount.up - voteCount.down)}
           </span>
 
           <button
+            type="button"
             className={`fc-vote-btn down ${userVote === 'down' ? 'active' : ''}`}
             onClick={() => handleVote('down')}
+            aria-pressed={userVote === 'down'}
+            aria-label={userVote === 'down' ? 'Remove downvote' : 'Downvote'}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"></path>
-            </svg>
+            <ThumbsDown
+              size={20}
+              strokeWidth={userVote === 'down' ? 2.25 : 2}
+              fill={userVote === 'down' ? 'currentColor' : 'none'}
+              aria-hidden
+            />
           </button>
         </div>
 
@@ -518,6 +602,48 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
                 }}
               >
                 {isSubmittingReport ? 'Sending...' : 'Report Post'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showEditModal && (
+        <div className="fc-modal-overlay" onClick={() => setShowEditModal(false)}>
+          <div className="fc-modal-card" onClick={(e) => e.stopPropagation()}>
+            <h3 className="fc-modal-title">Edit Post</h3>
+            <p className="fc-modal-subtitle">Update your post text.</p>
+            <textarea
+              className="fc-modal-textarea"
+              value={editText}
+              onChange={(e) => setEditText(e.target.value)}
+              rows={5}
+            />
+            {editMessage && <div className="fc-modal-message">{editMessage}</div>}
+            <div className="fc-modal-actions">
+              <button className="fc-modal-btn secondary" onClick={() => setShowEditModal(false)} disabled={isSubmittingEdit}>
+                Cancel
+              </button>
+              <button className="fc-modal-btn primary" onClick={handleEditPost} disabled={isSubmittingEdit}>
+                {isSubmittingEdit ? 'Saving...' : 'Save'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showDeleteModal && (
+        <div className="fc-modal-overlay" onClick={() => setShowDeleteModal(false)}>
+          <div className="fc-modal-card" onClick={(e) => e.stopPropagation()}>
+            <h3 className="fc-modal-title">Delete Post</h3>
+            <p className="fc-modal-subtitle">This action cannot be undone.</p>
+            {editMessage && <div className="fc-modal-message">{editMessage}</div>}
+            <div className="fc-modal-actions">
+              <button className="fc-modal-btn secondary" onClick={() => setShowDeleteModal(false)} disabled={isSubmittingDelete}>
+                Cancel
+              </button>
+              <button className="fc-modal-btn danger" onClick={handleDeletePost} disabled={isSubmittingDelete}>
+                {isSubmittingDelete ? 'Deleting...' : 'Delete'}
               </button>
             </div>
           </div>
