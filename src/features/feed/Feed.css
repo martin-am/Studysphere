@@ -5,7 +5,7 @@
   max-width: 600px;
   margin: 0 auto;
   padding: 24px 16px;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color: var(--text-primary);
   padding-bottom: 90px;
 }
@@ -15,10 +15,14 @@
 }
 
 .feed-title {
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  margin: 0 0 20px 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 16px 0;
+  color: #0c2340;
+}
+
+html.dark-mode .feed-title {
   color: var(--text-primary);
 }
 
@@ -37,57 +41,50 @@
 }
 
 .feed-filter-btn {
-  background: var(--bg-secondary);
-  border: 1px solid transparent;
-  padding: 8px 18px;
-  border-radius: 999px;
-  font-size: 0.9rem;
+  background: transparent;
+  border: 1px solid var(--border-color);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.2s ease;
+  font-family: inherit;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .feed-filter-btn:hover {
-  background: rgba(0, 0, 0, 0.08);
+  background: rgba(12, 35, 64, 0.06);
   color: var(--text-primary);
+  border-color: var(--text-secondary);
 }
 
 .feed-filter-btn.active {
-  background: #333;
-  color: white;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  background: #0c2340;
+  color: #fff;
+  border-color: #0c2340;
 }
 
 html.dark-mode .feed-filter-btn.active {
-  background: #fff;
-  color: #000;
+  background: #e0e6ed;
+  color: #0c2340;
+  border-color: #e0e6ed;
 }
 
-/* --- Feed Card (Premium) --- */
+/* --- Feed card --- */
 .feed-card.premium-card {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 20px;
-  padding: 20px 24px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
-  transition: all 0.2s ease;
+  border-radius: 12px;
+  padding: 18px 18px 16px;
   position: relative;
   overflow: visible;
-  /* Allow menu dropdown to pop out */
-  margin-bottom: 24px;
-}
-
-.feed-card.premium-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.06);
-  border-color: rgba(0, 0, 0, 0.1);
+  margin-bottom: 16px;
 }
 
 html.dark-mode .feed-card.premium-card {
   background: #1e1e1e;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   border-color: #333;
 }
 
@@ -106,14 +103,23 @@ html.dark-mode .feed-card.premium-card {
 }
 
 .fc-avatar-container {
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  /* Squircle-ish */
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  flex-shrink: 0;
+}
+
+.fc-avatar-container--anonymous {
+  background: #0c2340;
+  color: #fff;
+}
+
+html.dark-mode .fc-avatar-container--anonymous {
+  background: #e0e6ed;
+  color: #0c2340;
 }
 
 .fc-avatar-emoji {
@@ -127,13 +133,13 @@ html.dark-mode .feed-card.premium-card {
 }
 
 .fc-author-name {
-  font-weight: 700;
-  font-size: 1rem;
+  font-weight: 600;
+  font-size: 0.9375rem;
   color: var(--text-primary);
 }
 
 .fc-timestamp {
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--text-secondary);
   font-weight: 500;
 }
@@ -174,8 +180,8 @@ html.dark-mode .feed-card.premium-card {
   width: 160px;
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  border-radius: 10px;
   padding: 6px;
   z-index: 10;
   margin-top: 4px;
@@ -212,29 +218,76 @@ html.dark-mode .feed-card.premium-card {
   padding: 4px 8px;
   border-radius: 6px;
   font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .fc-badge.event {
-  background: #fff4e5;
-  color: #ff9800;
+  background: rgba(12, 35, 64, 0.08);
+  color: #0c2340;
+  border: 1px solid rgba(12, 35, 64, 0.12);
 }
 
 .fc-badge.study-group {
-  background: #e3f2fd;
-  color: #2196f3;
+  background: rgba(12, 35, 64, 0.06);
+  color: #0c2340;
+  border: 1px solid rgba(12, 35, 64, 0.1);
+}
+
+html.dark-mode .fc-badge.event,
+html.dark-mode .fc-badge.study-group {
+  background: rgba(224, 230, 237, 0.08);
+  color: #e0e6ed;
+  border-color: rgba(224, 230, 237, 0.15);
 }
 
 /* Content */
 .fc-content {
-  font-size: 1.05rem;
-  line-height: 1.6;
+  font-size: 0.9375rem;
+  line-height: 1.55;
   color: var(--text-primary);
-  margin-bottom: 16px;
+  margin-bottom: 14px;
   white-space: pre-wrap;
   word-wrap: break-word;
+}
+
+/* Inline room status chips in post body */
+.status-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 4px;
+  margin: 0 2px;
+  vertical-align: middle;
+}
+
+.status-badge.free {
+  background: rgba(12, 35, 64, 0.08);
+  color: #0c2340;
+}
+
+.status-badge.busy {
+  background: rgba(120, 53, 15, 0.1);
+  color: #92400e;
+}
+
+.status-badge.class {
+  background: rgba(55, 48, 163, 0.1);
+  color: #4338ca;
+}
+
+html.dark-mode .status-badge.free {
+  background: rgba(224, 230, 237, 0.1);
+  color: #e2e8f0;
+}
+
+html.dark-mode .status-badge.busy {
+  color: #fdba74;
+}
+
+html.dark-mode .status-badge.class {
+  color: #c4b5fd;
 }
 
 /* --- Image Layout (Carousel Styles) --- */
@@ -349,46 +402,41 @@ html.dark-mode .carousel-wrapper {
 }
 
 
-/* Actions (Premium) */
+/* Actions — flat groups, navy accents (no bright green “pill” chrome) */
 .fc-actions-premium {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 4px;
 }
 
 .fc-action-pill {
-  background: var(--bg-secondary);
-  border-radius: 100px;
-  /* More rounded */
   display: flex;
   align-items: center;
-  padding: 4px 6px;
-  /* Inner padding */
-  transition: all 0.2s ease;
-  border: 1px solid transparent;
-  /* default */
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
 html.dark-mode .fc-action-pill {
-  background: rgba(255, 255, 255, 0.05);
-  /* Glassy dark mode */
-  border-color: rgba(255, 255, 255, 0.05);
-}
-
-.fc-action-pill:hover {
-  background: rgba(0, 0, 0, 0.06);
-  border-color: rgba(0, 0, 0, 0.1);
-}
-
-html.dark-mode .fc-action-pill:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
   border-color: rgba(255, 255, 255, 0.1);
 }
 
-/* Vote Pill Specifics */
+.fc-action-pill:hover {
+  border-color: rgba(12, 35, 64, 0.18);
+  background: var(--bg-secondary);
+}
+
+html.dark-mode .fc-action-pill:hover {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
 .vote-pill {
-  gap: 2px;
+  gap: 0;
+  padding: 2px;
 }
 
 .fc-vote-btn {
@@ -396,54 +444,94 @@ html.dark-mode .fc-action-pill:hover {
   border: none;
   cursor: pointer;
   padding: 6px 8px;
-  border-radius: 50%;
-  display: flex;
+  border-radius: 6px;
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
   color: var(--text-secondary);
-  transition: all 0.2s;
+  transition: color 0.15s ease, background 0.15s ease;
 }
 
 .fc-vote-btn:hover {
   color: var(--text-primary);
-  background: rgba(0, 0, 0, 0.05);
+  background: rgba(12, 35, 64, 0.06);
 }
 
-/* Dark mode hover fix - lighter for visibility */
 html.dark-mode .fc-vote-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
 }
 
+/* Liked = same footprint, filled icon (JS) + light tint + navy */
 .fc-vote-btn.up.active {
-  color: #28a745;
-  background: rgba(40, 167, 69, 0.1);
+  color: #0c2340;
+  background: rgba(12, 35, 64, 0.11);
 }
 
 .fc-vote-btn.down.active {
-  color: #dc3545;
-  background: rgba(220, 53, 69, 0.1);
+  color: #991b1b;
+  background: rgba(153, 27, 27, 0.09);
+}
+
+html.dark-mode .fc-vote-btn.up.active {
+  color: #e0e6ed;
+  background: rgba(224, 230, 237, 0.1);
+}
+
+html.dark-mode .fc-vote-btn.down.active {
+  color: #fca5a5;
+  background: rgba(248, 113, 113, 0.1);
+}
+
+.fc-vote-btn.up.active:hover {
+  background: rgba(12, 35, 64, 0.16);
+  color: #0c2340;
+}
+
+.fc-vote-btn.down.active:hover {
+  background: rgba(153, 27, 27, 0.14);
+  color: #991b1b;
+}
+
+html.dark-mode .fc-vote-btn.up.active:hover {
+  background: rgba(224, 230, 237, 0.14);
+  color: #e0e6ed;
+}
+
+html.dark-mode .fc-vote-btn.down.active:hover {
+  background: rgba(248, 113, 113, 0.14);
+  color: #fca5a5;
 }
 
 .fc-vote-count {
-  font-weight: 700;
-  font-size: 0.95rem;
-  min-width: 20px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  min-width: 1.5rem;
   text-align: center;
   color: var(--text-primary);
-  padding: 0 4px;
+  padding: 6px 8px;
+  border-left: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
 }
 
 .fc-vote-count.positive {
-  color: #28a745;
+  color: #0c2340;
 }
 
 .fc-vote-count.negative {
-  color: #dc3545;
+  color: #991b1b;
 }
 
-/* Comment Pill */
+html.dark-mode .fc-vote-count.positive {
+  color: #e2e8f0;
+}
+
+html.dark-mode .fc-vote-count.negative {
+  color: #fca5a5;
+}
+
 .comment-pill,
 .share-pill {
-  padding: 6px 14px;
+  padding: 7px 12px;
   border: none;
   cursor: pointer;
   color: var(--text-secondary);
@@ -451,32 +539,58 @@ html.dark-mode .fc-vote-btn:hover {
   align-items: center;
   gap: 6px;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.8125rem;
+  font-family: inherit;
+  background: transparent;
+  border-radius: 8px;
 }
 
 .comment-pill:hover,
 .share-pill:hover {
   color: var(--text-primary);
+  background: rgba(12, 35, 64, 0.05);
 }
 
-/* Comments Section & Input */
+html.dark-mode .comment-pill:hover,
+html.dark-mode .share-pill:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Comments */
 .fc-comments-container {
-  margin-top: 16px;
-  padding-top: 16px;
+  margin-top: 14px;
+  padding-top: 14px;
   border-top: 1px solid var(--border-color);
+}
+
+.fc-comment-error {
+  color: #b91c1c;
+  font-size: 0.8125rem;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  background: rgba(220, 38, 38, 0.06);
+  border: 1px solid rgba(220, 38, 38, 0.18);
+  border-radius: 8px;
+  line-height: 1.4;
+}
+
+html.dark-mode .fc-comment-error {
+  color: #fca5a5;
+  background: rgba(220, 38, 38, 0.1);
+  border-color: rgba(248, 113, 113, 0.25);
 }
 
 .fc-comment-list {
   max-height: 300px;
   overflow-y: auto;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .empty-comments {
   text-align: center;
-  padding: 20px;
+  padding: 16px 12px;
   color: var(--text-secondary);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -484,121 +598,134 @@ html.dark-mode .fc-vote-btn:hover {
 }
 
 .fc-comment-item {
-  margin-bottom: 12px;
-  padding: 10px;
-  border-radius: 12px;
-  background: var(--bg-secondary);
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+  padding: 10px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: rgba(12, 35, 64, 0.03);
 }
 
 html.dark-mode .fc-comment-item {
-  background: #2a2a2a;
+  background: rgba(255, 255, 255, 0.04);
 }
 
-/* Status Badges in Feed */
-.status-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 10px;
-  font-size: 0.75rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  margin-right: 6px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-  vertical-align: middle;
+.fc-comment-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid var(--border-color);
 }
 
-.status-badge.free {
-  background-color: #4caf50;
-  color: white;
+.fc-comment-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
-.status-badge.busy {
-  background-color: #f44336;
-  color: white;
+.fc-comment-avatar--anonymous {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0c2340;
+  color: #fff;
+  border-color: rgba(12, 35, 64, 0.25);
 }
 
-.status-badge.class {
-  background-color: #ff9800;
-  color: white;
+html.dark-mode .fc-comment-avatar--anonymous {
+  background: #e0e6ed;
+  color: #0c2340;
+}
+
+.fc-comment-body {
+  flex: 1;
+  min-width: 0;
 }
 
 .fc-comment-meta {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: 8px;
   margin-bottom: 4px;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
+}
+
+.fc-comment-author {
+  font-weight: 600;
 }
 
 .fc-comment-time {
   color: var(--text-secondary);
-  opacity: 0.7;
+  flex-shrink: 0;
 }
 
-.fc-comment-author {
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-/* Anonymous Author Styling */
-.fc-comment-author.anonymous {
-  color: #007bff;
-  font-style: italic;
-  font-weight: 600;
+.fc-comment-text {
+  font-size: 0.875rem;
+  line-height: 1.45;
 }
 
 .fc-comment-input-area-wrapper {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .fc-comment-anonymous-toggle {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 4px 8px;
-  background: rgba(0, 0, 0, 0.03);
-  border-radius: 12px;
-  width: fit-content;
-}
-
-html.dark-mode .fc-comment-anonymous-toggle {
-  background: rgba(255, 255, 255, 0.05);
 }
 
 .fc-toggle-slider {
-  width: 36px;
-  height: 18px;
-  background-color: #ccc;
-  border-radius: 9px;
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+  background: #c4c9d1;
+  border: 1px solid var(--border-color);
   position: relative;
   cursor: pointer;
-  transition: background-color 0.3s ease;
+  flex-shrink: 0;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .fc-toggle-slider.active {
-  background-color: #007bff;
+  background: #0c2340;
+  border-color: #0c2340;
+}
+
+html.dark-mode .fc-toggle-slider.active {
+  background: #e0e6ed;
+  border-color: #e0e6ed;
 }
 
 .fc-toggle-knob {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 14px;
-  height: 14px;
-  background-color: white;
+  width: 16px;
+  height: 16px;
+  background: #fff;
   border-radius: 50%;
-  transition: left 0.3s ease;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  transition: left 0.15s ease;
 }
 
 .fc-toggle-slider.active .fc-toggle-knob {
   left: 20px;
 }
 
+html.dark-mode .fc-toggle-slider.active .fc-toggle-knob {
+  background: #0c2340;
+}
+
 .fc-toggle-label {
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -606,49 +733,70 @@ html.dark-mode .fc-comment-anonymous-toggle {
 .fc-comment-input-area {
   display: flex;
   gap: 8px;
-  position: relative;
+  align-items: stretch;
 }
 
 .fc-input {
   flex: 1;
-  padding: 12px 16px;
-  border-radius: 20px;
+  min-width: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
   border: 1px solid var(--border-color);
   background: var(--bg-primary);
   color: var(--text-primary);
-  font-size: 0.95rem;
-  transition: all 0.2s;
+  font-size: 0.875rem;
+  font-family: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .fc-input:focus {
-  border-color: #007bff;
-  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
   outline: none;
+  border-color: rgba(12, 35, 64, 0.45);
+  box-shadow: 0 0 0 1px rgba(12, 35, 64, 0.15);
+}
+
+html.dark-mode .fc-input:focus {
+  border-color: rgba(224, 230, 237, 0.35);
+  box-shadow: 0 0 0 1px rgba(224, 230, 237, 0.1);
 }
 
 .fc-send-btn {
-  background: #007bff;
-  color: white;
-  border: none;
-  border-radius: 50%;
-  width: 44px;
-  height: 44px;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  background: #0c2340;
+  color: #fff;
+  border: 1px solid #0c2340;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.2s;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .fc-send-btn:hover:not(:disabled) {
-  transform: scale(1.05);
-  background: #0056b3;
+  background: #152a4a;
+  border-color: #152a4a;
 }
 
 .fc-send-btn:disabled {
   background: var(--bg-secondary);
+  border-color: var(--border-color);
   color: var(--text-secondary);
   cursor: not-allowed;
+  opacity: 0.7;
+}
+
+html.dark-mode .fc-send-btn:not(:disabled) {
+  background: #e0e6ed;
+  color: #0c2340;
+  border-color: #e0e6ed;
+}
+
+html.dark-mode .fc-send-btn:hover:not(:disabled) {
+  background: #fff;
+  border-color: #fff;
 }
 
 /* Loading/Error */
@@ -659,4 +807,91 @@ html.dark-mode .fc-comment-anonymous-toggle {
   padding: 60px 20px;
   color: var(--text-secondary);
   font-size: 1.1rem;
+}
+
+.fc-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3200;
+  padding: 20px;
+}
+
+.fc-modal-card {
+  width: min(420px, 100%);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
+}
+
+.fc-modal-title {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fc-modal-subtitle {
+  margin: 0 0 12px;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.fc-modal-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 110px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  resize: vertical;
+}
+
+.fc-modal-message {
+  margin-top: 10px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.fc-modal-actions {
+  margin-top: 14px;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.fc-modal-btn {
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  border: 1px solid var(--border-color);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.fc-modal-btn.primary {
+  background: #0c2340;
+  border-color: #0c2340;
+  color: #fff;
+}
+
+.fc-modal-btn.danger {
+  background: #dc3545;
+  border-color: #dc3545;
+  color: #fff;
+}
+
+.fc-modal-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
