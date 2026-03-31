@@ -51,17 +51,23 @@ export default function GroupsPage() {
 
     if (!user) {
         return (
-            <div className="groups-page">
-                <div className="groups-auth-prompt">
-                    <Users size={48} className="groups-auth-icon" />
-                    <h2>Study Groups</h2>
-                    <p>Sign in to create or join study groups with your classmates.</p>
-                    <button
-                        className="groups-auth-btn"
-                        onClick={() => setShowSignInModal(true)}
-                    >
-                        Sign In
-                    </button>
+            <div className="groups-page groups-page--guest">
+                <div className="groups-guest-card">
+                    <div className="groups-guest-body">
+                        <div className="groups-guest-icon-wrap">
+                            <Users size={24} />
+                        </div>
+                        <h2 className="groups-guest-heading">Study Groups</h2>
+                        <p className="groups-guest-subtitle">Sign in to create or join study groups with your classmates.</p>
+                        <div className="groups-guest-actions">
+                            <button
+                                className="groups-guest-cta"
+                                onClick={() => setShowSignInModal(true)}
+                            >
+                                Sign In
+                            </button>
+                        </div>
+                    </div>
                 </div>
                 {showSignInModal && (
                     <SignInModal

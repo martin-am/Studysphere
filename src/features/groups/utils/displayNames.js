@@ -11,12 +11,17 @@
 export function getGroupDisplayName(profile, fallback = 'Member') {
     if (!profile) return fallback;
     
-    // 1. Prefer username if available
+    // 1. Prefer display_name if available (from Halil's new schema)
+    if (profile.display_name && profile.display_name.trim() !== '') {
+        return profile.display_name;
+    }
+
+    // 2. Prefer username if available
     if (profile.username && profile.username.trim() !== '') {
         return profile.username;
     }
     
-    // 2. Fall back to first name + last name
+    // 3. Fall back to first name + last name
     if (profile.first_name || profile.last_name) {
         const first = profile.first_name ? profile.first_name.trim() : '';
         const last = profile.last_name ? profile.last_name.trim() : '';
@@ -24,7 +29,7 @@ export function getGroupDisplayName(profile, fallback = 'Member') {
         if (full) return full;
     }
     
-    // 3. Worst case fallback
+    // 4. Worst case fallback
     return fallback;
 }
 

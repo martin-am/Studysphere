@@ -517,36 +517,30 @@ export default function CreatePostPage() {
           Loading status...
         </div>
       ) : !session ? (
-        <div className="auth-card">
-          <div style={{
-              marginBottom: '20px',
-              backgroundColor: 'rgba(255, 193, 7, 0.1)',
-              padding: '20px',
-              borderRadius: '50%',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-          }}>
-              <AmenityIcon type="lock" size={40} style={{ stroke: '#ffc107', strokeWidth: 2 }} />
-          </div>
-          <h3>Account Required</h3>
-          <p>
-            You must be signed in to contribute to StudySphere. <br />
-            Join the community to share updates, events, and find study buddies!
-          </p>
-          <div className="auth-actions">
-            <button
-              onClick={() => setShowSignInModal(true)}
-              className="btn-primary"
-            >
-              Sign In
-            </button>
-            <button
-              onClick={() => navigate("/feed")}
-              className="btn-secondary"
-            >
-              Back to Feed
-            </button>
+        <div className="auth-prompt">
+          <div className="auth-prompt__body">
+            <div className="auth-prompt__icon-wrap">
+              <AmenityIcon type="lock" size={24} />
+            </div>
+            <h3 className="auth-prompt__heading">Account Required</h3>
+            <p className="auth-prompt__subtitle">
+              You must be signed in to contribute to StudySphere. <br />
+              Join the community to share updates, events, and find study buddies!
+            </p>
+            <div className="auth-prompt__actions">
+              <button
+                onClick={() => setShowSignInModal(true)}
+                className="auth-prompt__cta"
+              >
+                Sign In
+              </button>
+              <button
+                onClick={() => navigate("/feed")}
+                className="auth-prompt__ghost"
+              >
+                Back to Feed
+              </button>
+            </div>
           </div>
 
           {showSignInModal && createPortal(
