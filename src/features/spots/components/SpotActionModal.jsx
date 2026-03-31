@@ -323,7 +323,7 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
     const offset = touch.clientY - touchStart;
     if (offset > 0) {
       setTouchOffset(offset);
-      if (modalRef.current) modalRef.current.style.transform = `translateY(${Math.min(offset, 200)}px)`;
+      if (modalRef.current) modalRef.current.style.transform = `translate(-50%, calc(-50% + ${Math.min(offset, 200)}px))`;
     }
   };
   const handleTouchEnd = () => {
