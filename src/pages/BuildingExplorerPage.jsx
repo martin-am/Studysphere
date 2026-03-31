@@ -64,6 +64,7 @@ export default function BuildingExplorerPage() {
     // Data Parsing
     const { spots, loading: spotsLoading } = useSpots();
     const buildingIdInt = parseInt(buildingId) || 1; // Default to 1 (Homer Babbidge)
+    const enableSharedLayout = location.state?.fromSpotsList === true;
 
     // Fallback object while loading or if not found
     const fallbackSpot = {
@@ -338,7 +339,7 @@ export default function BuildingExplorerPage() {
                 We use layoutId matching the SpotCard in SpotsPage.
             */}
             <motion.div
-                layoutId={`spot-card-container-${buildingIdInt}`}
+                layoutId={enableSharedLayout ? `spot-card-container-${buildingIdInt}` : undefined}
                 transition={shouldReduceMotion ? {} : springTransition}
                 style={{
                     flexShrink: 0,
@@ -355,7 +356,7 @@ export default function BuildingExplorerPage() {
                     style={{ position: 'relative', height: '140px', width: '100%', overflow: 'hidden' }}
                 >
                     <motion.div
-                        layoutId={`spot-img-${buildingIdInt}`}
+                        layoutId={enableSharedLayout ? `spot-img-${buildingIdInt}` : undefined}
                         transition={springTransition}
                         style={{
                             position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
