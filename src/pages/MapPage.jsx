@@ -542,11 +542,11 @@ export default function MapPage() {
       const isCheckedIn = activeCheckIn && String(activeCheckIn.location_id) === String(spot.id);
       const userText = currentCount === 1 ? 'user' : 'users';
 
-      let htmlContent = `
+      let htmlContent = currentCount > 0 ? `
             <div class="spot-bubble-nearby">
                 ${currentCount} ${userText} nearby
             </div>
-        `;
+        ` : '';
       if (isCheckedIn) {
         htmlContent = `
                 <div class="spot-bubble-checkin-count" style="background-color: #22c55e; color: white; border: none; margin-bottom: 2px;">
@@ -638,11 +638,11 @@ export default function MapPage() {
       // 3. Build HTML
       const userText = currentCount === 1 ? 'user' : 'users';
 
-      let htmlContent = `
+      let htmlContent = currentCount > 0 ? `
             <div class="spot-bubble-nearby">
                 ${currentCount} ${userText} nearby
             </div>
-        `;
+        ` : '';
 
       // If Checked In, add the green badge
       if (isCheckedIn) {
@@ -1133,22 +1133,28 @@ export default function MapPage() {
           // Case A: People are checked in -> Show Green Border & Combined Text
           bubbleStyle = 'border: 2px solid #22c55e; font-weight: 600;';
 
-          bubbleContent = `
+          bubbleContent = nearbyCount > 0
+            ? `
                     <span style="color: #15803d; font-weight: 800;">${liveCheckInCount} checked in</span>
                     <span style="margin: 0 5px; color: #ccc;">|</span>
                     <span>${nearbyCount} nearby</span>
-                `;
+                `
+            : `<span style="color: #15803d; font-weight: 800;">${liveCheckInCount} checked in</span>`;
         } else {
-          // Case B: No one checked in -> Standard Grey/White style
-          bubbleContent = `${nearbyCount} user${nearbyCount !== 1 ? 's' : ''} nearby`;
+          // Case B: Show nearby only when count is positive
+          if (nearbyCount > 0) {
+            bubbleContent = `${nearbyCount} user${nearbyCount !== 1 ? 's' : ''} nearby`;
+          }
         }
 
-        // Render the single combined bubble
-        htmlContent += `
+        // Render only when there is something to show
+        if (bubbleContent) {
+          htmlContent += `
                 <div class="spot-bubble-nearby" style="${bubbleStyle}">
                     ${bubbleContent}
                 </div>
             `;
+        }
 
         // --- BOTTOM: "You are here" (Only if YOU are checked in) ---
         if (isActiveSpot) {
