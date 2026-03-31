@@ -377,22 +377,13 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
               </div>
               {/* Close button if needed, but handle is usually enough */}
             </div>
-            {/* Show busyness & More Info button */}
+            {/* Show busyness */}
             {viewState !== 'checked-in' && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <div className="checkin-busyness-indicator">
                   <div className="checkin-busyness-dot" style={{ backgroundColor: getBusynessColor(location.busynessLevel) }} />
                   <span className="checkin-busyness-label">{getBusynessLabel(location.busynessLevel)}</span>
                 </div>
-                <button 
-                  onClick={handleMoreInfoClick} 
-                  style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', color: 'var(--text-secondary)' }}
-                  title="More Info"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" style={{ width: '18px', height: '18px' }}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                  </svg>
-                </button>
               </div>
             )}
           </div>
@@ -400,28 +391,42 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
           {/* ... (Menu and Form Content check-in-menu-container etc - keep existing) */}
           {/* --- MENU STATE --- */}
           {viewState === 'menu' && (
-            <div className="checkin-menu-container" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px', marginTop: '10px' }}>
-              <button onClick={handleCreatePostClick} className="cm-menu-btn post-btn">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon">
+            <div className="checkin-menu-container" style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '16px' }}>
+              
+              <button 
+                onClick={handleCreatePostClick} 
+                className="cm-menu-btn post-btn"
+                style={{ flexDirection: 'row', padding: '12px', width: '100%' }}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon" style={{ width: '24px', height: '24px' }}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
                 </svg>
-                <span style={{ fontSize: '0.8rem', textAlign: 'center' }}>Create Post</span>
+                <span style={{ fontSize: '1rem' }}>Create Post</span>
               </button>
 
-              <button onClick={handleStartCheckInClick} className="cm-menu-btn checkin-btn">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
-                <span style={{ fontSize: '0.8rem', textAlign: 'center' }}>Check In</span>
-              </button>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+                <button onClick={handleStartCheckInClick} className="cm-menu-btn checkin-btn">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                  </svg>
+                  <span style={{ fontSize: '0.8rem', textAlign: 'center' }}>Check In</span>
+                </button>
 
-              <button onClick={handleMapClick} className="cm-menu-btn map-btn">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
-                </svg>
-                <span style={{ fontSize: '0.8rem', textAlign: 'center' }}>Directions</span>
-              </button>
+                <button onClick={handleMoreInfoClick} className="cm-menu-btn info-btn">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                  </svg>
+                  <span style={{ fontSize: '0.8rem', textAlign: 'center' }}>More Info</span>
+                </button>
+
+                <button onClick={handleMapClick} className="cm-menu-btn map-btn">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                  </svg>
+                  <span style={{ fontSize: '0.8rem', textAlign: 'center' }}>Directions</span>
+                </button>
+              </div>
             </div>
           )}
 
