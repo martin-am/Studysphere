@@ -40,7 +40,7 @@ export default function MessageBubble({ message, isOwn }) {
         <div className={`message-bubble ${isOwn ? 'own' : 'other'}`}>
             {!isOwn && (
                 <div className="message-sender">
-                    {message.sender_id?.slice(0, 8)}
+                    {message.sender_name || 'Member'}
                 </div>
             )}
 
