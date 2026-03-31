@@ -556,7 +556,7 @@ export default function CreatePostPage() {
           {error && <div className="cp-error">{error}</div>}
 
           {/* Post Type Selector */}
-          <div className="cp-type-selector">
+          <div className="cp-tabs">
             {[
               { id: "generic", label: "Post", iconType: "chat" },
               { id: "event", label: "Event", iconType: "event" },
@@ -564,10 +564,10 @@ export default function CreatePostPage() {
             ].map((type) => (
               <button
                 key={type.id}
-                className={`cp-type-btn ${postType === type.id ? 'active' : ''}`}
+                className={`cp-tab ${postType === type.id ? 'cp-tab--active' : ''}`}
                 onClick={() => setPostType(type.id)}
               >
-                <span><AmenityIcon type={type.iconType} size={20} /></span>
+                <span><AmenityIcon type={type.iconType} size={16} /></span>
                 {type.label}
               </button>
             ))}
