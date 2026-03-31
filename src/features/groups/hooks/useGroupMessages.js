@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../../../supabaseClient';
 import { getMessages, sendMessage as sendMessageService, sendFileMessage as sendFileMessageService } from '../../../features/groups/services/groupMessageService';
+import { getGroupDisplayName } from '../utils/displayNames';
 
 /**
  * Custom hook for real-time group messaging
@@ -12,6 +13,31 @@ export function useGroupMessages(groupId) {
     const [loading, setLoading] = useState(true);
     const [hasMore, setHasMore] = useState(true);
     const pageRef = useRef(0);
+
+    const enrichMessagesWithProfiles = useCallback(async (inputMessages) => {
+        const nextMessages = inputMessages || [];
+        const senderIds = [...new Set(nextMessages.map((m) => m.sender_id).filter(Boolean))];
+        if (senderIds.length === 0) return nextMessages;
+
+        const { data: profiles, error } = await supabase
+            .from('users')
+            .select('user_id, display_name, is_anonymous')
+            .in('user_id', senderIds);
+
+        if (error) {
+            console.error('Error fetching message sender profiles:', error);
+            return nextMessages;
+        }
+
+        const profileMap = new Map((profiles || []).map((p) => [p.user_id, p]));
+        return nextMessages.map((message) => {
+            const profile = profileMap.get(message.sender_id);
+            return {
+                ...message,
+                sender_name: getGroupDisplayName(profile, message.sender_id),
+            };
+        });
+    }, []);
 
     // Fetch initial messages
     useEffect(() => {
@@ -24,9 +50,10 @@ export function useGroupMessages(groupId) {
                 setLoading(true);
                 pageRef.current = 0;
                 const data = await getMessages(groupId, 0);
+                const enriched = await enrichMessagesWithProfiles(data);
                 if (!cancelled) {
-                    setMessages(data);
-                    setHasMore(data.length === 50);
+                    setMessages(enriched);
+                    setHasMore(enriched.length === 50);
                 }
             } catch (err) {
                 console.error('Error loading messages:', err);
@@ -54,8 +81,9 @@ export function useGroupMessages(groupId) {
                     table: 'group_messages',
                     filter: `group_id=eq.${groupId}`,
                 },
-                (payload) => {
-                    setMessages((prev) => [...prev, payload.new]);
+                async (payload) => {
+                    const [enrichedMessage] = await enrichMessagesWithProfiles([payload.new]);
+                    setMessages((prev) => [...prev, (enrichedMessage || payload.new)]);
                 }
             )
             .subscribe();
@@ -71,12 +99,13 @@ export function useGroupMessages(groupId) {
         try {
             pageRef.current += 1;
             const data = await getMessages(groupId, pageRef.current);
-            setMessages((prev) => [...data, ...prev]);
-            setHasMore(data.length === 50);
+            const enriched = await enrichMessagesWithProfiles(data);
+            setMessages((prev) => [...enriched, ...prev]);
+            setHasMore(enriched.length === 50);
         } catch (err) {
             console.error('Error loading more messages:', err);
         }
-    }, [groupId, hasMore, loading]);
+    }, [groupId, hasMore, loading, enrichMessagesWithProfiles]);
 
     const sendMessage = useCallback(async (content, replyTo = null) => {
         try {

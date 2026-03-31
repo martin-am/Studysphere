@@ -1,8 +1,5 @@
-// src/components/ImageUpload.jsx
-// A polished drag-and-drop image upload component with preview
-
 import { useState, useRef, useCallback } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Paperclip } from 'lucide-react';
 import {
     validateImages,
     createPreviewUrl,
@@ -183,36 +180,38 @@ export default function ImageUpload({
                 </div>
             )}
 
-            {/* Drop zone - only show when no images */}
+            {/* Unified attach + drop - only when no images */}
             {images.length === 0 && (
-                <div
-                    className={`image-upload-dropzone ${isDragging ? 'dragging' : ''} ${disabled ? 'disabled' : ''}`}
-                    onDragEnter={handleDragEnter}
-                    onDragLeave={handleDragLeave}
-                    onDragOver={handleDragOver}
-                    onDrop={handleDrop}
-                    onClick={handleClick}
-                >
-                    <div className="dropzone-content">
-                        <div className="dropzone-icon">
-                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                                <circle cx="8.5" cy="8.5" r="1.5" />
-                                <polyline points="21 15 16 10 5 21" />
-                            </svg>
+                <div className="image-upload-compact">
+                    <div
+                        className={`image-upload-unified ${isDragging ? 'dragging' : ''} ${disabled ? 'disabled' : ''}`}
+                        onDragEnter={handleDragEnter}
+                        onDragLeave={handleDragLeave}
+                        onDragOver={handleDragOver}
+                        onDrop={handleDrop}
+                        onClick={handleClick}
+                        role="button"
+                        tabIndex={disabled ? -1 : 0}
+                        onKeyDown={(e) => {
+                            if (disabled) return;
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                handleClick();
+                            }
+                        }}
+                        aria-label="Drag and drop photos or click to browse"
+                    >
+                        <div className="image-upload-unified__main">
+                            <Paperclip size={16} aria-hidden />
+                            <span>{isDragging ? 'Drop photos to attach' : 'Attach photos'}</span>
                         </div>
-                        <div className="dropzone-text">
-                            <span className="dropzone-primary">
-                                {isDragging ? 'Drop your images here' : 'Drag & drop images'}
-                            </span>
-                            <span className="dropzone-secondary">
-                                or click to browse
-                            </span>
-                        </div>
-                        <div className="dropzone-hint">
-                            JPG, PNG, WebP, GIF, HEIC • Max {maxImages} images • 5MB each
-                        </div>
+                        <span className="image-upload-unified__sub">
+                            {isDragging ? 'Release to upload' : 'or drag and drop them here'}
+                        </span>
                     </div>
+                    <p className="image-upload-compact-hint">
+                        JPG, PNG, WebP, GIF, HEIC • Max {maxImages} images • 5MB each
+                    </p>
                 </div>
             )}
 

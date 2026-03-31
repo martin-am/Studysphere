@@ -1,6 +1,8 @@
 // src/components/MembersList.jsx
 import { useState } from 'react';
+import { Shield, ShieldOff, UserMinus, VolumeX } from 'lucide-react';
 import ConfirmModal from '../../../components/ConfirmModal';
+import { getInitialsFromName } from '../utils/displayNames';
 
 export default function MembersList({ members, loading, currentUserId, isCreator, isAdmin, onRemove, onMute, onPromote, onDemote }) {
     const [memberToRemove, setMemberToRemove] = useState(null);
@@ -16,16 +18,17 @@ export default function MembersList({ members, loading, currentUserId, isCreator
             </div>
 
             {members.map(member => {
-                const initial = member.user_id?.slice(0, 2).toUpperCase() || '??';
+                const initial = getInitialsFromName(member.display_name || member.user_id);
                 const isMe = member.user_id === currentUserId;
                 const isMuted = member.status === 'muted';
+                const memberName = member.display_name || member.user_id?.slice(0, 8) || 'Member';
 
                 return (
                     <div key={member.id} className="member-item">
                         <div className="member-avatar">{initial}</div>
                         <div className="member-info">
                             <div className="member-name">
-                                {member.user_id?.slice(0, 8)}
+                                {memberName}
                                 {isMe && <span style={{ fontSize: '11px', opacity: 0.6 }}> (you)</span>}
                             </div>
                             <div className="member-role">
@@ -39,12 +42,11 @@ export default function MembersList({ members, loading, currentUserId, isCreator
                             <div className="member-actions">
                                 {isCreator && (
                                     <button
-                                        className="member-action-btn"
-                                        style={{ fontSize: '11px', padding: '2px 6px', marginRight: '4px', background: 'var(--bg-secondary)', borderRadius: '4px' }}
+                                        className="member-action-btn member-action-btn--role"
                                         onClick={() => member.role === 'admin' ? onDemote?.(member.user_id) : onPromote?.(member.user_id)}
                                         title={member.role === 'admin' ? 'Demote to member' : 'Make admin'}
                                     >
-                                        {member.role === 'admin' ? '↓ Demote' : '↑ Admin'}
+                                        {member.role === 'admin' ? <ShieldOff size={14} /> : <Shield size={14} />}
                                     </button>
                                 )}
                                 <button
@@ -52,14 +54,14 @@ export default function MembersList({ members, loading, currentUserId, isCreator
                                     onClick={() => onMute?.(member.user_id)}
                                     title={isMuted ? 'Already muted' : 'Mute member'}
                                 >
-                                    🔇
+                                    <VolumeX size={14} />
                                 </button>
                                 <button
                                     className="member-action-btn danger"
                                     onClick={() => setMemberToRemove(member)}
                                     title="Remove member"
                                 >
-                                    ✕
+                                    <UserMinus size={14} />
                                 </button>
                             </div>
                         )}
@@ -70,7 +72,7 @@ export default function MembersList({ members, loading, currentUserId, isCreator
             <ConfirmModal
                 isOpen={!!memberToRemove}
                 title="Remove Member"
-                message={`Are you sure you want to remove ${memberToRemove?.user_id?.slice(0, 8)} from the group?`}
+                message={`Are you sure you want to remove ${memberToRemove?.display_name || memberToRemove?.user_id?.slice(0, 8)} from the group?`}
                 confirmText="Remove"
                 cancelText="Cancel"
                 isDanger={true}

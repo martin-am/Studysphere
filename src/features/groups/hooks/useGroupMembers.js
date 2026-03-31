@@ -7,6 +7,7 @@ import {
     promoteToAdmin as promoteToAdminService,
     demoteToMember as demoteToMemberService
 } from '../services/groupService';
+import { getGroupDisplayName } from '../utils/displayNames';
 
 /**
  * Custom hook for managing group members with real-time updates
@@ -34,7 +35,32 @@ export function useGroupMembers(groupId) {
                 return;
             }
 
-            setMembers(data || []);
+            const baseMembers = data || [];
+            const userIds = [...new Set(baseMembers.map((m) => m.user_id).filter(Boolean))];
+
+            let profileMap = new Map();
+            if (userIds.length > 0) {
+                const { data: profiles, error: profilesError } = await supabase
+                    .from('users')
+                    .select('user_id, display_name, is_anonymous')
+                    .in('user_id', userIds);
+
+                if (profilesError) {
+                    console.error('Error fetching member profiles:', profilesError);
+                } else {
+                    profileMap = new Map((profiles || []).map((p) => [p.user_id, p]));
+                }
+            }
+
+            const enrichedMembers = baseMembers.map((member) => {
+                const profile = profileMap.get(member.user_id);
+                return {
+                    ...member,
+                    display_name: getGroupDisplayName(profile, member.user_id),
+                };
+            });
+
+            setMembers(enrichedMembers);
         } catch (err) {
             console.error('Error in fetchMembers:', err);
         } finally {
