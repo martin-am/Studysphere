@@ -5,6 +5,8 @@ import { useSpots } from '../../../features/spots/context/SpotsContext';
 import { useFavorites } from '../../../features/spots/hooks/useFavorites';
 import AuthRequiredModal from '../../../components/AuthRequiredModal';
 import AmenityIcon from '../../../features/spots/components/AmenityIcon';
+import { MapPin, Info, Clock } from 'lucide-react';
+import './SpotActionModal.css';
 
 // --- GEOLOCATION HELPERS ---
 const getUserLocation = () => {
@@ -337,40 +339,29 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
       >
         <div className="checkin-modal-handle" />
         <div className="checkin-modal-content">
-          <div className="checkin-modal-header">
-            <div style={{ position: 'relative', width: '100%', marginBottom: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                {/* Favorite Button (Top Left) */}
-                <button
-                  onClick={handleFavoriteClick}
+          <div className="checkin-modal-header spot-action-header">
+            <div className="spot-action-header__top">
+              <button
+                type="button"
+                className="spot-action-favorite-btn"
+                onClick={handleFavoriteClick}
+                aria-label={favorites.includes(location.id) ? 'Remove from favorites' : 'Add to favorites'}
+              >
+                <AmenityIcon
+                  type="heart"
+                  size={24}
                   style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    padding: '0',
-                    display: 'flex',
-                    alignItems: 'center',
-                    marginTop: '2px'
+                    fill: favorites.includes(location.id) ? '#ff4081' : 'none',
+                    stroke: favorites.includes(location.id) ? '#ff4081' : 'var(--text-primary)',
+                    strokeWidth: 2
                   }}
-                >
-                  <AmenityIcon
-                    type="heart"
-                    size={24}
-                    style={{
-                      fill: favorites.includes(location.id) ? '#ff4081' : 'none',
-                      stroke: favorites.includes(location.id) ? '#ff4081' : 'var(--text-primary)',
-                      strokeWidth: 2
-                    }}
-                  />
-                </button>
-                <h2 className="checkin-modal-title" style={{ flex: 1 }}>{location.name}</h2>
-              </div>
-              {/* Close button if needed, but handle is usually enough */}
+                />
+              </button>
+              <h2 className="checkin-modal-title spot-action-title">{location.name}</h2>
             </div>
-            {/* Show busyness unless we are in the menu (visual clutter?) -> Let's keep it, it's useful info */}
             {viewState !== 'checked-in' && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <div className="checkin-busyness-indicator">
+              <div className="spot-action-status">
+                <div className="checkin-busyness-indicator spot-action-busyness">
                   <div className="checkin-busyness-dot" style={{ backgroundColor: getBusynessColor(location.busynessLevel) }} />
                   <span className="checkin-busyness-label">{getBusynessLabel(location.busynessLevel)}</span>
                 </div>
@@ -381,27 +372,18 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
           {/* ... (Menu and Form Content check-in-menu-container etc - keep existing) */}
           {/* --- MENU STATE --- */}
           {viewState === 'menu' && (
-            <div className="checkin-menu-container" style={{ display: 'flex', gap: '12px', marginTop: '10px' }}>
-              <button onClick={handleMapClick} className="cm-menu-btn map-btn">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
-                </svg>
+            <div className="spot-action-menu">
+              <button type="button" onClick={handleMapClick} className="spot-action-menu__btn spot-action-menu__btn--directions">
+                <MapPin className="spot-action-menu__icon" strokeWidth={2} aria-hidden />
                 <span>Directions</span>
               </button>
-
-              <button onClick={handleMoreInfoClick} className="cm-menu-btn info-btn">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
-                <span>More Info</span>
+              <button type="button" onClick={handleMoreInfoClick} className="spot-action-menu__btn spot-action-menu__btn--info">
+                <Info className="spot-action-menu__icon" strokeWidth={2} aria-hidden />
+                <span>More info</span>
               </button>
-
-              <button onClick={handleStartCheckInClick} className="cm-menu-btn checkin-btn">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
-                <span>Check In</span>
+              <button type="button" onClick={handleStartCheckInClick} className="spot-action-menu__btn spot-action-menu__btn--checkin">
+                <Clock className="spot-action-menu__icon" strokeWidth={2} aria-hidden />
+                <span>Check in</span>
               </button>
             </div>
           )}
@@ -482,49 +464,6 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
             onClose={() => setShowAuthModal(false)}
             message="Sign in to favorite spots and check in."
           />
-
-          {/* Inline Styles for new Menu Buttons */}
-          <style>{`
-             .cm-menu-btn {
-                 flex: 1;
-                 display: flex;
-                 flex-direction: column;
-                 align-items: center;
-                 justify-content: center;
-                 gap: 8px;
-                 padding: 16px 8px;
-                 border-radius: 12px;
-                 border: none;
-                 cursor: pointer;
-                 transition: transform 0.1s;
-                 font-weight: 600;
-                 font-size: 0.9rem;
-                 color: var(--text-primary);
-                 background: var(--bg-secondary);
-             }
-             .cm-menu-btn:active { transform: scale(0.96); }
-             .cm-icon { 
-               width: 32px; 
-               height: 32px; 
-             }
-             
-             /* Light Mode Defaults */
-             .map-btn { background: #e0f2fe; color: #0284c7; }
-             .info-btn { background: #f3f4f6; color: #4b5563; }
-             .checkin-btn { background: #dcfce7; color: #16a34a; }
-
-             /* Dark Mode Overrides */
-             html.dark-mode .map-btn { background: #0c4a6e; color: #7dd3fc; }
-             html.dark-mode .info-btn { background: #374151; color: #d1d5db; }
-             html.dark-mode .checkin-btn { background: #14532d; color: #86efac; }
-
-             .checkin-button.secondary {
-                 background: transparent;
-                 border: 1px solid var(--border-color);
-                 color: var(--text-primary);
-                 flex: 1;
-             }
-          `}</style>
         </div>
       </div>
     </>
