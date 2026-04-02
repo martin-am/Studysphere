@@ -1,0 +1,51 @@
+﻿diff --cc src/pages/GroupsPage.jsx
+index 4f9841e,3363bf3..0000000
+--- a/src/pages/GroupsPage.jsx
++++ b/src/pages/GroupsPage.jsx
+@@@ -52,19 -50,30 +50,46 @@@ export default function GroupsPage() 
+      if (!user) {
+          return (
+              <div className="groups-page groups-page--guest">
+++<<<<<<< HEAD
+ +                <div className="groups-guest-card">
+ +                    <div className="groups-guest-body">
+ +                        <div className="groups-guest-icon-wrap">
+ +                            <Users size={24} />
+ +                        </div>
+ +                        <h2 className="groups-guest-heading">Study Groups</h2>
+ +                        <p className="groups-guest-subtitle">Sign in to create or join study groups with your classmates.</p>
+ +                        <div className="groups-guest-actions">
+ +                            <button
+ +                                className="groups-guest-cta"
+ +                                onClick={() => setShowSignInModal(true)}
+ +                            >
+ +                                Sign In
+++=======
++                 <h1 className="groups-guest-page-title">Study Groups</h1>
++                 <div className="groups-guest-card" role="status">
++                     <div className="groups-guest-icon-wrap" aria-hidden>
++                         <UsersRound size={26} strokeWidth={1.75} />
++                     </div>
++                     <div className="groups-guest-body">
++                         <h2 className="groups-guest-heading">Sign in to use groups</h2>
++                         <p className="groups-guest-subtitle">
++                             Create a group, join with an invite code, or browse public groupsΓÇöaccounts keep the list tied to real classmates.
++                         </p>
++                         <div className="groups-guest-actions">
++                             <button
++                                 type="button"
++                                 className="groups-guest-cta"
++                                 onClick={() => setShowSignInModal(true)}
++                             >
++                                 Sign in
++                             </button>
++                             <button
++                                 type="button"
++                                 className="groups-guest-ghost"
++                                 onClick={() => navigate('/feed')}
++                             >
++                                 Back to feed
+++>>>>>>> dev_Halil
+                              </button>
+                          </div>
+                      </div>

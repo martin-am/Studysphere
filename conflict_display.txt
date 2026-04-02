@@ -1,0 +1,113 @@
+﻿diff --cc src/features/groups/utils/displayNames.js
+index befbea4,b288fb0..0000000
+--- a/src/features/groups/utils/displayNames.js
++++ b/src/features/groups/utils/displayNames.js
+@@@ -1,49 -1,57 +1,108 @@@
+++<<<<<<< HEAD
+ +// src/features/groups/utils/displayNames.js
+ +
+ +/**
+ + * Returns the best available display name for a user based on their profile.
+ + * Prioritizes username, then first_name + last_name, then falls back to a default.
+ + * 
+ + * @param {Object} profile - The user profile object from Supabase.
+ + * @param {string} fallback - The fallback name (e.g. userId or 'Unknown').
+ + * @returns {string} The display name.
+ + */
+ +export function getGroupDisplayName(profile, fallback = 'Member') {
+ +    if (!profile) return fallback;
+ +    
+ +    // 1. Prefer display_name if available (from Halil's new schema)
+ +    if (profile.display_name && profile.display_name.trim() !== '') {
+ +        return profile.display_name;
+ +    }
+ +
+ +    // 2. Prefer username if available
+ +    if (profile.username && profile.username.trim() !== '') {
+ +        return profile.username;
+ +    }
+ +    
+ +    // 3. Fall back to first name + last name
+ +    if (profile.first_name || profile.last_name) {
+ +        const first = profile.first_name ? profile.first_name.trim() : '';
+ +        const last = profile.last_name ? profile.last_name.trim() : '';
+ +        const full = `${first} ${last}`.trim();
+ +        if (full) return full;
+ +    }
+ +    
+ +    // 4. Worst case fallback
+ +    return fallback;
+ +}
+ +
+ +/**
+ + * Returns a 1-2 character initials string based on a given name.
+ + * 
+ + * @param {string} name - The display name string.
+ + * @returns {string} The initials string.
+ + */
+ +export function getInitialsFromName(name) {
+ +    if (!name || typeof name !== 'string') return '?';
+ +    const parts = name.trim().split(/\s+/);
+ +    if (parts.length >= 2) {
+ +        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+ +    }
+ +    return name.substring(0, 2).toUpperCase();
+++=======
++ const ANON_ADJECTIVES = [
++   "Curious",
++   "Calm",
++   "Bright",
++   "Steady",
++   "Swift",
++   "Quiet",
++   "Nimble",
++   "Clever",
++   "Kind",
++   "Focused",
++   "Bold",
++   "Wise",
++ ];
++ 
++ const ANON_NOUNS = [
++   "Husky",
++   "Scholar",
++   "Navigator",
++   "Comet",
++   "Pioneer",
++   "Atlas",
++   "Fox",
++   "Falcon",
++   "Otter",
++   "Lynx",
++   "Maple",
++   "Beacon",
++ ];
++ 
++ function hashSeed(seed = "") {
++   let hash = 0;
++   for (let i = 0; i < seed.length; i += 1) {
++     hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
++   }
++   return hash;
++ }
++ 
++ export function getFunAnonymousName(seed = "anon") {
++   const hash = hashSeed(String(seed));
++   const adjective = ANON_ADJECTIVES[hash % ANON_ADJECTIVES.length];
++   const noun = ANON_NOUNS[Math.floor(hash / ANON_ADJECTIVES.length) % ANON_NOUNS.length];
++   return `${adjective} ${noun}`;
++ }
++ 
++ export function getGroupDisplayName(profile, userId) {
++   if (!profile) return getFunAnonymousName(userId || "anon");
++   if (profile.is_anonymous) return getFunAnonymousName(userId || profile.user_id || "anon");
++   if (profile.display_name && profile.display_name.trim()) return profile.display_name.trim();
++   return getFunAnonymousName(userId || profile.user_id || "anon");
++ }
++ 
++ export function getInitialsFromName(name) {
++   if (!name || !name.trim()) return "??";
++   const parts = name.trim().split(/\s+/).slice(0, 2);
++   return parts.map((p) => p[0]?.toUpperCase() || "").join("") || "??";
+++>>>>>>> dev_Halil
+  }
