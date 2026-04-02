@@ -1,8 +1,8 @@
 // src/GroupsPage.jsx
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Users, Key, Library, Search } from 'lucide-react';
-import { useTheme } from '../ThemeContext';
+import { UsersRound, Key, Library, Search } from 'lucide-react';
 import { useGroups } from '../features/groups/hooks/useGroups';
 import { supabase } from '../supabaseClient';
 import GroupCard from '../features/groups/components/GroupCard';
@@ -12,8 +12,6 @@ import SignInModal from '../components/SignInModal';
 import '../features/groups/Groups.css';
 
 export default function GroupsPage() {
-    const { theme } = useTheme();
-    const isDark = theme === 'dark';
     const navigate = useNavigate();
     const { myGroups, publicGroups, loading, createGroup, joinGroup, joinByCode } = useGroups();
 
@@ -51,32 +49,49 @@ export default function GroupsPage() {
 
     if (!user) {
         return (
-            <div className="groups-page">
-                <div className="groups-auth-prompt">
-                    <Users size={48} className="groups-auth-icon" />
-                    <h2>Study Groups</h2>
-                    <p>Sign in to create or join study groups with your classmates.</p>
-                    <button
-                        className="groups-auth-btn"
-                        onClick={() => setShowSignInModal(true)}
-                    >
-                        Sign In
-                    </button>
+            <div className="groups-page groups-page--guest">
+                <h1 className="groups-guest-page-title">Study Groups</h1>
+                <div className="groups-guest-card" role="status">
+                    <div className="groups-guest-icon-wrap" aria-hidden>
+                        <UsersRound size={26} strokeWidth={1.75} />
+                    </div>
+                    <div className="groups-guest-body">
+                        <h2 className="groups-guest-heading">Sign in to use groups</h2>
+                        <p className="groups-guest-subtitle">
+                            Create a group, join with an invite code, or browse public groups—accounts keep the list tied to real classmates.
+                        </p>
+                        <div className="groups-guest-actions">
+                            <button
+                                type="button"
+                                className="groups-guest-cta"
+                                onClick={() => setShowSignInModal(true)}
+                            >
+                                Sign in
+                            </button>
+                            <button
+                                type="button"
+                                className="groups-guest-ghost"
+                                onClick={() => navigate('/feed')}
+                            >
+                                Back to feed
+                            </button>
+                        </div>
+                    </div>
                 </div>
-                {showSignInModal && (
+                {showSignInModal && createPortal(
                     <SignInModal
                         isOpen={showSignInModal}
                         onClose={() => setShowSignInModal(false)}
                         onSuccess={(loggedInUser) => setUser(loggedInUser)}
-                    />
+                    />,
+                    document.body
                 )}
             </div>
         );
     }
 
     return (
-        <div className="groups-page">
-            {/* Header */}
+        <div className="groups-page groups-page--signed">
             <div className="groups-header">
                 <h1 className="groups-title">Study Groups</h1>
                 <div className="groups-header-actions">
@@ -134,7 +149,9 @@ export default function GroupsPage() {
                 ) : activeTab === 'my' ? (
                     myGroups.length === 0 ? (
                         <div className="groups-empty">
-                            <Library size={40} className="groups-empty-icon" />
+                            <div className="groups-empty-icon-wrap" aria-hidden>
+                                <Library size={26} strokeWidth={1.75} />
+                            </div>
                             <h3>No groups yet</h3>
                             <p>Create a study group or browse public groups to get started.</p>
                             <button
@@ -159,7 +176,9 @@ export default function GroupsPage() {
                 ) : (
                     filteredPublic.length === 0 ? (
                         <div className="groups-empty">
-                            <Search size={40} className="groups-empty-icon" />
+                            <div className="groups-empty-icon-wrap" aria-hidden>
+                                <Search size={26} strokeWidth={1.75} />
+                            </div>
                             <h3>No groups found</h3>
                             <p>{searchQuery ? 'Try a different search term.' : 'Be the first to create a public group!'}</p>
                         </div>
