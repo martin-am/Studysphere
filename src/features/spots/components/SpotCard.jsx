@@ -48,6 +48,9 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
     };
 
     const amenityList = getAmenityList(spot.amenities);
+    const reviewCount = Number(spot.reviewCount || 0);
+    const avgRatingNum = Number(spot.avgRating || 0);
+    const hasReviews = reviewCount > 0 && Number.isFinite(avgRatingNum) && avgRatingNum > 0;
 
     const cardLayoutProps = disableSharedLayout ? {} : { layoutId: `spot-card-container-${spot.id}` };
     const imgLayoutProps = disableSharedLayout ? {} : { layoutId: `spot-img-${spot.id}` };
@@ -157,9 +160,16 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
                         fontWeight: '600',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '2px'
+                        gap: '4px'
                     }}>
-                        <span style={{ color: '#fbbf24' }}>★</span> {spot.avgRating}
+                        {hasReviews ? (
+                            <>
+                                <span style={{ color: '#fbbf24' }}>★</span>
+                                {avgRatingNum.toFixed(1)}
+                            </>
+                        ) : (
+                            <span>No reviews yet</span>
+                        )}
                     </div>
                 </div>
 
@@ -177,7 +187,7 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
                     )}
 
                     <div className="spot-card-reviews" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                        {spot.reviewCount || 0} reviews
+                        {reviewCount > 0 ? `${reviewCount} review${reviewCount === 1 ? '' : 's'}` : 'No reviews yet'}
                     </div>
 
                     <div className="spot-card-amenities" style={{
