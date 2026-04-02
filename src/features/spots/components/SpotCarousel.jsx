@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import AmenityIcon from '../../../features/spots/components/AmenityIcon';
+import { getHeroImage } from '../../../features/spots/components/SpotHero';
 
 export default function SpotCarousel({ spots, selectedSpot, onSelectSpot }) {
     const carouselRef = useRef(null);
@@ -39,6 +40,9 @@ export default function SpotCarousel({ spots, selectedSpot, onSelectSpot }) {
             >
                 {spots.map((spot) => {
                     const isSelected = selectedSpot?.id === spot.id;
+                    const reviewCount = Number(spot.reviewCount || 0);
+                    const avgRatingNum = Number(spot.avgRating || 0);
+                    const hasReviews = reviewCount > 0 && Number.isFinite(avgRatingNum) && avgRatingNum > 0;
 
                     return (
                         <motion.div
@@ -67,7 +71,7 @@ export default function SpotCarousel({ spots, selectedSpot, onSelectSpot }) {
                             <div style={{ height: '100px', overflow: 'hidden', position: 'relative' }}>
                                 <motion.img
                                     layoutId={`spot-img-${spot.id}`} // Shared element key (though used for crossfade in sheet mainly)
-                                    src={spot.imageUrl}
+                                    src={getHeroImage(spot)}
                                     alt={spot.name}
                                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                 />
@@ -86,9 +90,16 @@ export default function SpotCarousel({ spots, selectedSpot, onSelectSpot }) {
                                     fontWeight: '600',
                                     display: 'flex',
                                     alignItems: 'center',
-                                    gap: '2px'
+                                    gap: '4px'
                                 }}>
-                                    <span style={{ color: '#fbbf24' }}>★</span> {spot.avgRating}
+                                    {hasReviews ? (
+                                        <>
+                                            <span style={{ color: '#fbbf24' }}>★</span>
+                                            {avgRatingNum.toFixed(1)}
+                                        </>
+                                    ) : (
+                                        <span>No reviews yet</span>
+                                    )}
                                 </div>
                             </div>
 

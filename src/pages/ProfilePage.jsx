@@ -1,20 +1,20 @@
 // src/pages/ProfilePage.jsx
 import { useState, useEffect } from "react";
-import { PawPrint } from "lucide-react";
+import { Settings, UserRound } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useTheme } from "../ThemeContext";
-import { signIn, signUp, signOut, getCurrentUser, onAuthStateChange, getAppClientIdSync } from "../services/authService";
+import { signOut, getCurrentUser, onAuthStateChange } from "../services/authService";
 import { useFavorites } from "../features/spots/hooks/useFavorites";
 import { useSpots } from "../features/spots/context/SpotsContext";
 import NotificationList from "../features/profile/components/NotificationList";
 import SpotCard from "../features/spots/components/SpotCard";
 import CalendarTab from "../features/profile/components/CalendarTab";
-import AuthRequiredModal from "../components/AuthRequiredModal";
 import FeedCard from "../features/feed/components/FeedCard";
 import { getUserProfile, updateUserProfile, isUsernameUnique, generateRandomUsername } from "../services/userService";
 import SignInModal from "../components/SignInModal";
 import "../features/spots/Spots.css";
+import "./ProfilePage.css";
 
 export default function ProfilePage() {
   const navigate = useNavigate();
@@ -23,7 +23,6 @@ export default function ProfilePage() {
     theme: "light",
     notifications: true,
   });
-  const [clientId, setClientId] = useState("");
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
   const [showSignInModal, setShowSignInModal] = useState(false);
@@ -39,7 +38,6 @@ export default function ProfilePage() {
   const [profilePicture, setProfilePicture] = useState(0);
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
-  const [showAuthModal, setShowAuthModal] = useState(false);
   const [isAnonymous, setIsAnonymous] = useState(true);
   const [usernameError, setUsernameError] = useState("");
   const [userPosts, setUserPosts] = useState([]);
@@ -55,12 +53,6 @@ export default function ProfilePage() {
   };
 
   useEffect(() => {
-    // Get the anonymous client ID
-    const id = getAppClientIdSync();
-    if (id) {
-      setClientId(id);
-    }
-
     // Load preferences from localStorage
     const savedPreferences = localStorage.getItem("userPreferences");
     if (savedPreferences) {
@@ -158,9 +150,6 @@ export default function ProfilePage() {
         localStorage.removeItem("userUuid");
         setUsername("Anonymous User");
         setIsAnonymous(true);
-        // Refresh the client ID (anonymous UUID)
-        const id = getAppClientIdSync();
-        setClientId(id);
       }
     });
 
@@ -256,7 +245,7 @@ export default function ProfilePage() {
 
   const handleUsernameEdit = () => {
     if (!user) {
-      setShowAuthModal(true);
+      setShowSignInModal(true);
       return;
     }
     if (isAnonymous) {
@@ -269,7 +258,7 @@ export default function ProfilePage() {
 
   const handleToggleAnonymous = async () => {
     if (!user) {
-      setShowAuthModal(true);
+      setShowSignInModal(true);
       return;
     }
 
@@ -332,6 +321,9 @@ export default function ProfilePage() {
   const handleProfilePictureChange = async (picture) => {
     setProfilePicture(picture);
     localStorage.setItem("profilePicture", picture);
+    window.dispatchEvent(
+      new CustomEvent("profile-avatar-updated", { detail: { avatarIndex: picture } })
+    );
     
     if (user) {
       // Save index as string in profile_picture_url for now
@@ -356,43 +348,6 @@ export default function ProfilePage() {
   const handleCloseModal = () => {
     setShowSignInModal(false);
     setProfileError("");
-  };
-
-  const containerStyle = {
-    maxWidth: "800px",
-    margin: "0 auto",
-    padding: "20px",
-    fontFamily: "Arial, sans-serif",
-    position: "relative",
-  };
-
-  const headerContainerStyle = {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: "20px",
-  };
-
-  const titleStyle = {
-    fontSize: "28px",
-    fontWeight: "bold",
-    color: "var(--text-primary)",
-    margin: 0,
-  };
-
-  const settingsIconStyle = {
-    width: "40px",
-    height: "40px",
-    borderRadius: "50%",
-    backgroundColor: "var(--bg-secondary)",
-    border: "2px solid var(--border-color)",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    cursor: "pointer",
-    fontSize: "20px",
-    transition: "all 0.2s ease",
-    color: "var(--text-primary)",
   };
 
   const sectionStyle = {
@@ -436,7 +391,7 @@ export default function ProfilePage() {
     position: "relative",
     width: "50px",
     height: "28px",
-    backgroundColor: preferences.notifications ? "#007bff" : "#ccc",
+    backgroundColor: preferences.notifications ? "#0c2340" : "#ccc",
     borderRadius: "14px",
     cursor: "pointer",
     border: "none",
@@ -452,18 +407,18 @@ export default function ProfilePage() {
   };
 
   const infoBoxStyle = {
-    backgroundColor: theme === 'dark' ? "#1e3a5f" : "#e7f3ff",
-    border: "1px solid " + (theme === 'dark' ? "#2d5a8a" : "#b3d9ff"),
+    backgroundColor: theme === 'dark' ? "rgba(59,130,246,0.14)" : "rgba(12,35,64,0.06)",
+    border: "1px solid " + (theme === 'dark' ? "rgba(148,163,184,0.35)" : "rgba(12,35,64,0.18)"),
     borderRadius: "6px",
     padding: "15px",
     fontSize: "14px",
-    color: theme === 'dark' ? "#a8d8ff" : "#004085",
+    color: theme === 'dark' ? "#dbeafe" : "#0c2340",
     marginBottom: "20px",
   };
 
   const buttonStyle = {
     padding: "10px 20px",
-    backgroundColor: "#007bff",
+    backgroundColor: "#0c2340",
     color: "white",
     border: "none",
     borderRadius: "6px",
@@ -477,8 +432,8 @@ export default function ProfilePage() {
   const linkButtonStyle = {
     padding: "8px 12px",
     backgroundColor: "transparent",
-    color: "#007bff",
-    border: "1px solid #007bff",
+    color: "#0c2340",
+    border: "1px solid rgba(12, 35, 64, 0.35)",
     borderRadius: "6px",
     cursor: "pointer",
     fontSize: "13px",
@@ -537,9 +492,9 @@ export default function ProfilePage() {
 
   const closeButtonStyle = {
     padding: "10px 20px",
-    backgroundColor: "#6c757d",
-    color: "white",
-    border: "none",
+    backgroundColor: "transparent",
+    color: "var(--text-primary)",
+    border: "1px solid var(--border-color)",
     borderRadius: "6px",
     cursor: "pointer",
     fontSize: "14px",
@@ -547,62 +502,46 @@ export default function ProfilePage() {
     marginTop: "20px",
   };
 
-  const profileHeaderStyle = {
-    display: "flex",
-    alignItems: "center",
-    gap: "30px",
-    marginBottom: "30px",
-    padding: "30px",
-    backgroundColor: "var(--bg-secondary)",
-    borderRadius: "12px",
+  const dangerOutlineButtonStyle = {
+    ...buttonStyle,
+    marginTop: "15px",
+    backgroundColor: "transparent",
+    color: "#b42318",
+    border: "1px solid rgba(180,35,24,0.35)",
+  };
+
+  const neutralOutlineButtonStyle = {
+    ...buttonStyle,
+    marginTop: "0",
+    marginRight: "0",
+    padding: "10px 14px",
+    backgroundColor: "transparent",
+    color: "var(--text-primary)",
     border: "1px solid var(--border-color)",
   };
 
-  const profileIconWrapperStyle = {
-    position: "relative",
-    cursor: "pointer",
-    transition: "transform 0.2s ease",
-  };
-
-  const profileIconLargeStyle = {
-    width: "120px",
-    height: "120px",
-    borderRadius: "50%",
-    border: "3px solid var(--border-color)",
-    objectFit: "cover",
-    transition: "border-color 0.2s ease",
-  };
-
-  const usernameContainerStyle = {
-    flex: 1,
+  const guestAccountStackStyle = {
     display: "flex",
     flexDirection: "column",
-    gap: "10px",
+    gap: "14px",
+    marginTop: "6px",
   };
 
-  const tabContainerStyle = {
-    display: "flex",
-    borderBottom: "2px solid var(--border-color)",
-    marginBottom: "30px",
-    gap: "5px",
-    marginTop: "30px",
-    overflowX: "auto",
-    paddingBottom: "2px",
+  const guestSignInButtonStyle = {
+    ...buttonStyle,
+    marginTop: "0",
+    marginRight: "0",
+    alignSelf: "flex-start",
+    padding: "11px 16px",
+    borderRadius: "8px",
   };
 
-  const tabStyle = (isActive) => ({
-    padding: "12px 24px",
-    backgroundColor: isActive ? "var(--bg-secondary)" : "transparent",
-    color: isActive ? "var(--text-primary)" : "var(--text-secondary)",
-    border: "none",
-    borderBottom: isActive ? "3px solid #007bff" : "3px solid transparent",
-    cursor: "pointer",
-    fontSize: "16px",
-    fontWeight: isActive ? "600" : "500",
-    transition: "all 0.2s ease",
-    marginBottom: "-2px",
-    whiteSpace: "nowrap",
-  });
+  const guestInfoBoxStyle = {
+    ...infoBoxStyle,
+    marginBottom: "0",
+    maxWidth: "460px",
+    lineHeight: "1.45",
+  };
 
   const avatarGridStyle = {
     display: "grid",
@@ -616,7 +555,7 @@ export default function ProfilePage() {
     height: "60px",
     borderRadius: "50%",
     backgroundColor: "var(--bg-primary)",
-    border: isSelected ? "3px solid #007bff" : "2px solid var(--border-color)",
+    border: isSelected ? "3px solid #0c2340" : "2px solid var(--border-color)",
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
@@ -626,23 +565,6 @@ export default function ProfilePage() {
     padding: 0,
     overflow: "hidden",
   });
-
-  const usernameTextStyle = {
-    fontSize: "24px",
-    fontWeight: "600",
-    color: "var(--text-primary)",
-  };
-
-  const editButtonStyle = {
-    padding: "6px 12px",
-    backgroundColor: "#007bff",
-    color: "white",
-    border: "none",
-    borderRadius: "4px",
-    cursor: "pointer",
-    fontSize: "12px",
-    fontWeight: "600",
-  };
 
   const inputStyle = {
     padding: "8px 12px",
@@ -665,131 +587,88 @@ export default function ProfilePage() {
   ];
 
   return (
-    <div style={containerStyle}>
-      {/* Header with Title and Settings Icon */}
-      <div style={headerContainerStyle}>
-        <h1 style={titleStyle}>Profile</h1>
-        <img
-          src="/SettingsButton.png"
-          alt="Settings"
-          style={{
-            ...settingsIconStyle,
-            objectFit: "contain",
-          }}
+    <div className="profile-page">
+      <div className="profile-page__header">
+        <h1 className="profile-page__title">Profile</h1>
+        <button
+          type="button"
+          className="profile-page__settings-btn"
           onClick={() => setShowSettingsModal(true)}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = "var(--border-color)";
-            e.currentTarget.style.transform = "scale(1.1)";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = "var(--bg-secondary)";
-            e.currentTarget.style.transform = "scale(1)";
-          }}
+          aria-label="Settings"
           title="Settings"
-        />
+        >
+          <Settings size={22} strokeWidth={2} />
+        </button>
       </div>
 
-      {/* Profile Header: Icon and Username */}
-      <div style={profileHeaderStyle}>
-        {/* Profile Icon - Click to Change */}
+      <div className="profile-page__hero">
         <div
-          style={{
-            ...profileIconWrapperStyle,
-            cursor: isAnonymous ? "default" : "pointer",
-            transform: "none"
-          }}
+          className={`profile-page__avatar-wrap${isAnonymous ? " profile-page__avatar-wrap--disabled" : ""}`}
           onClick={() => !isAnonymous && setShowAvatarModal(true)}
-          onMouseEnter={(e) => {
-            if (!isAnonymous) {
-              const img = e.currentTarget.querySelector('img');
-              if (img) img.style.borderColor = "#007bff";
-              e.currentTarget.style.transform = "scale(1.05)";
-            }
-          }}
-          onMouseLeave={(e) => {
-            if (!isAnonymous) {
-              const img = e.currentTarget.querySelector('img');
-              if (img) img.style.borderColor = "var(--border-color)";
-              e.currentTarget.style.transform = "scale(1)";
-            }
-          }}
           title={isAnonymous ? "Avatar changes are disabled in Anonymous Mode" : "Click to change avatar"}
+          role={isAnonymous ? undefined : "button"}
+          tabIndex={isAnonymous ? -1 : 0}
+          onKeyDown={(e) => {
+            if (!isAnonymous && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              setShowAvatarModal(true);
+            }
+          }}
         >
           {isAnonymous ? (
-            <div 
-              style={{
-                ...profileIconLargeStyle,
-                background: 'linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'white',
-                border: '3px solid var(--border-color)'
-              }}
-            >
-              <PawPrint size={48} />
+            <div className="profile-page__avatar profile-page__avatar--anonymous" aria-hidden>
+              <UserRound size={44} strokeWidth={1.75} />
             </div>
           ) : (
             <img
               src={avatarOptions[profilePicture] || avatarOptions[0]}
               alt="Profile avatar"
-              style={profileIconLargeStyle}
+              className="profile-page__avatar"
             />
           )}
         </div>
 
-        {/* Username Section */}
-        <div style={usernameContainerStyle}>
+        <div className="profile-page__meta">
           {!isEditingUsername ? (
             <>
-              <div style={{ display: "flex", alignItems: "center", gap: "15px", flexWrap: "wrap" }}>
-                <span style={{ ...usernameTextStyle, fontSize: "clamp(20px, 5vw, 32px)" }}>
+              <div className="profile-page__name-row">
+                <span className="profile-page__display-name">
                   {isAnonymous ? "Anonymous User" : (username || "Anonymous Student")}
                 </span>
                 {!isAnonymous && (
                   <button
-                    style={editButtonStyle}
+                    type="button"
+                    className="profile-page__btn-edit"
                     onClick={handleUsernameEdit}
                   >
                     Edit
                   </button>
                 )}
               </div>
-              
-              {/* Anonymous Toggle */}
-              <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "5px" }}>
-                <div 
+
+              <div className="profile-page__toggle-row">
+                <div
+                  className={`profile-page__toggle${isAnonymous ? " profile-page__toggle--on" : ""}`}
                   onClick={handleToggleAnonymous}
-                  style={{
-                    width: "40px",
-                    height: "20px",
-                    backgroundColor: isAnonymous ? "#007bff" : "#ccc",
-                    borderRadius: "10px",
-                    position: "relative",
-                    cursor: "pointer",
-                    transition: "all 0.3s ease",
-                    border: "1px solid var(--border-color)"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      handleToggleAnonymous();
+                    }
                   }}
+                  role="switch"
+                  aria-checked={isAnonymous}
+                  tabIndex={0}
                 >
-                  <div style={{
-                    position: "absolute",
-                    top: "2px",
-                    left: isAnonymous ? "22px" : "2px",
-                    width: "14px",
-                    height: "14px",
-                    backgroundColor: "white",
-                    borderRadius: "50%",
-                    transition: "all 0.3s ease",
-                    boxShadow: "0 1px 3px rgba(0,0,0,0.2)"
-                  }} />
+                  <div className="profile-page__toggle-knob" />
                 </div>
-                <span style={{ fontSize: "14px", fontWeight: "500", color: "var(--text-secondary)" }}>
+                <span className="profile-page__toggle-label">
                   Anonymous Mode {isAnonymous ? "Enabled" : "Disabled"}
                 </span>
               </div>
 
-              <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: 0, marginTop: "5px" }}>
-                This is how you'll appear to other users
+              <p className="profile-page__hint">
+                This is how you&apos;ll appear to other users
               </p>
             </>
           ) : (
@@ -803,19 +682,7 @@ export default function ProfilePage() {
                       setTempUsername(e.target.value);
                       setUsernameError("");
                     }}
-                    style={{
-                      ...usernameTextStyle,
-                      fontSize: "clamp(18px, 4.5vw, 24px)",
-                      border: `2px solid ${usernameError ? "#ff4d4d" : theme === "dark" ? "#444" : "#ddd"}`,
-                      borderRadius: "8px",
-                      padding: "4px 12px",
-                      backgroundColor: theme === "dark" ? "#1a1a1a" : "#f5f5f5",
-                      color: usernameError ? "#ff4d4d" : "var(--text-primary)",
-                      width: "100%",
-                      maxWidth: "300px",
-                      outline: "none",
-                      transition: "border-color 0.2s ease"
-                    }}
+                    className={`profile-page__username-input${usernameError ? " profile-page__username-input--error" : ""}`}
                     placeholder="Enter username"
                     autoFocus
                     onKeyDown={(e) => {
@@ -825,7 +692,7 @@ export default function ProfilePage() {
                   />
                   {usernameError && (
                     <div style={{
-                      color: "#ff4d4d",
+                      color: "#dc2626",
                       fontSize: "12px",
                       marginTop: "4px",
                       fontWeight: "500",
@@ -839,24 +706,16 @@ export default function ProfilePage() {
                 </div>
                 <div style={{ display: "flex", gap: "8px", marginTop: usernameError ? "25px" : "0" }}>
                   <button
-                    style={{
-                      ...editButtonStyle,
-                      backgroundColor: "#007bff",
-                      color: "white",
-                      border: "none"
-                    }}
+                    type="button"
+                    className="profile-page__btn-save"
                     onClick={handleUsernameSave}
                     disabled={loading}
                   >
                     {loading ? "..." : "Save"}
                   </button>
                   <button
-                    style={{
-                      ...editButtonStyle,
-                      backgroundColor: theme === "dark" ? "#333" : "#eee",
-                      color: "var(--text-primary)",
-                      border: "none"
-                    }}
+                    type="button"
+                    className="profile-page__btn-cancel"
                     onClick={handleUsernameCancel}
                     disabled={loading}
                   >
@@ -864,7 +723,7 @@ export default function ProfilePage() {
                   </button>
                 </div>
               </div>
-              <p style={{ fontSize: "14px", color: "var(--text-secondary)", margin: 0 }}>
+              <p className="profile-page__hint">
                 Choose a username that represents you
               </p>
             </>
@@ -872,49 +731,61 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* Tab Navigation */}
-      <div style={tabContainerStyle}>
+      <div className="profile-page__tabs" role="tablist">
         <button
-          style={tabStyle(activeTab === "favorites")}
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "favorites"}
+          className={`profile-page__tab${activeTab === "favorites" ? " profile-page__tab--active" : ""}`}
           onClick={() => setActiveTab("favorites")}
         >
           Favorites
         </button>
         <button
-          style={tabStyle(activeTab === "posts")}
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "posts"}
+          className={`profile-page__tab${activeTab === "posts" ? " profile-page__tab--active" : ""}`}
           onClick={() => setActiveTab("posts")}
         >
           My Posts
         </button>
         <button
-          style={tabStyle(activeTab === "votes")}
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "votes"}
+          className={`profile-page__tab${activeTab === "votes" ? " profile-page__tab--active" : ""}`}
           onClick={() => setActiveTab("votes")}
         >
           My Votes
         </button>
         <button
-          style={tabStyle(activeTab === "notifications")}
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "notifications"}
+          className={`profile-page__tab${activeTab === "notifications" ? " profile-page__tab--active" : ""}`}
           onClick={() => setActiveTab("notifications")}
         >
           Notifications
         </button>
         <button
-          style={tabStyle(activeTab === "calendar")}
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "calendar"}
+          className={`profile-page__tab${activeTab === "calendar" ? " profile-page__tab--active" : ""}`}
           onClick={() => setActiveTab("calendar")}
         >
           Calendar
         </button>
       </div>
 
-      {/* Content based on active tab */}
-      <div style={{ minHeight: "300px" }}>
-        {/* Tab Content */}
-        <div style={{ padding: "0" }}>
+      <div className="profile-page__content">
+        <div style={{ padding: 0 }}>
           {activeTab === "favorites" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-              <div style={sectionStyle}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px" }}>
-                  <h2 style={{ ...sectionTitleStyle, marginBottom: 0 }}>My Favorite Spots</h2>
+            <div className="profile-page__stack">
+              <div className="profile-page__section">
+                <div className="profile-page__section-head">
+                  <h2 className="profile-page__section-title">My Favorite Spots</h2>
                   <div className="view-toggle-container">
                     <button
                       className={`view-toggle-btn ${viewMode === 'list' ? 'active' : ''}`}
@@ -932,20 +803,18 @@ export default function ProfilePage() {
                     </button>
                   </div>
                 </div>
-                <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginBottom: "15px" }}>
-                  You'll get notifications when others post about these locations.
+                <p className="profile-page__section-lead">
+                  You&apos;ll get notifications when others post about these locations.
                 </p>
 
                 {!user ? (
-                  <div style={{ color: "var(--text-secondary)", fontSize: "14px", fontStyle: "italic" }}>
-                    Sign in to favorite spots.
-                  </div>
+                  <p className="profile-page__empty">Sign in to favorite spots.</p>
                 ) : favLoading ? (
-                  <div style={{ color: "var(--text-secondary)", fontSize: "14px" }}>Loading favorites...</div>
+                  <p className="profile-page__hint" style={{ fontStyle: "normal" }}>Loading favorites...</p>
                 ) : favorites.length === 0 ? (
-                  <div style={{ color: "var(--text-secondary)", fontSize: "14px", fontStyle: "italic" }}>
+                  <p className="profile-page__empty">
                     No favorites yet. Start favoriting spots to get updates!
-                  </div>
+                  </p>
                 ) : (
                   <div className={`spots-grid view-${viewMode}`} style={{ marginTop: "20px" }}>
                     {favorites.map(favId => {
@@ -959,6 +828,7 @@ export default function ProfilePage() {
                             showLiveStatus={true}
                             verboseStatus={viewMode === 'list'}
                             style={{ height: '100%' }}
+                            disableSharedLayout={true}
                           />
                         </div>
                       );
@@ -970,28 +840,28 @@ export default function ProfilePage() {
           )}
 
           {activeTab === "posts" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "15px", padding: "10px" }}>
+            <div className="profile-page__stack profile-page__stack--tight">
               {userPosts.length > 0 ? (
                 userPosts.map(post => (
                   <FeedCard key={post.id} post={post} />
                 ))
               ) : (
-                <div style={{ textAlign: "center", padding: "40px", color: "var(--text-secondary)" }}>
-                  <p>You haven't posted anything yet.</p>
+                <div className="profile-page__empty profile-page__empty--center">
+                  <p>You haven&apos;t posted anything yet.</p>
                 </div>
               )}
             </div>
           )}
 
           {activeTab === "votes" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "15px", padding: "10px" }}>
+            <div className="profile-page__stack profile-page__stack--tight">
               {upvotedPosts.length > 0 ? (
                 upvotedPosts.map(post => (
                   <FeedCard key={post.id} post={post} />
                 ))
               ) : (
-                <div style={{ textAlign: "center", padding: "40px", color: "var(--text-secondary)" }}>
-                  <p>You haven't upvoted any posts yet.</p>
+                <div className="profile-page__empty profile-page__empty--center">
+                  <p>You haven&apos;t upvoted any posts yet.</p>
                 </div>
               )}
             </div>
@@ -999,21 +869,18 @@ export default function ProfilePage() {
 
         </div>
         {activeTab === "notifications" && (
-          <div style={sectionStyle}>
-            <h2 style={sectionTitleStyle}>Notifications</h2>
+          <div className="profile-page__section">
+            <h2 className="profile-page__section-title">Notifications</h2>
             {user ? (
               <NotificationList />
             ) : (
-              <div style={{ color: "var(--text-secondary)", fontSize: "14px", fontStyle: "italic" }}>
-                Sign in to view your notifications.
-              </div>
+              <p className="profile-page__empty">Sign in to view your notifications.</p>
             )}
           </div>
         )}
 
-        {/* Calendar Tab */}
         {activeTab === "calendar" && (
-          <div style={sectionStyle}>
+          <div className="profile-page__section">
             <CalendarTab />
           </div>
         )}
@@ -1044,7 +911,7 @@ export default function ProfilePage() {
                     </span>
                   </div>
                   <button
-                    style={{ ...buttonStyle, marginTop: "15px", backgroundColor: "#dc3545" }}
+                    style={dangerOutlineButtonStyle}
                     onClick={handleSignOut}
                   >
                     Sign Out
@@ -1052,27 +919,18 @@ export default function ProfilePage() {
                 </>
               ) : (
                 <>
-                  <div style={infoBoxStyle}>
-                    <strong>Anonymous User ID:</strong>
-                    <br />
-                    {clientId ? (
-                      <code style={{ fontSize: "12px", wordBreak: "break-all" }}>
-                        {clientId}
-                      </code>
-                    ) : (
-                      "Loading..."
-                    )}
+                  <div style={guestAccountStackStyle}>
+                    <button
+                      style={guestSignInButtonStyle}
+                      onClick={() => setShowSignInModal(true)}
+                    >
+                      Sign In / Create Account
+                    </button>
+                    <div style={guestInfoBoxStyle}>
+                      You are currently using StudySphere as a guest.
+                      Sign in to save your profile, preferences, and activity across devices.
+                    </div>
                   </div>
-                  <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginTop: "10px" }}>
-                    StudySphere uses anonymous identifiers to track your activity without
-                    requiring login. Your data is stored locally and on our secure servers.
-                  </p>
-                  <button
-                    style={{ ...buttonStyle, marginTop: "15px" }}
-                    onClick={() => setShowSignInModal(true)}
-                  >
-                    Sign In / Create Account
-                  </button>
                 </>
               )}
             </div>
@@ -1097,10 +955,7 @@ export default function ProfilePage() {
               <div style={settingItemStyle_last}>
                 <label style={labelStyle}>Notifications</label>
                 <button
-                  style={{
-                    ...toggleSwitchStyle,
-                    backgroundColor: preferences.notifications ? "#28a745" : "#ccc",
-                  }}
+                  style={toggleSwitchStyle}
                   onClick={() =>
                     handlePreferenceChange("notifications", !preferences.notifications)
                   }
@@ -1124,13 +979,13 @@ export default function ProfilePage() {
             {/* Help & Legal Buttons */}
             <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
               <button
-                style={{ ...buttonStyle, backgroundColor: "#6c757d" }}
+                style={neutralOutlineButtonStyle}
                 onClick={() => setShowPrivacy(true)}
               >
                 Privacy Policy
               </button>
               <button
-                style={{ ...buttonStyle, backgroundColor: "#6c757d" }}
+                style={neutralOutlineButtonStyle}
                 onClick={() => setShowTerms(true)}
               >
                 Terms of Service
@@ -1263,8 +1118,6 @@ export default function ProfilePage() {
             <button
               style={closeButtonStyle}
               onClick={() => setShowPrivacy(false)}
-              onMouseOver={(e) => (e.target.style.backgroundColor = "#5a6268")}
-              onMouseOut={(e) => (e.target.style.backgroundColor = "#6c757d")}
             >
               Close
             </button>
@@ -1393,8 +1246,6 @@ export default function ProfilePage() {
             <button
               style={closeButtonStyle}
               onClick={() => setShowTerms(false)}
-              onMouseOver={(e) => (e.target.style.backgroundColor = "#5a6268")}
-              onMouseOut={(e) => (e.target.style.backgroundColor = "#6c757d")}
             >
               Close
             </button>
@@ -1410,12 +1261,6 @@ export default function ProfilePage() {
           setUser(newUser);
           setShowSignInModal(false);
         }}
-      />
-      {/* Auth Required Modal */}
-      <AuthRequiredModal
-        isOpen={showAuthModal}
-        onClose={() => setShowAuthModal(false)}
-        message="Sign in to change your username."
       />
     </div>
   );
