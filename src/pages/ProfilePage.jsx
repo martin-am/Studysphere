@@ -4,13 +4,12 @@ import { Settings, UserRound } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useTheme } from "../ThemeContext";
-import { signIn, signUp, signOut, getCurrentUser, onAuthStateChange, getAppClientIdSync } from "../services/authService";
+import { signOut, getCurrentUser, onAuthStateChange } from "../services/authService";
 import { useFavorites } from "../features/spots/hooks/useFavorites";
 import { useSpots } from "../features/spots/context/SpotsContext";
 import NotificationList from "../features/profile/components/NotificationList";
 import SpotCard from "../features/spots/components/SpotCard";
 import CalendarTab from "../features/profile/components/CalendarTab";
-import AuthRequiredModal from "../components/AuthRequiredModal";
 import FeedCard from "../features/feed/components/FeedCard";
 import { getUserProfile, updateUserProfile, isUsernameUnique, generateRandomUsername } from "../services/userService";
 import SignInModal from "../components/SignInModal";
@@ -24,7 +23,6 @@ export default function ProfilePage() {
     theme: "light",
     notifications: true,
   });
-  const [clientId, setClientId] = useState("");
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
   const [showSignInModal, setShowSignInModal] = useState(false);
@@ -40,7 +38,6 @@ export default function ProfilePage() {
   const [profilePicture, setProfilePicture] = useState(0);
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
-  const [showAuthModal, setShowAuthModal] = useState(false);
   const [isAnonymous, setIsAnonymous] = useState(true);
   const [usernameError, setUsernameError] = useState("");
   const [userPosts, setUserPosts] = useState([]);
@@ -56,12 +53,6 @@ export default function ProfilePage() {
   };
 
   useEffect(() => {
-    // Get the anonymous client ID
-    const id = getAppClientIdSync();
-    if (id) {
-      setClientId(id);
-    }
-
     // Load preferences from localStorage
     const savedPreferences = localStorage.getItem("userPreferences");
     if (savedPreferences) {
@@ -159,9 +150,6 @@ export default function ProfilePage() {
         localStorage.removeItem("userUuid");
         setUsername("Anonymous User");
         setIsAnonymous(true);
-        // Refresh the client ID (anonymous UUID)
-        const id = getAppClientIdSync();
-        setClientId(id);
       }
     });
 
@@ -257,7 +245,7 @@ export default function ProfilePage() {
 
   const handleUsernameEdit = () => {
     if (!user) {
-      setShowAuthModal(true);
+      setShowSignInModal(true);
       return;
     }
     if (isAnonymous) {
@@ -270,7 +258,7 @@ export default function ProfilePage() {
 
   const handleToggleAnonymous = async () => {
     if (!user) {
-      setShowAuthModal(true);
+      setShowSignInModal(true);
       return;
     }
 
@@ -530,6 +518,29 @@ export default function ProfilePage() {
     backgroundColor: "transparent",
     color: "var(--text-primary)",
     border: "1px solid var(--border-color)",
+  };
+
+  const guestAccountStackStyle = {
+    display: "flex",
+    flexDirection: "column",
+    gap: "14px",
+    marginTop: "6px",
+  };
+
+  const guestSignInButtonStyle = {
+    ...buttonStyle,
+    marginTop: "0",
+    marginRight: "0",
+    alignSelf: "flex-start",
+    padding: "11px 16px",
+    borderRadius: "8px",
+  };
+
+  const guestInfoBoxStyle = {
+    ...infoBoxStyle,
+    marginBottom: "0",
+    maxWidth: "460px",
+    lineHeight: "1.45",
   };
 
   const avatarGridStyle = {
@@ -908,27 +919,18 @@ export default function ProfilePage() {
                 </>
               ) : (
                 <>
-                  <div style={infoBoxStyle}>
-                    <strong>Anonymous User ID:</strong>
-                    <br />
-                    {clientId ? (
-                      <code style={{ fontSize: "12px", wordBreak: "break-all" }}>
-                        {clientId}
-                      </code>
-                    ) : (
-                      "Loading..."
-                    )}
+                  <div style={guestAccountStackStyle}>
+                    <button
+                      style={guestSignInButtonStyle}
+                      onClick={() => setShowSignInModal(true)}
+                    >
+                      Sign In / Create Account
+                    </button>
+                    <div style={guestInfoBoxStyle}>
+                      You are currently using StudySphere as a guest.
+                      Sign in to save your profile, preferences, and activity across devices.
+                    </div>
                   </div>
-                  <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginTop: "10px" }}>
-                    StudySphere uses anonymous identifiers to track your activity without
-                    requiring login. Your data is stored locally and on our secure servers.
-                  </p>
-                  <button
-                    style={{ ...buttonStyle, marginTop: "15px" }}
-                    onClick={() => setShowSignInModal(true)}
-                  >
-                    Sign In / Create Account
-                  </button>
                 </>
               )}
             </div>
@@ -1259,12 +1261,6 @@ export default function ProfilePage() {
           setUser(newUser);
           setShowSignInModal(false);
         }}
-      />
-      {/* Auth Required Modal */}
-      <AuthRequiredModal
-        isOpen={showAuthModal}
-        onClose={() => setShowAuthModal(false)}
-        message="Sign in to change your username."
       />
     </div>
   );
