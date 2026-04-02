@@ -32,21 +32,6 @@ function AppLayout() {
   const suppressHideUntilRef = useRef(0);
   const location = useLocation();
 
-  const handleScroll = () => {
-    // Hide nav while scrolling
-    setIsNavVisible(false);
-    // Clear existing timer
-    if (scrollTimer) {
-      clearTimeout(scrollTimer);
-    }
-    // Show nav again after scrolling stops (paused)
-    const newTimer = setTimeout(() => {
-      setIsNavVisible(true);
-    }, 350); // 350ms pause - balanced to prevent flickering during micro-pauses
-
-    setScrollTimer(newTimer);
-  };
-
   // Scroll Restoration Logic
   useLayoutEffect(() => {
     // If we are navigating to /spots, let SpotsPage handle manual restoration
