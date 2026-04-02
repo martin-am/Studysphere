@@ -8,7 +8,7 @@ import { updateUserProfile, generateRandomUsername } from "../services/userServi
 import { compressImage, generateUniqueFilename, revokePreviewUrl } from "../utils/imageUtils";
 import ImageUpload from "../components/ImageUpload";
 import SignInModal from "../components/SignInModal";
-import { ChevronDown, MapPin, SlidersHorizontal, SquarePen } from "lucide-react";
+import { MapPin, SquarePen } from "lucide-react";
 import '../features/feed/CreatePost.css'; // Import the new CSS
 import AmenityIcon from '../features/spots/components/AmenityIcon';
 // import { studySpots } from "./studySpotsData"; // Removed static import
@@ -67,7 +67,6 @@ export default function CreatePostPage() {
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [showSignInModal, setShowSignInModal] = useState(false);
-  const [showMoreOptions, setShowMoreOptions] = useState(false);
 
   // Check auth on mount
   useEffect(() => {
@@ -132,6 +131,15 @@ export default function CreatePostPage() {
 
     syncWithProfile();
   }, [isAnonymous, isInitialized]);
+
+  const handleAnonymousToggle = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      setShowSignInModal(true);
+      return;
+    }
+    setIsAnonymous((prev) => !prev);
+  };
 
   // Filter available floors when building changes
   useEffect(() => {
@@ -546,13 +554,6 @@ export default function CreatePostPage() {
             </div>
           </div>
 
-          {showSignInModal && createPortal(
-            <SignInModal
-              isOpen={showSignInModal}
-              onClose={() => setShowSignInModal(false)}
-              onSuccess={() => setShowSignInModal(false)}
-            />, document.body
-          )}
           </div>
         </>
       ) : (
@@ -736,6 +737,161 @@ export default function CreatePostPage() {
                   />
                 </div>
               )}
+              <div className="cp-form-group">
+                <label className="cp-label cp-label--with-icon">
+                  <MapPin size={14} aria-hidden />
+                  <span>Room on campus <span className="cp-label__opt">(optional)</span></span>
+                </label>
+                <input
+                  type="text"
+                  className="cp-input"
+                  list="cp-location-options"
+                  value={locationQuery}
+                  onChange={(e) => {
+                    const nextValue = e.target.value;
+                    setLocationQuery(nextValue);
+
+                    const matched = locationOptions.find((opt) => opt.label === nextValue);
+                    if (!matched) {
+                      setSelectedBuilding("");
+                      setSelectedFloor("");
+                      setSelectedRoom("");
+                      setIsCustomRoom(false);
+                      return;
+                    }
+
+                    setIsCustomRoom(false);
+                    setSelectedBuilding(matched.spotId);
+                    setSelectedFloor(matched.floorLevel);
+                    setSelectedRoom(matched.roomId);
+                  }}
+                  placeholder="Search for a room..."
+                />
+                <datalist id="cp-location-options">
+                  {locationOptions.map((opt) => (
+                    <option key={opt.roomId} value={opt.label} />
+                  ))}
+                </datalist>
+                <p className="cp-inline-hint">Pick one room to auto-fill building and floor.</p>
+              </div>
+
+              <div className="cp-grid-2 cp-grid-2--tight">
+                <div className="cp-form-group">
+                  <label className="cp-label">Room status <span className="cp-label__opt">(optional)</span></label>
+                  <select
+                    className="cp-input"
+                    value={roomStatus}
+                    onChange={(e) => setRoomStatus(e.target.value)}
+                    disabled={!selectedRoom && !isCustomRoom}
+                  >
+                    <option value="">Status...</option>
+                    <option value="Free">Free</option>
+                    <option value="Busy">Busy</option>
+                    <option value="Class">Class</option>
+                  </select>
+                </div>
+                <div className="cp-form-group cp-form-group--align-end">
+                  <button
+                    type="button"
+                    className="cp-link-btn"
+                    onClick={() => {
+                      setIsCustomRoom((prev) => !prev);
+                      setSelectedRoom("");
+                      setLocationQuery("");
+                    }}
+                  >
+                    {isCustomRoom ? "Use room search instead" : "Can't find it? Add custom room"}
+                  </button>
+                </div>
+              </div>
+
+              {isCustomRoom && (
+                <div className="cp-custom-room">
+                  <div className="cp-grid-2 cp-grid-2--tight">
+                    <div className="cp-form-group">
+                      <label className="cp-label">Building *</label>
+                      <select
+                        className="cp-input"
+                        value={selectedBuilding}
+                        onChange={(e) => setSelectedBuilding(e.target.value)}
+                      >
+                        <option value="">Select building...</option>
+                        {studySpots.map(b => (
+                          <option key={b.id} value={b.id}>{b.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="cp-form-group">
+                      <label className="cp-label">Floor *</label>
+                      <select
+                        className="cp-input"
+                        value={selectedFloor}
+                        onChange={(e) => setSelectedFloor(e.target.value)}
+                        disabled={!selectedBuilding}
+                      >
+                        <option value="">Select floor...</option>
+                        {availableFloors.map(f => (
+                          <option key={f} value={f}>{f === '0' ? 'Basement' : `Floor ${f}`}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="cp-grid-2 cp-grid-2--tight">
+                    <div className="cp-form-group">
+                      <label className="cp-label">Room name *</label>
+                      <input
+                        type="text"
+                        className="cp-input"
+                        value={customRoomName}
+                        onChange={(e) => setCustomRoomName(e.target.value)}
+                        placeholder="e.g. Basement Wing B"
+                      />
+                    </div>
+                    <div className="cp-form-group">
+                      <label className="cp-label">Noise level *</label>
+                      <select
+                        className="cp-input"
+                        value={customRoomNoise}
+                        onChange={(e) => setCustomRoomNoise(e.target.value)}
+                      >
+                        <option value="">Noise level…</option>
+                        <option value="quiet">Quiet</option>
+                        <option value="moderate">Moderate</option>
+                        <option value="loud">Loud</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="cp-form-group">
+                    <label className="cp-label">Tags (comma-separated)</label>
+                    <input
+                      type="text"
+                      className="cp-input"
+                      value={customTags}
+                      onChange={(e) => setCustomTags(e.target.value)}
+                      placeholder="e.g. Hidden, Cozy, Group Tables"
+                    />
+                  </div>
+
+                  <div className="cp-form-group">
+                    <label className="cp-label">Amenities</label>
+                    <div className="cp-amenity-grid">
+                      {Object.keys(customAmenities).map(key => (
+                        <label key={key} className="cp-check">
+                          <input
+                            type="checkbox"
+                            className="cp-check__input"
+                            checked={customAmenities[key]}
+                            onChange={(e) => setCustomAmenities({ ...customAmenities, [key]: e.target.checked })}
+                          />
+                          <span className="cp-check__text">{key.replace('has', '').replace(/([A-Z])/g, ' $1').trim()}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
               <div className="cp-inline-media">
                 <ImageUpload
                   images={images}
@@ -779,207 +935,37 @@ export default function CreatePostPage() {
               </div>
             </section>
 
-            <section className="cp-section cp-section--more-options" aria-labelledby="cp-sec-more">
-              <button
-                type="button"
-                className={`cp-more-toggle ${showMoreOptions ? "cp-more-toggle--open" : ""}`}
-                onClick={() => setShowMoreOptions((prev) => !prev)}
-                aria-expanded={showMoreOptions}
-                aria-controls="cp-more-options-panel"
-              >
-                <span className="cp-more-toggle__left">
-                  <SlidersHorizontal size={16} aria-hidden />
-                  <span id="cp-sec-more">More options</span>
-                </span>
-                <ChevronDown size={16} aria-hidden />
-              </button>
-
-              {showMoreOptions && (
-                <div id="cp-more-options-panel" className="cp-more-options-panel">
-                  <div className="cp-form-group">
-                    <label className="cp-label cp-label--with-icon">
-                      <MapPin size={14} aria-hidden />
-                      <span>Location <span className="cp-label__opt">(optional)</span></span>
-                    </label>
-                    <input
-                      type="text"
-                      className="cp-input"
-                      list="cp-location-options"
-                      value={locationQuery}
-                      onChange={(e) => {
-                        const nextValue = e.target.value;
-                        setLocationQuery(nextValue);
-
-                        const matched = locationOptions.find((opt) => opt.label === nextValue);
-                        if (!matched) {
-                          setSelectedBuilding("");
-                          setSelectedFloor("");
-                          setSelectedRoom("");
-                          setIsCustomRoom(false);
-                          return;
-                        }
-
-                        setIsCustomRoom(false);
-                        setSelectedBuilding(matched.spotId);
-                        setSelectedFloor(matched.floorLevel);
-                        setSelectedRoom(matched.roomId);
-                      }}
-                      placeholder="Search for a room..."
-                    />
-                    <datalist id="cp-location-options">
-                      {locationOptions.map((opt) => (
-                        <option key={opt.roomId} value={opt.label} />
-                      ))}
-                    </datalist>
-                    <p className="cp-inline-hint">Pick one room to auto-fill building and floor.</p>
+            <section className="cp-section" aria-labelledby="cp-sec-anon">
+              <div className="cp-section__head">
+                <h2 id="cp-sec-anon" className="cp-section__title">Anonymous option</h2>
+                <p className="cp-section__hint">Choose whether this post shows your name.</p>
+              </div>
+              <div className="cp-anonymous-toggle">
+                <div className="cp-toggle-container">
+                  <div
+                    className={`cp-toggle-slider ${isAnonymous ? 'active' : ''}`}
+                    onClick={handleAnonymousToggle}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        handleAnonymousToggle();
+                      }
+                    }}
+                    role="switch"
+                    aria-checked={isAnonymous}
+                    aria-label="Post anonymously"
+                    tabIndex={0}
+                  >
+                    <div className="cp-toggle-knob" aria-hidden />
                   </div>
-
-                  <div className="cp-grid-2 cp-grid-2--tight">
-                    <div className="cp-form-group">
-                      <label className="cp-label">Room status <span className="cp-label__opt">(optional)</span></label>
-                      <select
-                        className="cp-input"
-                        value={roomStatus}
-                        onChange={(e) => setRoomStatus(e.target.value)}
-                        disabled={!selectedRoom && !isCustomRoom}
-                      >
-                        <option value="">Status...</option>
-                        <option value="Free">Free</option>
-                        <option value="Busy">Busy</option>
-                        <option value="Class">Class</option>
-                      </select>
-                    </div>
-                    <div className="cp-form-group cp-form-group--align-end">
-                      <button
-                        type="button"
-                        className="cp-link-btn"
-                        onClick={() => {
-                          setIsCustomRoom((prev) => !prev);
-                          setSelectedRoom("");
-                          setLocationQuery("");
-                        }}
-                      >
-                        {isCustomRoom ? "Use room search instead" : "Can't find it? Add custom room"}
-                      </button>
-                    </div>
-                  </div>
-
-                  {isCustomRoom && (
-                    <div className="cp-custom-room">
-                      <div className="cp-grid-2 cp-grid-2--tight">
-                        <div className="cp-form-group">
-                          <label className="cp-label">Building *</label>
-                          <select
-                            className="cp-input"
-                            value={selectedBuilding}
-                            onChange={(e) => setSelectedBuilding(e.target.value)}
-                          >
-                            <option value="">Select building...</option>
-                            {studySpots.map(b => (
-                              <option key={b.id} value={b.id}>{b.name}</option>
-                            ))}
-                          </select>
-                        </div>
-                        <div className="cp-form-group">
-                          <label className="cp-label">Floor *</label>
-                          <select
-                            className="cp-input"
-                            value={selectedFloor}
-                            onChange={(e) => setSelectedFloor(e.target.value)}
-                            disabled={!selectedBuilding}
-                          >
-                            <option value="">Select floor...</option>
-                            {availableFloors.map(f => (
-                              <option key={f} value={f}>{f === '0' ? 'Basement' : `Floor ${f}`}</option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-
-                      <div className="cp-grid-2 cp-grid-2--tight">
-                        <div className="cp-form-group">
-                          <label className="cp-label">Room name *</label>
-                          <input
-                            type="text"
-                            className="cp-input"
-                            value={customRoomName}
-                            onChange={(e) => setCustomRoomName(e.target.value)}
-                            placeholder="e.g. Basement Wing B"
-                          />
-                        </div>
-                        <div className="cp-form-group">
-                          <label className="cp-label">Noise level *</label>
-                          <select
-                            className="cp-input"
-                            value={customRoomNoise}
-                            onChange={(e) => setCustomRoomNoise(e.target.value)}
-                          >
-                            <option value="">Noise level…</option>
-                            <option value="quiet">Quiet</option>
-                            <option value="moderate">Moderate</option>
-                            <option value="loud">Loud</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div className="cp-form-group">
-                        <label className="cp-label">Tags (comma-separated)</label>
-                        <input
-                          type="text"
-                          className="cp-input"
-                          value={customTags}
-                          onChange={(e) => setCustomTags(e.target.value)}
-                          placeholder="e.g. Hidden, Cozy, Group Tables"
-                        />
-                      </div>
-
-                      <div className="cp-form-group">
-                        <label className="cp-label">Amenities</label>
-                        <div className="cp-amenity-grid">
-                          {Object.keys(customAmenities).map(key => (
-                            <label key={key} className="cp-check">
-                              <input
-                                type="checkbox"
-                                className="cp-check__input"
-                                checked={customAmenities[key]}
-                                onChange={(e) => setCustomAmenities({ ...customAmenities, [key]: e.target.checked })}
-                              />
-                              <span className="cp-check__text">{key.replace('has', '').replace(/([A-Z])/g, ' $1').trim()}</span>
-                            </label>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="cp-anonymous-toggle">
-                    <div className="cp-toggle-container">
-                      <div
-                        className={`cp-toggle-slider ${isAnonymous ? 'active' : ''}`}
-                        onClick={() => setIsAnonymous(!isAnonymous)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            setIsAnonymous(!isAnonymous);
-                          }
-                        }}
-                        role="switch"
-                        aria-checked={isAnonymous}
-                        aria-label="Post anonymously"
-                        tabIndex={0}
-                      >
-                        <div className="cp-toggle-knob" aria-hidden />
-                      </div>
-                      <span className="cp-toggle-label">Post anonymously</span>
-                    </div>
-                    <p className="cp-toggle-hint">
-                      {isAnonymous
-                        ? "Posting as 'Anonymous User'. This will also update your profile setting."
-                        : "Posting with your username. This will also update your profile setting."}
-                    </p>
-                  </div>
+                  <span className="cp-toggle-label">Post anonymously</span>
                 </div>
-              )}
+                <p className="cp-toggle-hint">
+                  {isAnonymous
+                    ? "Posting as 'Anonymous User'. This will also update your profile setting."
+                    : "Posting with your username. This will also update your profile setting."}
+                </p>
+              </div>
             </section>
 
             <footer className="cp-form-footer">
@@ -1003,6 +989,14 @@ export default function CreatePostPage() {
             </footer>
           </form>
         </>
+      )}
+      {showSignInModal && createPortal(
+        <SignInModal
+          isOpen={showSignInModal}
+          onClose={() => setShowSignInModal(false)}
+          onSuccess={() => setShowSignInModal(false)}
+        />,
+        document.body
       )}
     </div>
   );
