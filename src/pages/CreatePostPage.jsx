@@ -8,7 +8,7 @@ import { updateUserProfile, generateRandomUsername } from "../services/userServi
 import { compressImage, generateUniqueFilename, revokePreviewUrl } from "../utils/imageUtils";
 import ImageUpload from "../components/ImageUpload";
 import SignInModal from "../components/SignInModal";
-import { MapPin, SquarePen } from "lucide-react";
+import { MapPin, SquarePen, LayoutGrid, List as ListIcon, Plus } from "lucide-react";
 import '../features/feed/CreatePost.css'; // Import the new CSS
 import AmenityIcon from '../features/spots/components/AmenityIcon';
 // import { studySpots } from "./studySpotsData"; // Removed static import
@@ -68,6 +68,7 @@ export default function CreatePostPage() {
   const [isBuildingModalOpen, setIsBuildingModalOpen] = useState(false);
   const [isRoomModalOpen, setIsRoomModalOpen] = useState(false);
   const [buildingViewMode, setBuildingViewMode] = useState('grid');
+  const [roomViewMode, setRoomViewMode] = useState('list');
   const [modalSearchQuery, setModalSearchQuery] = useState("");
 
   // Map Integration - check passed state on mount
@@ -197,7 +198,7 @@ export default function CreatePostPage() {
     const fetchLocationOptions = async () => {
       const { data, error } = await supabase
         .from("rooms")
-        .select("room_id, spot_id, floor_level, name")
+        .select("room_id, spot_id, floor_level, name, image_url")
         .order("name", { ascending: true })
         .limit(1200);
 
@@ -216,6 +217,8 @@ export default function CreatePostPage() {
             spotId: String(room.spot_id),
             floorLevel: String(room.floor_level),
             label: `${building.name} - ${floorLabel} - ${room.name}`,
+            roomName: room.name,
+            imageUrl: room.image_url,
           };
         })
         .filter(Boolean);
@@ -1012,11 +1015,11 @@ export default function CreatePostPage() {
             <div className="cp-modal-header">
               <h2>Select a Building</h2>
               <div className="cp-modal-actions">
-                <button type="button" className={`cp-icon-btn ${buildingViewMode === 'list' ? 'active' : ''}`} onClick={() => setBuildingViewMode('list')}>
-                   <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                <button type="button" className={`cp-icon-btn ${buildingViewMode === 'list' ? 'active' : ''}`} onClick={() => setBuildingViewMode('list')} title="List View">
+                   <ListIcon size={18} />
                 </button>
-                <button type="button" className={`cp-icon-btn ${buildingViewMode === 'grid' ? 'active' : ''}`} onClick={() => setBuildingViewMode('grid')}>
-                   <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                <button type="button" className={`cp-icon-btn ${buildingViewMode === 'grid' ? 'active' : ''}`} onClick={() => setBuildingViewMode('grid')} title="Grid View">
+                   <LayoutGrid size={18} />
                 </button>
                 <button type="button" className="cp-modal-close" onClick={() => setIsBuildingModalOpen(false)}>&times;</button>
               </div>
@@ -1060,7 +1063,15 @@ export default function CreatePostPage() {
           <div className="cp-location-modal cp-slide-up" onClick={(e) => e.stopPropagation()}>
             <div className="cp-modal-header">
               <h2>Select Room</h2>
-              <button type="button" className="cp-modal-close" onClick={() => setIsRoomModalOpen(false)}>&times;</button>
+              <div className="cp-modal-actions">
+                <button type="button" className={`cp-icon-btn ${roomViewMode === 'list' ? 'active' : ''}`} onClick={() => setRoomViewMode('list')} title="List View">
+                   <ListIcon size={18} />
+                </button>
+                <button type="button" className={`cp-icon-btn ${roomViewMode === 'grid' ? 'active' : ''}`} onClick={() => setRoomViewMode('grid')} title="Grid View">
+                   <LayoutGrid size={18} />
+                </button>
+                <button type="button" className="cp-modal-close" onClick={() => setIsRoomModalOpen(false)}>&times;</button>
+              </div>
             </div>
             
             <div className="cp-modal-search">
@@ -1072,7 +1083,7 @@ export default function CreatePostPage() {
               />
             </div>
 
-            <div className="cp-modal-body cp-modal-body--list">
+            <div className={`cp-modal-body cp-modal-body--${roomViewMode}`}>
               {locationOptions
                 .filter(opt => opt.spotId === String(selectedBuilding) && opt.label.toLowerCase().includes(modalSearchQuery.toLowerCase()))
                 .map(opt => (
@@ -1083,12 +1094,12 @@ export default function CreatePostPage() {
                     setIsRoomModalOpen(false);
                     setModalSearchQuery("");
                   }}>
-                    <div className="cp-modal-item-icon">🚪</div>
+                    <div className="cp-modal-item-img" style={{ backgroundImage: `url(${opt.imageUrl || 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=800'})` }}></div>
                     <div className="cp-modal-item-info">
-                      <span className="cp-modal-item-name">{opt.label.split(" - ").slice(1).join(" - ")}</span>
+                      <span className="cp-modal-item-name">{opt.roomName}</span>
                     </div>
                   </div>
-              ))}
+                ))}
               
               <div className="cp-modal-item cp-modal-item--custom" onClick={() => {
                 setSelectedRoom("");
@@ -1096,7 +1107,7 @@ export default function CreatePostPage() {
                 setIsRoomModalOpen(false);
                 setModalSearchQuery("");
               }}>
-                <div className="cp-modal-item-icon">➕</div>
+                <div className="cp-modal-item-icon"><Plus size={24} /></div>
                 <div className="cp-modal-item-info">
                   <span className="cp-modal-item-name">Add Custom Room / Can't find it?</span>
                 </div>
