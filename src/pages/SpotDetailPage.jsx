@@ -10,7 +10,7 @@ import { useBusynessTimer } from '../features/maps/hooks/useBusynessTimer';
 import { useFavorites } from '../features/spots/hooks/useFavorites';
 import AmenityIcon from '../features/spots/components/AmenityIcon';
 import AuthRequiredModal from '../components/AuthRequiredModal';
-import { List, LayoutGrid, Grid3X3 } from 'lucide-react';
+import { List, LayoutGrid, Grid3X3, Component } from 'lucide-react';
 import '../features/spots/Spots.css'; 
 import '../features/feed/CreatePost.css';
 
@@ -295,129 +295,127 @@ const SpotCard = ({ spot, buildingId, viewMode }) => {
   };
 
   return (
-    <div className="spot-card" style={styles.spotCard}>
+    <div className="spot-card" style={{ ...styles.spotCard, height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div className="spot-card-hero" style={styles.imageGalleryContainer}>
         <ImageGallery images={spot.images} />
       </div>
 
-      <div className="spot-card-content" style={styles.spotContent}>
+      <div className="spot-card-content" style={{ ...styles.spotContent, flex: 1, display: 'flex', flexDirection: 'column' }}>
         <h3 className="spot-card-title" style={styles.spotName}>{spot.name}</h3>
         
-        {viewMode === 'list' && (
+        {viewMode === 'list' ? (
           <>
             <p className="spot-card-description" style={styles.spotDescription}>{spot.description}</p>
-
-        {/* Hide complex metrics/forms in grid views to keep it clean */}
-        <div className="spot-card-details-full">
-          {/* Amenities */}
-          <div className="spot-card-amenities" style={styles.amenitiesContainer}>
-            {spot.amenities.map((amenity, index) => (
-              <span key={index} className="amenity-tag" style={styles.amenityTag}>
-                {amenity}
-              </span>
-            ))}
-          </div>
-
-          {/* Real-Time Busyness Section */}
-          <div style={{ marginBottom: '20px' }}>
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '12px'
-            }}>
-              <h4 style={{
-                fontSize: '1.1rem',
-                fontWeight: '700',
-                margin: 0,
-                color: 'var(--text-primary)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px'
-              }}>
-                Live Busyness
-                {spot.currentStatus && spot.currentStatus !== 'Unknown' && (
-                  <span style={{
-                    backgroundColor: spot.currentStatus === 'Free' ? '#4caf50' : spot.currentStatus === 'Busy' ? '#f44336' : '#ff9800',
-                    color: 'white',
-                    fontSize: '0.7rem',
-                    padding: '2px 8px',
-                    borderRadius: '10px',
-                    fontWeight: '700',
-                    textTransform: 'uppercase'
-                  }}>
-                    {spot.currentStatus}
+            <div className="spot-card-details-full">
+              {/* Amenities */}
+              <div className="spot-card-amenities" style={styles.amenitiesContainer}>
+                {spot.amenities.map((amenity, index) => (
+                  <span key={index} className="amenity-tag" style={styles.amenityTag}>
+                    {amenity}
                   </span>
-                )}
-              </h4>
-              <button
-                onClick={() => setShowCheckInForm(!showCheckInForm)}
-                className="check-in-btn"
-                style={{
-                  padding: '8px 16px',
-                  fontSize: '0.85rem',
-                  fontWeight: '600',
-                  borderRadius: '6px',
-                  border: 'none',
-                  backgroundColor: showCheckInForm ? '#6b7280' : '#007bff',
-                  color: 'white',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease'
-                }}
-              >
-                {showCheckInForm ? 'Cancel' : '+ Check In'}
-              </button>
-            </div>
-
-            {showCheckInForm ? (
-              <CheckInForm
-                spotId={spotId}
-                roomId={spot.id} 
-                spotName={spot.name}
-                userId={userId}
-                onSubmit={handleCheckInSubmit}
-                onCancel={() => setShowCheckInForm(false)}
-                existingCheckIn={userCheckIn}
-              />
-            ) : (
-              <RealTimeBusynessIndicator
-                busynessLevel={busynessLevel}
-                activeCount={checkIns?.length || 0}
-                lastUpdated={lastUpdated}
-                timeRemaining={nextExpiry?.formatted}
-                isExpiringSoon={nextExpiry?.isExpiringSoon}
-                showDetails={true}
-              />
-            )}
-          </div>
-
-          {/* Metrics Grid */}
-          <div style={styles.metricsGrid}>
-            <OccupancyIndicator current={spot.currentOccupancy} capacity={spot.capacity} />
-            <OutletIndicator percentage={spot.outlets} />
-            <NoiseLevelIndicator level={spot.noiseLevel} />
-            <LightingIndicator rating={spot.lighting} />
-            <WiFiIndicator speed={spot.wifiSpeed} />
-          </div>
-
-          {/* Reviews Section */}
-          {spot.reviews && spot.reviews.length > 0 && (
-            <div style={styles.reviewsSection}>
-              <h4 style={styles.reviewsTitle}>
-                Reviews ({spot.reviews.length})
-              </h4>
-              <div style={styles.reviewsList}>
-                {spot.reviews.map((review) => (
-                  <ReviewCard key={review.id} review={review} />
                 ))}
               </div>
+
+              {/* Real-Time Busyness Section */}
+              <div style={{ marginBottom: '20px' }}>
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '12px'
+                }}>
+                  <h4 style={{
+                    fontSize: '1.1rem',
+                    fontWeight: '700',
+                    margin: 0,
+                    color: 'var(--text-primary)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}>
+                    Live Busyness
+                    {spot.currentStatus && spot.currentStatus !== 'Unknown' && (
+                      <span style={{
+                        backgroundColor: spot.currentStatus === 'Free' ? '#4caf50' : spot.currentStatus === 'Busy' ? '#f44336' : '#ff9800',
+                        color: 'white',
+                        fontSize: '0.7rem',
+                        padding: '2px 8px',
+                        borderRadius: '10px',
+                        fontWeight: '700',
+                        textTransform: 'uppercase'
+                      }}>
+                        {spot.currentStatus}
+                      </span>
+                    )}
+                  </h4>
+                  <button
+                    onClick={() => setShowCheckInForm(!showCheckInForm)}
+                    className="check-in-btn"
+                    style={{
+                      padding: '8px 16px',
+                      fontSize: '0.85rem',
+                      fontWeight: '600',
+                      borderRadius: '6px',
+                      border: 'none',
+                      backgroundColor: showCheckInForm ? '#6b7280' : '#007bff',
+                      color: 'white',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease'
+                    }}
+                  >
+                    {showCheckInForm ? 'Cancel' : '+ Check In'}
+                  </button>
+                </div>
+
+                {showCheckInForm ? (
+                  <CheckInForm
+                    spotId={spotId}
+                    roomId={spot.id} 
+                    spotName={spot.name}
+                    userId={userId}
+                    onSubmit={handleCheckInSubmit}
+                    onCancel={() => setShowCheckInForm(false)}
+                    existingCheckIn={userCheckIn}
+                  />
+                ) : (
+                  <RealTimeBusynessIndicator
+                    busynessLevel={busynessLevel}
+                    activeCount={checkIns?.length || 0}
+                    lastUpdated={lastUpdated}
+                    timeRemaining={nextExpiry?.formatted}
+                    isExpiringSoon={nextExpiry?.isExpiringSoon}
+                    showDetails={true}
+                  />
+                )}
+              </div>
+
+              {/* Metrics Grid */}
+              <div style={styles.metricsGrid}>
+                <OccupancyIndicator current={spot.currentOccupancy} capacity={spot.capacity} />
+                <OutletIndicator percentage={spot.outlets} />
+                <NoiseLevelIndicator level={spot.noiseLevel} />
+                <LightingIndicator rating={spot.lighting} />
+                <WiFiIndicator speed={spot.wifiSpeed} />
+              </div>
+
+              {/* Reviews Section */}
+              {spot.reviews && spot.reviews.length > 0 && (
+                <div style={styles.reviewsSection}>
+                  <h4 style={styles.reviewsTitle}>
+                    Reviews ({spot.reviews.length})
+                  </h4>
+                  <div style={styles.reviewsList}>
+                    {spot.reviews.map((review) => (
+                      <ReviewCard key={review.id} review={review} />
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      </>
-    )}
-  </div>
-</div>
+          </>
+        ) : null}
+      </div>
+    </div>
   );
 };
 
@@ -576,16 +574,27 @@ export default function SpotDetailPage() {
             onClick={() => handleViewModeChange('grid-small')}
             aria-label="Small grid view"
             title="Small Grid"
+            style={{ display: 'flex' }}
           >
             <Grid3X3 size={18} />
           </button>
         </div>
       </div>
 
-      {/* Spots List */}
-      <div className={`spots-grid view-${viewMode} spots-grid--rooms`}>
+      {/* Spots List - STRICT GRID - NO FLEX - NO HORIZONTAL SCROLL */}
+      <div 
+        className={`spots-grid view-${viewMode} spots-grid--rooms`} 
+        style={{ 
+          display: 'grid', 
+          width: '100%', 
+          gridTemplateColumns: viewMode === 'list' ? '1fr' : 
+                               viewMode === 'grid' ? 'repeat(auto-fill, minmax(280px, 1fr))' : 
+                               'repeat(auto-fill, minmax(180px, 1fr))',
+          gap: '20px'
+        }}
+      >
         {currentFloor && currentFloor.spots.map((spot) => (
-          <div key={spot.id} className="spot-card-wrapper">
+          <div key={spot.id} className="spot-card-wrapper" style={{ display: 'block', minWidth: 0 }}>
             <SpotCard spot={spot} buildingId={parseInt(buildingId)} viewMode={viewMode} />
           </div>
         ))}

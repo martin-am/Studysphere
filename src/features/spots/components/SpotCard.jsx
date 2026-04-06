@@ -6,7 +6,7 @@ import { getHeroImage } from '../../../features/spots/components/SpotHero';
 import { useFavorites } from '../../../features/spots/hooks/useFavorites';
 import AuthRequiredModal from '../../../components/AuthRequiredModal';
 
-export default function SpotCard({ spot, isSelected, onClick, style = {}, verboseStatus = false, showFavorite = true, showLiveStatus = false, disableSharedLayout = false }) {
+export default function SpotCard({ spot, isSelected, onClick, style = {}, verboseStatus = false, showFavorite = true, showLiveStatus = false, disableSharedLayout = false, viewMode = 'list' }) {
     const { favorites, toggleFavorite, isAuthed } = useFavorites();
     const [showAuthModal, setShowAuthModal] = useState(false);
 
@@ -138,7 +138,13 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
                 )}
 
                 {/* Thumbnail Image */}
-                <div className="spot-card-hero" style={{ height: '120px', overflow: 'hidden', position: 'relative' }}>
+                <div className="spot-card-hero" style={{ 
+                    height: viewMode === 'grid-small' ? '80px' : 
+                            viewMode === 'grid' ? '120px' : 
+                            '160px', 
+                    overflow: 'hidden', 
+                    position: 'relative' 
+                }}>
                     <motion.img
                         {...imgLayoutProps}
                         src={getHeroImage(spot)}
@@ -175,42 +181,56 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
 
                 {/* Card Content */}
                 <div className="spot-card-content" style={{ padding: '12px', flex: 1, display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <div className="spot-card-title" style={{ fontWeight: '600', fontSize: '1rem', lineHeight: '1.2', color: 'var(--text-primary)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', overflow: 'hidden' }}>
+                        <div className="spot-card-title" style={{ 
+                            fontWeight: '600', 
+                            fontSize: viewMode === 'grid-small' ? '0.85rem' : '1rem', 
+                            lineHeight: '1.2', 
+                            color: 'var(--text-primary)',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical',
+                            width: '100%'
+                        }}>
                             {spot.name}
                         </div>
-                        {/* Official Checkmark Removed */}
                     </div>
 
-                    {showLiveStatus && (
-                        <BusynessBar percentage={spot.busynessPercentage || 0} showLabel={true} />
-                    )}
+                    {viewMode === 'list' && (
+                        <>
+                            {showLiveStatus && (
+                                <BusynessBar percentage={spot.busynessPercentage || 0} showLabel={true} />
+                            )}
 
-                    <div className="spot-card-reviews" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                        {reviewCount > 0 ? `${reviewCount} review${reviewCount === 1 ? '' : 's'}` : 'No reviews yet'}
-                    </div>
+                            <div className="spot-card-reviews" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                                {reviewCount > 0 ? `${reviewCount} review${reviewCount === 1 ? '' : 's'}` : 'No reviews yet'}
+                            </div>
 
-                    <div className="spot-card-amenities" style={{
-                        fontSize: '0.75rem',
-                        color: 'var(--text-secondary)',
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: '4px',
-                        marginTop: 'auto'
-                    }}>
-                        {amenityList.slice(0, 3).map((a, i) => (
-                            <span key={i} style={{
-                                backgroundColor: 'var(--bg-tertiary)',
-                                padding: '2px 8px',
-                                borderRadius: '12px',
-                                whiteSpace: 'nowrap',
-                                display: 'flex', alignItems: 'center', gap: '4px'
+                            <div className="spot-card-amenities" style={{
+                                fontSize: '0.75rem',
+                                color: 'var(--text-secondary)',
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                gap: '4px',
+                                marginTop: 'auto'
                             }}>
-                                <AmenityIcon type={a} size={12} />
-                                {a === 'wifi' ? 'WiFi' : a === 'outlets' ? 'Power' : a === 'noise' ? 'Quiet' : a === 'food' ? 'Food' : a}
-                            </span>
-                        ))}
-                    </div>
+                                {amenityList.slice(0, 3).map((a, i) => (
+                                    <span key={i} style={{
+                                        backgroundColor: 'var(--bg-tertiary)',
+                                        padding: '2px 8px',
+                                        borderRadius: '12px',
+                                        whiteSpace: 'nowrap',
+                                        display: 'flex', alignItems: 'center', gap: '4px'
+                                    }}>
+                                        <AmenityIcon type={a} size={12} />
+                                        {a === 'wifi' ? 'WiFi' : a === 'outlets' ? 'Power' : a === 'noise' ? 'Quiet' : a === 'food' ? 'Food' : a}
+                                    </span>
+                                ))}
+                            </div>
+                        </>
+                    )}
                 </div>
             </motion.div>
 

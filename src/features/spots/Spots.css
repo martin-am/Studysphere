@@ -326,9 +326,44 @@ html.dark-mode .view-toggle-btn.active {
         grid-template-columns: repeat(2, 1fr) !important;
     }
     /* Force Building Explorer rooms to stay 1-per-row */
-    .spots-grid--rooms.view-list {
+    .spots-grid--rooms.view-list,
+    .spots-grid--sidebar.view-list {
         grid-template-columns: 1fr !important;
     }
+}
+
+/* Sidebar Specific Grids (for Building Explore sidebar) */
+.spots-grid--sidebar {
+    display: grid !important;
+    width: 100% !important;
+    overflow-x: hidden !important;
+}
+
+/* Sidebar LIST: always 1-col */
+.spots-grid--sidebar.view-list {
+    grid-template-columns: 1fr !important;
+}
+
+/* Sidebar LARGE GRID: 2-col desktop, 2-col mobile */
+.spots-grid--sidebar.view-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+}
+
+/* Sidebar SMALL GRID: 3-col desktop, 2-col mobile */
+@media (max-width: 600px) {
+    .spots-grid--sidebar.view-grid-small {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+}
+@media (min-width: 601px) {
+    .spots-grid--sidebar.view-grid-small {
+        grid-template-columns: repeat(3, 1fr) !important;
+    }
+}
+
+.spots-grid--sidebar.view-grid-small {
+    gap: 8px !important;
 }
 
 /* Large Grid View (2-3 cols) */
