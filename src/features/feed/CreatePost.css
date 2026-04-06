@@ -985,9 +985,52 @@ html.dark-mode .cp-icon-btn:hover {
     border-bottom: 1px solid var(--border-color);
 }
 
-html.dark-mode .cp-modal-search input {
+.cp-modal-search-inner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: #f8fafc;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 0 14px;
+    transition: all 0.2s ease;
+}
+
+html.dark-mode .cp-modal-search-inner {
     background: #1a1a1a;
     border-color: rgba(255,255,255,0.1);
+}
+
+.cp-modal-search-inner:focus-within {
+    border-color: #0c2340;
+    box-shadow: 0 0 0 3px rgba(12, 35, 64, 0.1);
+    background: #ffffff;
+}
+
+html.dark-mode .cp-modal-search-inner:focus-within {
+    border-color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05);
+    background: #111111;
+}
+
+.cp-modal-search-icon {
+    color: var(--text-secondary);
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+
+.cp-modal-search-inner input {
+    width: 100%;
+    padding: 11px 0;
+    border: none !important;
+    background: transparent !important;
+    color: var(--text-primary);
+    font-size: 0.95rem;
+    outline: none;
+    box-shadow: none !important;
+}
+
+html.dark-mode .cp-modal-search-inner input {
     color: #ffffff;
 }
 

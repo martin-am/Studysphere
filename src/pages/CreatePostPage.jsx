@@ -8,7 +8,7 @@ import { updateUserProfile, generateRandomUsername } from "../services/userServi
 import { compressImage, generateUniqueFilename, revokePreviewUrl } from "../utils/imageUtils";
 import ImageUpload from "../components/ImageUpload";
 import SignInModal from "../components/SignInModal";
-import { MapPin, SquarePen, LayoutGrid, List as ListIcon, Plus } from "lucide-react";
+import { MapPin, SquarePen, LayoutGrid, List as ListIcon, Plus, Search } from "lucide-react";
 import '../features/feed/CreatePost.css'; // Import the new CSS
 import AmenityIcon from '../features/spots/components/AmenityIcon';
 // import { studySpots } from "./studySpotsData"; // Removed static import
@@ -1026,12 +1026,15 @@ export default function CreatePostPage() {
             </div>
             
             <div className="cp-modal-search">
-              <input 
-                type="text" 
-                placeholder="Search buildings..." 
-                value={modalSearchQuery}
-                onChange={(e) => setModalSearchQuery(e.target.value)}
-              />
+              <div className="cp-modal-search-inner">
+                <Search size={16} className="cp-modal-search-icon" aria-hidden />
+                <input 
+                  type="text" 
+                  placeholder="Search buildings..." 
+                  value={modalSearchQuery}
+                  onChange={(e) => setModalSearchQuery(e.target.value)}
+                />
+              </div>
             </div>
 
             <div className={`cp-modal-body cp-modal-body--${buildingViewMode}`}>
@@ -1075,12 +1078,15 @@ export default function CreatePostPage() {
             </div>
             
             <div className="cp-modal-search">
-              <input 
-                type="text" 
-                placeholder="Search rooms..." 
-                value={modalSearchQuery}
-                onChange={(e) => setModalSearchQuery(e.target.value)}
-              />
+              <div className="cp-modal-search-inner">
+                <Search size={16} className="cp-modal-search-icon" aria-hidden />
+                <input 
+                  type="text" 
+                  placeholder="Search rooms..." 
+                  value={modalSearchQuery}
+                  onChange={(e) => setModalSearchQuery(e.target.value)}
+                />
+              </div>
             </div>
 
             <div className={`cp-modal-body cp-modal-body--${roomViewMode}`}>
