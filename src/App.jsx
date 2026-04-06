@@ -32,8 +32,6 @@ function AppLayout() {
   const suppressHideUntilRef = useRef(0);
   const location = useLocation();
 
-
-
   // Scroll Restoration Logic
   useLayoutEffect(() => {
     // If we are navigating to /spots, let SpotsPage handle manual restoration
