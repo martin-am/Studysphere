@@ -8,7 +8,7 @@ import { updateUserProfile, generateRandomUsername } from "../services/userServi
 import { compressImage, generateUniqueFilename, revokePreviewUrl } from "../utils/imageUtils";
 import ImageUpload from "../components/ImageUpload";
 import SignInModal from "../components/SignInModal";
-import { MapPin, SquarePen, LayoutGrid, List as ListIcon, Plus, Search } from "lucide-react";
+import { MapPin, SquarePen, LayoutGrid, Grid3X3, List as ListIcon, Plus, Search } from "lucide-react";
 import '../features/feed/CreatePost.css'; // Import the new CSS
 import AmenityIcon from '../features/spots/components/AmenityIcon';
 // import { studySpots } from "./studySpotsData"; // Removed static import
@@ -1018,10 +1018,13 @@ export default function CreatePostPage() {
                 <button type="button" className={`cp-icon-btn ${buildingViewMode === 'list' ? 'active' : ''}`} onClick={() => setBuildingViewMode('list')} title="List View">
                    <ListIcon size={18} />
                 </button>
-                <button type="button" className={`cp-icon-btn ${buildingViewMode === 'grid' ? 'active' : ''}`} onClick={() => setBuildingViewMode('grid')} title="Grid View">
+                <button type="button" className={`cp-icon-btn ${buildingViewMode === 'grid' ? 'active' : ''}`} onClick={() => setBuildingViewMode('grid')} title="Large Grid">
                    <LayoutGrid size={18} />
                 </button>
-                <button type="button" className="cp-modal-close" onClick={() => setIsBuildingModalOpen(false)}>&times;</button>
+                <button type="button" className={`cp-icon-btn ${buildingViewMode === 'grid-small' ? 'active' : ''}`} onClick={() => setBuildingViewMode('grid-small')} title="Small Grid">
+                   <Grid3X3 size={18} />
+                </button>
+                <button type="button" className="cp-modal-close" onClick={() => setIsBuildingModalOpen(false)} aria-label="Close modal">&times;</button>
               </div>
             </div>
             
@@ -1070,10 +1073,13 @@ export default function CreatePostPage() {
                 <button type="button" className={`cp-icon-btn ${roomViewMode === 'list' ? 'active' : ''}`} onClick={() => setRoomViewMode('list')} title="List View">
                    <ListIcon size={18} />
                 </button>
-                <button type="button" className={`cp-icon-btn ${roomViewMode === 'grid' ? 'active' : ''}`} onClick={() => setRoomViewMode('grid')} title="Grid View">
+                <button type="button" className={`cp-icon-btn ${roomViewMode === 'grid' ? 'active' : ''}`} onClick={() => setRoomViewMode('grid')} title="Large Grid">
                    <LayoutGrid size={18} />
                 </button>
-                <button type="button" className="cp-modal-close" onClick={() => setIsRoomModalOpen(false)}>&times;</button>
+                <button type="button" className={`cp-icon-btn ${roomViewMode === 'grid-small' ? 'active' : ''}`} onClick={() => setRoomViewMode('grid-small')} title="Small Grid">
+                   <Grid3X3 size={18} />
+                </button>
+                <button type="button" className="cp-modal-close" onClick={() => setIsRoomModalOpen(false)} aria-label="Close modal">&times;</button>
               </div>
             </div>
             
