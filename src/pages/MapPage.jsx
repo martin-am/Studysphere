@@ -1587,8 +1587,8 @@ export default function MapPage() {
                 &times;
               </button>
             )}
-            <button className="search-button" type="submit">Search</button>
           </div>
+          <button className="search-button" type="submit">Search</button>
         </form>
 
         {/* Your results container */}

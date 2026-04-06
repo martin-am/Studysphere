@@ -291,7 +291,7 @@ html.dark-mode .spot-bubble-checkin-count {
 
 .search-input {
   flex: 1;
-  padding: 10px 105px 10px 16px;
+  padding: 10px 32px 10px 16px;
   border-radius: 8px;
   border: 1px solid var(--border-color);
   font-size: 14px;
@@ -308,11 +308,7 @@ html.dark-mode .spot-bubble-checkin-count {
 }
 
 .search-button {
-  position: absolute;
-  right: 6px;
-  top: 6px;
-  bottom: 6px;
-  padding: 0 16px;
+  padding: 10px 16px;
   border-radius: 6px;
   border: none;
   background: #0c2340;
@@ -322,7 +318,6 @@ html.dark-mode .spot-bubble-checkin-count {
   font-size: 13px;
   font-family: inherit;
   transition: background 0.15s ease;
-  z-index: 2;
 }
 
 .search-button:hover {
@@ -578,7 +573,7 @@ html.dark-mode .recenter-button:hover {
 
 .clear-search-button {
   position: absolute;
-  right: 85px;
+  right: 8px;
   top: 50%;
   transform: translateY(-50%);
   background: transparent;
