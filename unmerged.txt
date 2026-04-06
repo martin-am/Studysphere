@@ -1,4 +1,0 @@
-﻿src/features/groups/utils/displayNames.js
-src/features/spots/components/SpotActionModal.jsx
-src/pages/CreatePostPage.jsx
-src/pages/GroupsPage.jsx
