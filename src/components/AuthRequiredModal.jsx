@@ -2,17 +2,15 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
+import { Lock } from 'lucide-react';
 import SignInModal from '../components/SignInModal';
-import AmenityIcon from '../features/spots/components/AmenityIcon';
+import '../features/feed/CreatePost.css'; // Standard auth-prompt styling
 
 export default function AuthRequiredModal({ isOpen, onClose, message = "Sign in to use this feature" }) {
     const navigate = useNavigate();
     const [showSignIn, setShowSignIn] = React.useState(false);
 
-    // If showing sign-in, render that instead (it has its own portal/overlay logic, 
-    // but since we are inside a portal, we should just return it normally if it was self-contained,
-    // but SignInModal DOES NOT have a portal. 
-    // So we render it inside THIS portal, which is attached to document.body.
+    // If showing sign-in, render that instead
     if (showSignIn) {
         return createPortal(
             <SignInModal
@@ -55,73 +53,35 @@ export default function AuthRequiredModal({ isOpen, onClose, message = "Sign in 
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.95, y: 10 }}
                         onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside
-                        style={{
-                            backgroundColor: 'var(--bg-secondary)',
-                            borderRadius: '16px',
-                            padding: '32px',
-                            width: '100%',
-                            maxWidth: '360px',
-                            boxShadow: '0 20px 50px rgba(0,0,0,0.3)',
-                            textAlign: 'center',
-                            border: '1px solid var(--border-color)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            position: 'relative' // Ensure z-index works if needed, but flex handles position
-                        }}
+                        className="auth-prompt"
+                        role="dialog"
+                        aria-modal="true"
+                        style={{ width: '100%', maxWidth: '360px', padding: '32px 28px' }}
                     >
-                        <div style={{
-                            marginBottom: '20px',
-                            backgroundColor: 'rgba(255, 193, 7, 0.1)',
-                            padding: '20px',
-                            borderRadius: '50%',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
-                        }}>
-                            <AmenityIcon type="lock" size={40} style={{ stroke: '#ffc107', strokeWidth: 2 }} />
+                        <div className="auth-prompt__icon-wrap" aria-hidden="true">
+                            <Lock size={26} strokeWidth={1.75} />
                         </div>
-                        <h3 style={{ margin: '0 0 10px 0', fontSize: '1.4rem', fontWeight: '700', color: 'var(--text-primary)' }}>
-                            Account Required
-                        </h3>
-                        <p style={{ margin: '0 0 24px 0', color: 'var(--text-secondary)', fontSize: '1rem', lineHeight: '1.5' }}>
-                            {message}
-                        </p>
-
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%' }}>
-                            <button
-                                onClick={() => setShowSignIn(true)}
-                                style={{
-                                    padding: '14px',
-                                    borderRadius: '12px',
-                                    border: 'none',
-                                    backgroundColor: '#007bff',
-                                    color: 'white',
-                                    fontWeight: '600',
-                                    fontSize: '1rem',
-                                    cursor: 'pointer',
-                                    width: '100%',
-                                    boxShadow: '0 4px 12px rgba(0, 123, 255, 0.2)'
-                                }}
-                            >
-                                Sign In
-                            </button>
-                            <button
-                                onClick={onClose}
-                                style={{
-                                    padding: '14px',
-                                    borderRadius: '12px',
-                                    border: '1px solid var(--border-color)',
-                                    backgroundColor: 'transparent',
-                                    color: 'var(--text-secondary)',
-                                    fontWeight: '600',
-                                    fontSize: '1rem',
-                                    cursor: 'pointer',
-                                    width: '100%'
-                                }}
-                            >
-                                Not Now
-                            </button>
+                        <div className="auth-prompt__body">
+                            <h2 className="auth-prompt__heading">Account Required</h2>
+                            <p className="auth-prompt__subtitle">
+                                {message}
+                            </p>
+                            <div className="auth-prompt__actions">
+                                <button
+                                    type="button"
+                                    className="auth-prompt__cta"
+                                    onClick={() => setShowSignIn(true)}
+                                >
+                                    Sign in
+                                </button>
+                                <button
+                                    type="button"
+                                    className="auth-prompt__ghost"
+                                    onClick={onClose}
+                                >
+                                    Not now
+                                </button>
+                            </div>
                         </div>
                     </motion.div>
                 </motion.div>
@@ -130,3 +90,4 @@ export default function AuthRequiredModal({ isOpen, onClose, message = "Sign in 
         document.body
     );
 }
+
