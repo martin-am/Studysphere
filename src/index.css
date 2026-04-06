@@ -291,6 +291,7 @@ html.dark-mode .spot-bubble-checkin-count {
 
 .search-input {
   flex: 1;
+  width: 100%;
   padding: 10px 32px 10px 16px;
   border-radius: 8px;
   border: 1px solid var(--border-color);
@@ -299,6 +300,7 @@ html.dark-mode .spot-bubble-checkin-count {
   background-color: var(--bg-primary);
   color: var(--text-primary);
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  box-sizing: border-box;
 }
 
 .search-input:focus {
@@ -569,6 +571,7 @@ html.dark-mode .recenter-button:hover {
   position: relative;
   flex: 1;
   display: flex;
+  min-width: 0;
 }
 
 .clear-search-button {
