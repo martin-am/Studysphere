@@ -501,9 +501,24 @@ html.dark-mode .exit-directions-button {
 
 html.dark-mode .exit-directions-button:hover {
   background-color: #403030;
-  /* Subtle red tint on hover */
   border-color: #ff8080;
-  /* Highlight border on hover */
+}
+
+/* --- Dynamic Attribution Positioning (Desktop) --- */
+/* Default empty spot (same as absent recenter button) */
+.maplibregl-ctrl-bottom-right {
+  bottom: 24px !important;
+  right: 40px !important;
+  transition: bottom 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 10 !important;
+}
+
+body:has(.recenter-button) .maplibregl-ctrl-bottom-right {
+  bottom: 64px !important;
+}
+
+body:has(.exit-directions-button) .maplibregl-ctrl-bottom-right {
+  bottom: 115px !important;
 }
 
 /* Keep this rule for when the DirectionsBar might be showing */
@@ -523,12 +538,18 @@ html.dark-mode .exit-directions-button:hover {
     right: 16px !important;
   }
 
-  /* Move the attribution (i) ABOVE the recenter button */
+  /* Dynamic Attribution Positioning (Mobile) */
   .maplibregl-ctrl-bottom-right {
-    bottom: 130px !important;
-    /* 95px (recenter) + height (~40) + gap */
+    bottom: 100px !important;
     right: 16px !important;
-    /* Align with recenter button */
+  }
+
+  body:has(.recenter-button) .maplibregl-ctrl-bottom-right {
+    bottom: 142px !important;
+  }
+
+  body:has(.exit-directions-button) .maplibregl-ctrl-bottom-right {
+    bottom: 192px !important; 
   }
 
   /* Move the scale control up if present */
@@ -957,29 +978,30 @@ html.dark-mode .custom-user-marker {
 /* Primary check-in/check-out button */
 .checkin-button {
   width: 100%;
-  min-height: 52px;
-  padding: 14px 24px;
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  min-height: 50px;
+  padding: 12px 24px;
+  background: #0c2340;
   color: #ffffff;
-  border: none;
-  border-radius: 12px;
-  font-size: 1.125rem;
-  font-weight: 700;
+  border: 1px solid #0c2340;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 6px rgba(12, 35, 64, 0.15);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
 .checkin-button:active {
   transform: scale(0.98);
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 1px 3px rgba(12, 35, 64, 0.1);
 }
 
 .checkin-button:hover {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+  background: #152a4a;
+  border-color: #152a4a;
+  box-shadow: 0 4px 10px rgba(12, 35, 64, 0.18);
 }
 
 .checkin-button.secondary {
@@ -995,6 +1017,29 @@ html.dark-mode .custom-user-marker {
   box-shadow: none;
 }
 
+
+html.dark-mode .checkin-button {
+  background: #e2e8f0;
+  color: #0c2340;
+  border-color: #e2e8f0;
+  box-shadow: 0 2px 6px rgba(255, 255, 255, 0.1);
+}
+
+html.dark-mode .checkin-button:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+  box-shadow: 0 4px 10px rgba(255, 255, 255, 0.15);
+}
+
+html.dark-mode .checkin-button.secondary {
+  background: transparent;
+  color: #e2e8f0;
+  border-color: rgba(226, 232, 240, 0.3);
+}
+
+html.dark-mode .checkin-button.secondary:hover {
+  background: rgba(226, 232, 240, 0.1);
+}
 
 /* --- DARK MODE OVERRIDE for Check-In Modal --- */
 

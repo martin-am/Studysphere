@@ -387,15 +387,26 @@ select.cp-input {
     cursor: pointer;
     appearance: none;
     background-color: var(--bg-primary);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230c2340' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 14px center;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230c2340' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 14px center !important;
+    background-size: 16px 16px !important;
     padding-right: 44px;
 }
 
+select.cp-input option {
+    background-color: #ffffff;
+    color: #0c2340;
+}
+
 html.dark-mode select.cp-input {
-    background-color: rgba(0, 0, 0, 0.2);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23e0e6ed' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-color: rgba(0, 0, 0, 0.4);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23e0e6ed' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important;
+}
+
+html.dark-mode select.cp-input option {
+    background-color: #1f2937;
+    color: #e0e6ed;
 }
 
 .cp-textarea {
@@ -484,6 +495,7 @@ html.dark-mode .cp-link-btn {
     display: flex;
     flex-wrap: wrap;
     gap: 12px 20px;
+    margin-bottom: 16px;
 }
 
 .cp-check {
@@ -496,10 +508,74 @@ html.dark-mode .cp-link-btn {
 }
 
 .cp-check__input {
-    width: 1rem;
-    height: 1rem;
-    accent-color: #0c2340;
+    appearance: none;
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border: 2px solid #94a3b8;
+    border-radius: 4px;
+    background-color: transparent;
     cursor: pointer;
+    position: relative;
+    outline: none;
+    transition: all 0.2s ease;
+    margin: 0;
+    flex-shrink: 0;
+}
+
+.cp-check__input:hover {
+    border-color: #0c2340;
+}
+
+.cp-check__input:checked {
+    background-color: #0c2340;
+    border-color: #0c2340;
+}
+
+.cp-check__input::after {
+    content: '';
+    position: absolute;
+    width: 5px;
+    height: 10px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    top: 50%;
+    left: 50%;
+    margin-top: -6px;
+    margin-left: -3.5px;
+}
+
+.cp-check__input:checked::after {
+    opacity: 1;
+}
+
+.cp-check__input:focus-visible {
+    box-shadow: 0 0 0 2px rgba(12, 35, 64, 0.2);
+}
+
+/* Dark mode */
+html.dark-mode .cp-check__input {
+    border-color: #64748b;
+}
+
+html.dark-mode .cp-check__input:hover {
+    border-color: #e2e8f0;
+}
+
+html.dark-mode .cp-check__input:checked {
+    background-color: #e2e8f0;
+    border-color: #e2e8f0;
+}
+
+html.dark-mode .cp-check__input:checked::after {
+    border-color: #0c2340;
+}
+
+html.dark-mode .cp-check__input:focus-visible {
+    box-shadow: 0 0 0 2px rgba(226, 232, 240, 0.2);
 }
 
 .cp-check__text {
