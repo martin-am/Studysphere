@@ -325,6 +325,7 @@ html.dark-mode .view-toggle-btn.active {
     .spots-grid.view-list {
         grid-template-columns: repeat(2, 1fr) !important;
     }
+
     /* Force Building Explorer rooms to stay 1-per-row */
     .spots-grid--rooms.view-list,
     .spots-grid--sidebar.view-list {
@@ -333,92 +334,103 @@ html.dark-mode .view-toggle-btn.active {
 }
 
 /* Sidebar Specific Grids (for Building Explore sidebar) */
-.spots-grid--sidebar {
+div.spots-grid.spots-grid--sidebar {
     display: grid !important;
     width: 100% !important;
     overflow-x: hidden !important;
 }
 
 /* Sidebar LIST: always 1-col */
-.spots-grid--sidebar.view-list {
+div.spots-grid.spots-grid--sidebar.view-list {
     grid-template-columns: 1fr !important;
 }
 
-/* Sidebar LARGE GRID: 2-col desktop, 2-col mobile */
-.spots-grid--sidebar.view-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 12px !important;
-}
-
-/* Sidebar SMALL GRID: 3-col desktop, 2-col mobile */
+/* Sidebar LARGE GRID: 1-col mobile, 2-col desktop */
+/* In split screen, 2 cols is fine */
 @media (max-width: 600px) {
-    .spots-grid--sidebar.view-grid-small {
-        grid-template-columns: repeat(2, 1fr) !important;
+    div.spots-grid.spots-grid--sidebar.view-grid {
+        grid-template-columns: repeat(1, 1fr) !important;
     }
 }
+
 @media (min-width: 601px) {
-    .spots-grid--sidebar.view-grid-small {
+    div.spots-grid.spots-grid--sidebar.view-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 12px !important;
+    }
+}
+
+/* Sidebar SMALL GRID: 4-col mobile & split screen, 3-col desktop */
+@media (max-width: 900px) {
+    div.spots-grid.spots-grid--sidebar.view-grid-small {
+        grid-template-columns: repeat(4, 1fr) !important;
+    }
+}
+
+@media (min-width: 901px) {
+    div.spots-grid.spots-grid--sidebar.view-grid-small {
         grid-template-columns: repeat(3, 1fr) !important;
     }
 }
 
-.spots-grid--sidebar.view-grid-small {
+div.spots-grid.spots-grid--sidebar.view-grid-small {
     gap: 8px !important;
 }
 
-/* Large Grid View (2-3 cols) */
-.spots-grid.view-grid {
+/* Base Large Grid View (2-3 cols) */
+div.spots-grid.view-grid {
     grid-template-columns: repeat(2, 1fr) !important;
     gap: 12px !important;
 }
 
 @media (min-width: 768px) {
-    .spots-grid.view-grid {
+    div.spots-grid.view-grid {
         grid-template-columns: repeat(3, 1fr) !important;
         gap: 16px !important;
     }
 }
 
 /* Small Grid View (3-4 cols) */
-.spots-grid.view-grid-small {
-    grid-template-columns: repeat(3, 1fr) !important;
+div.spots-grid.view-grid-small {
+    grid-template-columns: repeat(4, 1fr) !important;
     gap: 8px !important;
 }
 
 @media (min-width: 768px) {
-    .spots-grid.view-grid-small {
+    div.spots-grid.view-grid-small {
         grid-template-columns: repeat(5, 1fr) !important;
         gap: 12px !important;
     }
 }
 
-.spots-grid.view-grid-small>* {
+div.spots-grid.view-grid>*,
+div.spots-grid.view-grid-small>* {
     min-width: 0;
 }
 
 /* Common Compact Overrides for both Grid modes */
-.spots-grid.view-grid .spot-card-hero,
-.spots-grid.view-grid-small .spot-card-hero {
+div.spots-grid.view-grid .spot-card-hero,
+div.spots-grid.view-grid-small .spot-card-hero {
     height: 120px !important;
 }
 
-.spots-grid.view-grid-small .spot-card-hero {
-    height: 100px !important;
+div.spots-grid.view-grid-small .spot-card-hero {
+    height: 85px !important;
 }
 
-.spots-grid.view-grid .spot-card-content,
-.spots-grid.view-grid-small .spot-card-content {
+div.spots-grid.view-grid .spot-card-content,
+div.spots-grid.view-grid-small .spot-card-content {
     padding: 10px !important;
     gap: 8px !important;
     min-width: 0;
 }
 
-.spots-grid.view-grid-small .spot-card-content {
+div.spots-grid.view-grid-small .spot-card-content {
     padding: 8px !important;
 }
 
-.spots-grid.view-grid .spot-card-title,
-.spots-grid.view-grid-small .spot-card-title {
+div.spots-grid.view-grid .spot-card-title,
+div.spots-grid.view-grid-small .spot-card-title {
     font-size: 0.95rem !important;
     white-space: nowrap;
     overflow: hidden;
@@ -427,7 +439,7 @@ html.dark-mode .view-toggle-btn.active {
     min-width: 0;
 }
 
-.spots-grid.view-grid-small .spot-card-title {
+div.spots-grid.view-grid-small .spot-card-title {
     font-size: 0.85rem !important;
 }
 
