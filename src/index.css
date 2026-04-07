@@ -978,29 +978,30 @@ html.dark-mode .custom-user-marker {
 /* Primary check-in/check-out button */
 .checkin-button {
   width: 100%;
-  min-height: 52px;
-  padding: 14px 24px;
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  min-height: 50px;
+  padding: 12px 24px;
+  background: #0c2340;
   color: #ffffff;
-  border: none;
-  border-radius: 12px;
-  font-size: 1.125rem;
-  font-weight: 700;
+  border: 1px solid #0c2340;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 6px rgba(12, 35, 64, 0.15);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
 .checkin-button:active {
   transform: scale(0.98);
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 1px 3px rgba(12, 35, 64, 0.1);
 }
 
 .checkin-button:hover {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+  background: #152a4a;
+  border-color: #152a4a;
+  box-shadow: 0 4px 10px rgba(12, 35, 64, 0.18);
 }
 
 .checkin-button.secondary {
@@ -1016,6 +1017,29 @@ html.dark-mode .custom-user-marker {
   box-shadow: none;
 }
 
+
+html.dark-mode .checkin-button {
+  background: #e2e8f0;
+  color: #0c2340;
+  border-color: #e2e8f0;
+  box-shadow: 0 2px 6px rgba(255, 255, 255, 0.1);
+}
+
+html.dark-mode .checkin-button:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+  box-shadow: 0 4px 10px rgba(255, 255, 255, 0.15);
+}
+
+html.dark-mode .checkin-button.secondary {
+  background: transparent;
+  color: #e2e8f0;
+  border-color: rgba(226, 232, 240, 0.3);
+}
+
+html.dark-mode .checkin-button.secondary:hover {
+  background: rgba(226, 232, 240, 0.1);
+}
 
 /* --- DARK MODE OVERRIDE for Check-In Modal --- */
 
