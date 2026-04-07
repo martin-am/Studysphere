@@ -148,9 +148,29 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
     if ('vibrate' in navigator) navigator.vibrate(50);
   };
 
-  const formatElapsedTime = (seconds) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
+  const formatElapsedTime = (secondsElapsed) => {
+    const expectedEndStr = localStorage.getItem('studySphere_expected_end_time');
+    let remainingSeconds = 0;
+    
+    if (expectedEndStr) {
+      const expectedEnd = parseInt(expectedEndStr, 10);
+      remainingSeconds = Math.max(0, Math.floor((expectedEnd - Date.now()) / 1000));
+    } else if (lastCheckInDuration !== null) {
+      remainingSeconds = Math.max(0, Math.floor(lastCheckInDuration / 1000) - secondsElapsed);
+    } else {
+      // Fallback
+      const mins = Math.floor(secondsElapsed / 60);
+      const secs = secondsElapsed % 60;
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    const hrs = Math.floor(remainingSeconds / 3600);
+    const mins = Math.floor((remainingSeconds % 3600) / 60);
+    const secs = remainingSeconds % 60;
+    
+    if (hrs > 0) {
+      return `${hrs}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
@@ -237,6 +257,7 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
       if (success === false) {
         setViewState('check-in'); // Go back
       } else {
+        localStorage.setItem('studySphere_expected_end_time', (Date.now() + totalMs).toString());
         setViewState('checked-in');
         setCheckInTime(Date.now());
         setElapsedTime(0);
@@ -260,6 +281,7 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
     setViewState('checking-in');
     try {
       await onCheckOut(location.id);
+      localStorage.removeItem('studySphere_expected_end_time');
       setViewState('idle'); // or 'menu' depending on preference, but 'idle' effectively resets next open
       setCheckInTime(null);
       setElapsedTime(0);
