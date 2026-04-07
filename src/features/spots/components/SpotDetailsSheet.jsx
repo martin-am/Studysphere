@@ -15,6 +15,9 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
     const containerRef = useRef(null);
     const reviewFormRef = useRef(null);
     const heroImage = getHeroImage(spot);
+    const reviewCount = Number(spot?.reviewCount || 0);
+    const avgRatingNum = Number(spot?.avgRating || 0);
+    const hasReviews = reviewCount > 0 && Number.isFinite(avgRatingNum) && avgRatingNum > 0;
 
     // Auto-scroll removed to prevent mobile iOS scroll-lock bugs
 
@@ -94,10 +97,9 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                 zIndex: 2
             }}
         >
-            {/* Compact Animated Hero Section */}
             <div
                 onClick={() => setIsImageViewerOpen(true)}
-                style={{ position: 'relative', height: '180px', overflow: 'hidden', backgroundColor: '#000' }}
+                style={{ position: 'relative', height: '180px', overflow: 'hidden', backgroundColor: '#0c2340' }}
             >
                 <AnimatePresence mode='popLayout'>
                     <motion.img
@@ -155,9 +157,13 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                             )}
                             {/* Official Checkmark Removed */}
                             <div style={{ display: 'flex', gap: '8px', opacity: 0.9, fontSize: '0.9rem', color: 'white' }}>
-                                <span style={{ color: '#fbbf24', fontWeight: 'bold' }}>★ {spot.avgRating || 'N/A'}</span>
+                                <span style={{ color: '#fbbf24', fontWeight: 'bold' }}>
+                                    {hasReviews ? `★ ${avgRatingNum.toFixed(1)}` : 'No reviews yet'}
+                                </span>
                                 <span style={{ opacity: 0.6 }}>•</span>
-                                <span style={{ opacity: 0.8 }}>{spot.reviewCount || 0} Reviews</span>
+                                <span style={{ opacity: 0.8 }}>
+                                    {reviewCount > 0 ? `${reviewCount} review${reviewCount === 1 ? '' : 's'}` : 'Be the first to review'}
+                                </span>
                             </div>
                         </div>
                     </motion.div>

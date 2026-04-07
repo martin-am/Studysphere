@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { signIn, signUp, resetPassword, checkUserExists } from "../services/authService";
+import { useNotifications } from "../features/profile/hooks/useNotifications";
 import "./SignInModal.css";
 
 export default function SignInModal({ isOpen, onClose, onSuccess }) {
+    const { showToast } = useNotifications();
     const [isSigningUp, setIsSigningUp] = useState(false);
     const [isForgotPassword, setIsForgotPassword] = useState(false);
     const [email, setEmail] = useState("");
@@ -43,9 +45,33 @@ export default function SignInModal({ isOpen, onClose, onSuccess }) {
             setError(result.error);
         } else {
             setError("");
-            alert(result.message);
+            
+            // Trigger in-app Toast
+            showToast("Verify your email to continue!", "success");
+
+            // Trigger Browser Notification
+            if ("Notification" in window) {
+                if (Notification.permission === "granted") {
+                    new Notification("StudySphere: Check your email", {
+                        body: "A verification link has been sent to your inbox. Please confirm to sign in.",
+                        icon: "/PawIcon.png"
+                    });
+                } else if (Notification.permission !== "denied") {
+                    Notification.requestPermission().then(permission => {
+                        if (permission === "granted") {
+                            new Notification("StudySphere: Check your email", {
+                                body: "A verification link has been sent to your inbox. Please confirm to sign in.",
+                                icon: "/PawIcon.png"
+                            });
+                        }
+                    });
+                }
+            }
+
             resetForm();
-            if (onSuccess) onSuccess(result.data.user);
+            // We DO NOT call onSuccess or onClose here to keep the user on the "signed out" view
+            // but we can switch back to the Sign In view (un-toggling isSigningUp)
+            setIsSigningUp(false); 
         }
     };
 

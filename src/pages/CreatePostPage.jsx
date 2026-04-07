@@ -1,24 +1,26 @@
 // src/CreatePostPage.jsx
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { checkProfanity } from "../utils/profanityFilter";
 import { updateUserProfile, generateRandomUsername } from "../services/userService";
 import { compressImage, generateUniqueFilename, revokePreviewUrl } from "../utils/imageUtils";
 import ImageUpload from "../components/ImageUpload";
 import SignInModal from "../components/SignInModal";
-import { MapPin, SquarePen } from "lucide-react";
+import { MapPin, SquarePen, LayoutGrid, Grid3X3, List as ListIcon, Plus, Search } from "lucide-react";
 import '../features/feed/CreatePost.css'; // Import the new CSS
 import AmenityIcon from '../features/spots/components/AmenityIcon';
 // import { studySpots } from "./studySpotsData"; // Removed static import
 import { useSpots } from "../features/spots/context/SpotsContext";
 import { getAppClientIdSync } from "../services/authService";
 // import { floorSpots } from "./floorSpotsData"; // Deprecated
+import { getHeroImage } from "../features/spots/components/SpotHero";
 
 
 export default function CreatePostPage() {
   const navigate = useNavigate();
+  const locationState = useLocation();
   const [postType, setPostType] = useState("generic");
   const [content, setContent] = useState("");
   const [title, setTitle] = useState("");
@@ -61,6 +63,20 @@ export default function CreatePostPage() {
   }); // NEW: Amenities checkboxes
   const [roomStatus, setRoomStatus] = useState(""); // 'Free', 'Busy', 'Class'
   const [availableFloors, setAvailableFloors] = useState([]);
+
+  // NEW: Location modals state
+  const [isBuildingModalOpen, setIsBuildingModalOpen] = useState(false);
+  const [isRoomModalOpen, setIsRoomModalOpen] = useState(false);
+  const [buildingViewMode, setBuildingViewMode] = useState('grid');
+  const [roomViewMode, setRoomViewMode] = useState('list');
+  const [modalSearchQuery, setModalSearchQuery] = useState("");
+
+  // Map Integration - check passed state on mount
+  useEffect(() => {
+    if (locationState.state?.buildingId) {
+      setSelectedBuilding(locationState.state.buildingId.toString());
+    }
+  }, [locationState.state]);
 
 
   // NEW: Auth state
@@ -182,7 +198,7 @@ export default function CreatePostPage() {
     const fetchLocationOptions = async () => {
       const { data, error } = await supabase
         .from("rooms")
-        .select("room_id, spot_id, floor_level, name")
+        .select("room_id, spot_id, floor_level, name, image_url")
         .order("name", { ascending: true })
         .limit(1200);
 
@@ -201,6 +217,8 @@ export default function CreatePostPage() {
             spotId: String(room.spot_id),
             floorLevel: String(room.floor_level),
             label: `${building.name} - ${floorLabel} - ${room.name}`,
+            roomName: room.name,
+            imageUrl: room.image_url,
           };
         })
         .filter(Boolean);
@@ -737,52 +755,71 @@ export default function CreatePostPage() {
                   />
                 </div>
               )}
+              {/* NEW VISUAL LOCATION SELECTORS */}
               <div className="cp-form-group">
                 <label className="cp-label cp-label--with-icon">
                   <MapPin size={14} aria-hidden />
-                  <span>Room on campus <span className="cp-label__opt">(optional)</span></span>
+                  <span>Building <span className="cp-label__opt">(optional)</span></span>
                 </label>
-                <input
-                  type="text"
-                  className="cp-input"
-                  list="cp-location-options"
-                  value={locationQuery}
-                  onChange={(e) => {
-                    const nextValue = e.target.value;
-                    setLocationQuery(nextValue);
-
-                    const matched = locationOptions.find((opt) => opt.label === nextValue);
-                    if (!matched) {
-                      setSelectedBuilding("");
-                      setSelectedFloor("");
-                      setSelectedRoom("");
-                      setIsCustomRoom(false);
-                      return;
-                    }
-
-                    setIsCustomRoom(false);
-                    setSelectedBuilding(matched.spotId);
-                    setSelectedFloor(matched.floorLevel);
-                    setSelectedRoom(matched.roomId);
-                  }}
-                  placeholder="Search for a room..."
-                />
-                <datalist id="cp-location-options">
-                  {locationOptions.map((opt) => (
-                    <option key={opt.roomId} value={opt.label} />
-                  ))}
-                </datalist>
-                <p className="cp-inline-hint">Pick one room to auto-fill building and floor.</p>
+                <div 
+                  className={`cp-selector-box ${selectedBuilding ? "has-selection" : ""}`}
+                  onClick={() => setIsBuildingModalOpen(true)}
+                  tabIndex={0}
+                  role="button"
+                >
+                  {selectedBuilding ? (() => {
+                    const spot = studySpots.find(b => String(b.id) === String(selectedBuilding));
+                    return spot ? (
+                      <div className="cp-selector-content">
+                        <div className="cp-selector-image" style={{ backgroundImage: `url(${getHeroImage(spot)})` }}></div>
+                        <span className="cp-selector-text">{spot.name}</span>
+                        <div className="cp-selector-edit">Change</div>
+                      </div>
+                    ) : <span className="cp-selector-placeholder">Select a building...</span>;
+                  })() : (
+                    <span className="cp-selector-placeholder">Select a building...</span>
+                  )}
+                </div>
               </div>
 
-              <div className="cp-grid-2 cp-grid-2--tight">
-                <div className="cp-form-group">
+              <div className="cp-form-group">
+                <label className="cp-label">Room <span className="cp-label__opt">(requires building)</span></label>
+                <div 
+                  className={`cp-selector-box ${!selectedBuilding ? "disabled" : ""} ${selectedRoom || isCustomRoom ? "has-selection" : ""}`}
+                  onClick={() => { if (selectedBuilding) setIsRoomModalOpen(true); }}
+                  tabIndex={selectedBuilding ? 0 : -1}
+                  role="button"
+                >
+                  {!selectedBuilding ? (
+                    <span className="cp-selector-placeholder">Select a building first...</span>
+                  ) : isCustomRoom ? (
+                    <div className="cp-selector-content">
+                      <div className="cp-selector-icon"><SquarePen size={20} /></div>
+                      <span className="cp-selector-text">{customRoomName || "Custom Room"}</span>
+                      <div className="cp-selector-edit">Change</div>
+                    </div>
+                  ) : selectedRoom ? (() => {
+                    const opt = locationOptions.find(o => o.roomId === String(selectedRoom));
+                    return opt ? (
+                      <div className="cp-selector-content">
+                        <div className="cp-selector-image" style={{ backgroundImage: `url(${opt.imageUrl || 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=800'})` }}></div>
+                        <span className="cp-selector-text">{opt.label.split(" - ").slice(2).join(" - ")}</span>
+                        <div className="cp-selector-edit">Change</div>
+                      </div>
+                    ) : <span className="cp-selector-placeholder">Select your room...</span>;
+                  })() : (
+                    <span className="cp-selector-placeholder">Select your room...</span>
+                  )}
+                </div>
+              </div>
+
+              {(selectedRoom || isCustomRoom) && (
+                <div className="cp-form-group cp-form-group--status-slide">
                   <label className="cp-label">Room status <span className="cp-label__opt">(optional)</span></label>
                   <select
                     className="cp-input"
                     value={roomStatus}
                     onChange={(e) => setRoomStatus(e.target.value)}
-                    disabled={!selectedRoom && !isCustomRoom}
                   >
                     <option value="">Status...</option>
                     <option value="Free">Free</option>
@@ -790,37 +827,11 @@ export default function CreatePostPage() {
                     <option value="Class">Class</option>
                   </select>
                 </div>
-                <div className="cp-form-group cp-form-group--align-end">
-                  <button
-                    type="button"
-                    className="cp-link-btn"
-                    onClick={() => {
-                      setIsCustomRoom((prev) => !prev);
-                      setSelectedRoom("");
-                      setLocationQuery("");
-                    }}
-                  >
-                    {isCustomRoom ? "Use room search instead" : "Can't find it? Add custom room"}
-                  </button>
-                </div>
-              </div>
+              )}
 
               {isCustomRoom && (
                 <div className="cp-custom-room">
                   <div className="cp-grid-2 cp-grid-2--tight">
-                    <div className="cp-form-group">
-                      <label className="cp-label">Building *</label>
-                      <select
-                        className="cp-input"
-                        value={selectedBuilding}
-                        onChange={(e) => setSelectedBuilding(e.target.value)}
-                      >
-                        <option value="">Select building...</option>
-                        {studySpots.map(b => (
-                          <option key={b.id} value={b.id}>{b.name}</option>
-                        ))}
-                      </select>
-                    </div>
                     <div className="cp-form-group">
                       <label className="cp-label">Floor *</label>
                       <select
@@ -835,9 +846,6 @@ export default function CreatePostPage() {
                         ))}
                       </select>
                     </div>
-                  </div>
-
-                  <div className="cp-grid-2 cp-grid-2--tight">
                     <div className="cp-form-group">
                       <label className="cp-label">Room name *</label>
                       <input
@@ -845,10 +853,12 @@ export default function CreatePostPage() {
                         className="cp-input"
                         value={customRoomName}
                         onChange={(e) => setCustomRoomName(e.target.value)}
-                        placeholder="e.g. Basement Wing B"
+                        placeholder="e.g. Wing B"
                       />
                     </div>
-                    <div className="cp-form-group">
+                  </div>
+
+                  <div className="cp-form-group">
                       <label className="cp-label">Noise level *</label>
                       <select
                         className="cp-input"
@@ -861,7 +871,6 @@ export default function CreatePostPage() {
                         <option value="loud">Loud</option>
                       </select>
                     </div>
-                  </div>
 
                   <div className="cp-form-group">
                     <label className="cp-label">Tags (comma-separated)</label>
@@ -996,6 +1005,128 @@ export default function CreatePostPage() {
           onClose={() => setShowSignInModal(false)}
           onSuccess={() => setShowSignInModal(false)}
         />,
+        document.body
+      )}
+
+      {/* --- BUILDING SELECTION MODAL --- */}
+      {isBuildingModalOpen && createPortal(
+        <div className="cp-location-modal-overlay cp-fade-in" onClick={() => setIsBuildingModalOpen(false)}>
+          <div className="cp-location-modal cp-slide-up" onClick={(e) => e.stopPropagation()}>
+            <div className="cp-modal-header">
+              <h2>Select a Building</h2>
+              <div className="cp-modal-actions">
+                <button type="button" className={`cp-icon-btn ${buildingViewMode === 'list' ? 'active' : ''}`} onClick={() => setBuildingViewMode('list')} title="List View">
+                   <ListIcon size={18} />
+                </button>
+                <button type="button" className={`cp-icon-btn ${buildingViewMode === 'grid' ? 'active' : ''}`} onClick={() => setBuildingViewMode('grid')} title="Large Grid">
+                   <LayoutGrid size={18} />
+                </button>
+                <button type="button" className={`cp-icon-btn ${buildingViewMode === 'grid-small' ? 'active' : ''}`} onClick={() => setBuildingViewMode('grid-small')} title="Small Grid">
+                   <Grid3X3 size={18} />
+                </button>
+                <button type="button" className="cp-modal-close" onClick={() => setIsBuildingModalOpen(false)} aria-label="Close modal">&times;</button>
+              </div>
+            </div>
+            
+            <div className="cp-modal-search">
+              <div className="cp-modal-search-inner">
+                <Search size={16} className="cp-modal-search-icon" aria-hidden />
+                <input 
+                  type="text" 
+                  placeholder="Search buildings..." 
+                  value={modalSearchQuery}
+                  onChange={(e) => setModalSearchQuery(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className={`cp-modal-body cp-modal-body--${buildingViewMode}`}>
+              {studySpots
+                .filter(b => b.name.toLowerCase().includes(modalSearchQuery.toLowerCase()))
+                .map(spot => (
+                  <div key={spot.id} className="cp-modal-item" onClick={() => {
+                    setSelectedBuilding(String(spot.id));
+                    setSelectedRoom("");
+                    setIsCustomRoom(false);
+                    setIsBuildingModalOpen(false);
+                    setModalSearchQuery("");
+                  }}>
+                    <div className="cp-modal-item-img" style={{ backgroundImage: `url(${getHeroImage(spot)})` }}></div>
+                    <div className="cp-modal-item-info">
+                      <span className="cp-modal-item-name">{spot.name}</span>
+                    </div>
+                  </div>
+              ))}
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* --- ROOM SELECTION MODAL --- */}
+      {isRoomModalOpen && createPortal(
+        <div className="cp-location-modal-overlay cp-fade-in" onClick={() => setIsRoomModalOpen(false)}>
+          <div className="cp-location-modal cp-slide-up" onClick={(e) => e.stopPropagation()}>
+            <div className="cp-modal-header">
+              <h2>Select Room</h2>
+              <div className="cp-modal-actions">
+                <button type="button" className={`cp-icon-btn ${roomViewMode === 'list' ? 'active' : ''}`} onClick={() => setRoomViewMode('list')} title="List View">
+                   <ListIcon size={18} />
+                </button>
+                <button type="button" className={`cp-icon-btn ${roomViewMode === 'grid' ? 'active' : ''}`} onClick={() => setRoomViewMode('grid')} title="Large Grid">
+                   <LayoutGrid size={18} />
+                </button>
+                <button type="button" className={`cp-icon-btn ${roomViewMode === 'grid-small' ? 'active' : ''}`} onClick={() => setRoomViewMode('grid-small')} title="Small Grid">
+                   <Grid3X3 size={18} />
+                </button>
+                <button type="button" className="cp-modal-close" onClick={() => setIsRoomModalOpen(false)} aria-label="Close modal">&times;</button>
+              </div>
+            </div>
+            
+            <div className="cp-modal-search">
+              <div className="cp-modal-search-inner">
+                <Search size={16} className="cp-modal-search-icon" aria-hidden />
+                <input 
+                  type="text" 
+                  placeholder="Search rooms..." 
+                  value={modalSearchQuery}
+                  onChange={(e) => setModalSearchQuery(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className={`cp-modal-body cp-modal-body--${roomViewMode}`}>
+              {locationOptions
+                .filter(opt => opt.spotId === String(selectedBuilding) && opt.label.toLowerCase().includes(modalSearchQuery.toLowerCase()))
+                .map(opt => (
+                  <div key={opt.roomId} className="cp-modal-item" onClick={() => {
+                    setSelectedRoom(String(opt.roomId));
+                    setSelectedFloor(String(opt.floorLevel));
+                    setIsCustomRoom(false);
+                    setIsRoomModalOpen(false);
+                    setModalSearchQuery("");
+                  }}>
+                    <div className="cp-modal-item-img" style={{ backgroundImage: `url(${opt.imageUrl || 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=800'})` }}></div>
+                    <div className="cp-modal-item-info">
+                      <span className="cp-modal-item-name">{opt.roomName}</span>
+                    </div>
+                  </div>
+                ))}
+              
+              <div className="cp-modal-item cp-modal-item--custom" onClick={() => {
+                setSelectedRoom("");
+                setIsCustomRoom(true);
+                setIsRoomModalOpen(false);
+                setModalSearchQuery("");
+              }}>
+                <div className="cp-modal-item-icon"><Plus size={24} /></div>
+                <div className="cp-modal-item-info">
+                  <span className="cp-modal-item-name">Add Custom Room / Can't find it?</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>,
         document.body
       )}
     </div>

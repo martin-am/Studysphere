@@ -19,8 +19,48 @@ export const ALLOWED_TYPES = [
     'image/jpg',
     'image/png',
     'image/webp',
-    'image/gif'
+    'image/gif',
+    'image/heic',
+    'image/heif'
 ];
+
+/**
+ * Converts HEIC/HEIF images to JPEG if necessary.
+ * @param {File} file - The file to convert
+ * @returns {Promise<File>} The converted JPEG file or original file
+ */
+export async function convertHeicIfNeeded(file) {
+    if (!file) return file;
+    const filename = file.name.toLowerCase();
+    const isHeic = file.type === 'image/heic' || file.type === 'image/heif' || filename.endsWith('.heic') || filename.endsWith('.heif');
+    
+    if (isHeic) {
+        try {
+            // Use the modernized heic-to library which has an up-to-date libheif built in
+            const heicModule = await import('heic-to');
+            const heicTo = heicModule.heicTo || heicModule.default?.heicTo;
+
+            // Load file into memory ArrayBuffer to bypass browser file read constraints
+            const buffer = await file.arrayBuffer();
+            const memoryBlob = new Blob([buffer], { type: file.type || 'image/heic' });
+
+            const convertedBlob = await heicTo({
+                blob: memoryBlob,
+                type: 'image/jpeg',
+                quality: 0.8
+            });
+            
+            const blobToUse = Array.isArray(convertedBlob) ? convertedBlob[0] : convertedBlob;
+            return new File([blobToUse], file.name.replace(/\.heic$|\.heif$/i, '.jpg'), { type: 'image/jpeg' });
+        } catch (error) {
+            console.error("HEIC conversion failed:", error);
+            alert("HEIC Conversion Failed: " + (error.message || error.toString()) + "\nThe new conversion engine still couldn't parse this specific format.");
+            return file;
+        }
+    }
+    return file;
+}
+
 
 /**
  * Validates an image file
@@ -35,7 +75,7 @@ export function validateImage(file) {
     if (!ALLOWED_TYPES.includes(file.type)) {
         return {
             valid: false,
-            error: `Invalid file type. Allowed: JPG, PNG, WebP, GIF`
+            error: `Invalid file type. Allowed: JPG, PNG, WebP, GIF, HEIC`
         };
     }
 

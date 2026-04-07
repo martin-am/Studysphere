@@ -9,6 +9,7 @@ import { useFavorites } from '../features/spots/hooks/useFavorites';
 import '../features/spots/Spots.css'; // Import the new CSS
 import AmenityIcon from '../features/spots/components/AmenityIcon';
 import SpotCard from '../features/spots/components/SpotCard';
+import { List, LayoutGrid, Grid3X3 } from 'lucide-react';
 
 // --- Helper Components ---
 import RecommendSpotCard from '../features/spots/components/RecommendSpotCard';
@@ -153,15 +154,25 @@ export default function SpotsPage() {
               className={`view-toggle-btn ${viewMode === 'list' ? 'active' : ''}`}
               onClick={() => handleViewModeChange('list')}
               aria-label="List view"
+              title="List View"
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+              <List size={20} />
             </button>
             <button
               className={`view-toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
               onClick={() => handleViewModeChange('grid')}
-              aria-label="Grid view"
+              aria-label="Large grid view"
+              title="Large Grid"
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+              <LayoutGrid size={20} />
+            </button>
+            <button
+              className={`view-toggle-btn ${viewMode === 'grid-small' ? 'active' : ''}`}
+              onClick={() => handleViewModeChange('grid-small')}
+              aria-label="Small grid view"
+              title="Small Grid"
+            >
+              <Grid3X3 size={20} />
             </button>
           </div>
         </div>

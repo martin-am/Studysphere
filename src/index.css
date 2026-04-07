@@ -291,7 +291,8 @@ html.dark-mode .spot-bubble-checkin-count {
 
 .search-input {
   flex: 1;
-  padding: 8px 30px 8px 10px;
+  width: 100%;
+  padding: 10px 32px 10px 16px;
   border-radius: 8px;
   border: 1px solid var(--border-color);
   font-size: 14px;
@@ -299,6 +300,7 @@ html.dark-mode .spot-bubble-checkin-count {
   background-color: var(--bg-primary);
   color: var(--text-primary);
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  box-sizing: border-box;
 }
 
 .search-input:focus {
@@ -308,14 +310,14 @@ html.dark-mode .spot-bubble-checkin-count {
 }
 
 .search-button {
-  padding: 8px 12px;
-  border-radius: 8px;
+  padding: 10px 16px;
+  border-radius: 6px;
   border: none;
   background: #0c2340;
   color: white;
   cursor: pointer;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 13px;
   font-family: inherit;
   transition: background 0.15s ease;
 }
@@ -569,11 +571,12 @@ html.dark-mode .recenter-button:hover {
   position: relative;
   flex: 1;
   display: flex;
+  min-width: 0;
 }
 
 .clear-search-button {
   position: absolute;
-  right: 6px;
+  right: 8px;
   top: 50%;
   transform: translateY(-50%);
   background: transparent;
@@ -864,36 +867,35 @@ html.dark-mode .custom-user-marker {
   visibility: visible;
 }
 
-/* Modal container - slides up from bottom */
+/* Modal container - centered always */
 .checkin-modal {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  top: 50%;
+  left: 50%;
+  width: 90%;
+  max-width: 400px;
   background-color: #ffffff;
-  border-radius: 20px 20px 0 0;
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+  border-radius: 24px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
   z-index: 9999;
-  transform: translateY(100%);
-  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
-  max-width: 428px;
-  margin: 0 auto;
+  transform: translate(-50%, -40%) scale(0.95);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+  opacity: 0;
+  margin: 0;
   max-height: 85vh;
   overflow: hidden;
+  pointer-events: none;
 }
 
 .checkin-modal.open {
-  transform: translateY(0);
+  transform: translate(-50%, -50%) scale(1);
+  opacity: 1;
+  pointer-events: auto;
 }
 
 /* Drag handle indicator */
 .checkin-modal-handle {
-  width: 40px;
-  height: 4px;
-  background-color: #d1d5db;
-  border-radius: 2px;
-  margin: 12px auto 8px;
-  flex-shrink: 0;
+  display: none;
 }
 
 /* Modal content container */
@@ -1273,48 +1275,7 @@ html.dark-mode .feed-filter-btn.active {
   border-color: #e0e6ed;
 }
 
-/* Tablet and larger screens */
-/* --- Tablet and Desktop Screens (Centered Modal) --- */
-@media (min-width: 768px) {
-  .checkin-modal {
-    /* 1. Center Positioning */
-    top: 50%;
-    left: 50%;
-    bottom: auto;
-    /* Remove the bottom anchor */
-    right: auto;
-
-    /* 2. Style Adjustments */
-    border-radius: 24px;
-    /* Round all corners */
-    max-width: 400px;
-
-    /* 3. Animation Start State (Closed) */
-    /* Start slightly lower (-40%) and invisible */
-    transform: translate(-50%, -40%) scale(0.95);
-    opacity: 0;
-
-    /* Update transition to handle opacity smoothly */
-    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
-  }
-
-  .checkin-modal.open {
-    /* 4. Animation End State (Open) */
-    /* Move to dead center (-50%, -50%) and become visible */
-    transform: translate(-50%, -50%) scale(1);
-    opacity: 1;
-  }
-
-  .checkin-modal-backdrop.open {
-    background-color: rgba(0, 0, 0, 0.6);
-    /* Slightly darker backdrop on PC */
-  }
-
-  /* 5. Hide the "Drag Handle" on PC (It looks weird in the center) */
-  .checkin-modal-handle {
-    display: none;
-  }
-}
+/* Tablet and Desktop specific changes no longer needed since base is centered */
 
 /* Prevent text selection on interactive elements */
 .checkin-button,
@@ -1493,6 +1454,12 @@ html.dark-mode .time-label {
   font-weight: 500;
   margin-bottom: 12px;
   animation: slideDown 0.3s ease;
+}
+
+html.dark-mode .image-upload-error {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.15) 0%, rgba(153, 27, 27, 0.15) 100%);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
 }
 
 .error-icon {

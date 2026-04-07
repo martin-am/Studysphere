@@ -1,6 +1,6 @@
 // src/pages/ProfilePage.jsx
 import { useState, useEffect } from "react";
-import { Settings, UserRound } from "lucide-react";
+import { Settings, UserRound, List, LayoutGrid, Grid3X3 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useTheme } from "../ThemeContext";
@@ -791,15 +791,25 @@ export default function ProfilePage() {
                       className={`view-toggle-btn ${viewMode === 'list' ? 'active' : ''}`}
                       onClick={() => handleViewModeChange('list')}
                       aria-label="List view"
+                      title="List View"
                     >
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                      <List size={18} />
                     </button>
                     <button
                       className={`view-toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
                       onClick={() => handleViewModeChange('grid')}
-                      aria-label="Grid view"
+                      aria-label="Large grid view"
+                      title="Large Grid"
                     >
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                      <LayoutGrid size={18} />
+                    </button>
+                    <button
+                      className={`view-toggle-btn ${viewMode === 'grid-small' ? 'active' : ''}`}
+                      onClick={() => handleViewModeChange('grid-small')}
+                      aria-label="Small grid view"
+                      title="Small Grid"
+                    >
+                      <Grid3X3 size={18} />
                     </button>
                   </div>
                 </div>

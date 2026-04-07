@@ -19,33 +19,15 @@ export const signUp = async (email, password) => {
       return { success: false, error: error.message };
     }
 
-    // Trigger migration if old client ID exists
-    if (data?.user) {
-      const oldClientId = localStorage.getItem('anon_client_uuid');
+    // Note: We are NOT signing them in or creating profiles here anymore.
+    // Profiles should be created via database triggers on auth.users insert 
+    // or during the first successful sign-in after verification.
 
-      // Update local storage so that logout maintains the same UUID and avoids double-counting!
-      localStorage.setItem('anon_client_uuid', data.user.id);
-
-      // Create/Update user profile in public.users
-      await updateUserProfile(data.user.id, {
-        email: data.user.email,
-        display_name: "Anonymous Student", // Default name for new users
-        role: 'USER'
-      });
-
-      if (oldClientId && oldClientId !== data.user.id) {
-        try {
-          await supabase.rpc('migrate_guest_data', {
-            old_client_id: oldClientId,
-            new_user_id: data.user.id
-          });
-        } catch (migrationErr) {
-          console.error('Failed to migrate guest data on sign up:', migrationErr);
-        }
-      }
-    }
-
-    return { success: true, data, message: 'Sign up successful! Please check your email to confirm your account.' };
+    return { 
+      success: true, 
+      data, 
+      message: 'Sign up successful! Please check your email to confirm your account before signing in.' 
+    };
   } catch (err) {
     return { success: false, error: err.message };
   }

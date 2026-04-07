@@ -315,45 +315,110 @@ html.dark-mode .view-toggle-btn.active {
     color: var(--text-primary);
 }
 
-/* Global List View (Overrides default Grid) */
+/* List View (1 col) */
 .spots-grid.view-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important;
+    grid-template-columns: 1fr !important;
     gap: 16px !important;
 }
 
-/* Global Flexible Grid View */
-.spots-grid.view-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important;
+@media (min-width: 900px) {
+    .spots-grid.view-list {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+    /* Force Building Explorer rooms to stay 1-per-row */
+    .spots-grid--rooms.view-list,
+    .spots-grid--sidebar.view-list {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* Sidebar Specific Grids (for Building Explore sidebar) */
+.spots-grid--sidebar {
+    display: grid !important;
+    width: 100% !important;
+    overflow-x: hidden !important;
+}
+
+/* Sidebar LIST: always 1-col */
+.spots-grid--sidebar.view-list {
+    grid-template-columns: 1fr !important;
+}
+
+/* Sidebar LARGE GRID: 2-col desktop, 2-col mobile */
+.spots-grid--sidebar.view-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
     gap: 12px !important;
-    align-items: stretch !important;
 }
 
-.spots-grid.view-grid>* {
+/* Sidebar SMALL GRID: 3-col desktop, 2-col mobile */
+@media (max-width: 600px) {
+    .spots-grid--sidebar.view-grid-small {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+}
+@media (min-width: 601px) {
+    .spots-grid--sidebar.view-grid-small {
+        grid-template-columns: repeat(3, 1fr) !important;
+    }
+}
+
+.spots-grid--sidebar.view-grid-small {
+    gap: 8px !important;
+}
+
+/* Large Grid View (2-3 cols) */
+.spots-grid.view-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+}
+
+@media (min-width: 768px) {
+    .spots-grid.view-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 16px !important;
+    }
+}
+
+/* Small Grid View (3-4 cols) */
+.spots-grid.view-grid-small {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px !important;
+}
+
+@media (min-width: 768px) {
+    .spots-grid.view-grid-small {
+        grid-template-columns: repeat(5, 1fr) !important;
+        gap: 12px !important;
+    }
+}
+
+.spots-grid.view-grid-small>* {
     min-width: 0;
-    /* To help child elements truncate properly */
 }
 
-/* Optimize SpotCard explicitly when in view-grid */
-.spots-grid.view-grid .spot-card-hero {
+/* Common Compact Overrides for both Grid modes */
+.spots-grid.view-grid .spot-card-hero,
+.spots-grid.view-grid-small .spot-card-hero {
+    height: 120px !important;
+}
+
+.spots-grid.view-grid-small .spot-card-hero {
     height: 100px !important;
 }
 
-.spots-grid.view-grid .spot-card-content {
+.spots-grid.view-grid .spot-card-content,
+.spots-grid.view-grid-small .spot-card-content {
     padding: 10px !important;
     gap: 8px !important;
     min-width: 0;
-    /* allows flex items to shrink below content size */
 }
 
-/* Target the title wrapper to allow shrinking */
-.spots-grid.view-grid .spot-card-content>div:first-child {
-    min-width: 0;
-    width: 100%;
+.spots-grid.view-grid-small .spot-card-content {
+    padding: 8px !important;
 }
 
-.spots-grid.view-grid .spot-card-title {
+.spots-grid.view-grid .spot-card-title,
+.spots-grid.view-grid-small .spot-card-title {
     font-size: 0.95rem !important;
     white-space: nowrap;
     overflow: hidden;
@@ -362,57 +427,99 @@ html.dark-mode .view-toggle-btn.active {
     min-width: 0;
 }
 
-.spots-grid.view-grid .spot-card-reviews {
+.spots-grid.view-grid-small .spot-card-title {
+    font-size: 0.85rem !important;
+}
+
+.spots-grid.view-grid .spot-card-reviews,
+.spots-grid.view-grid-small .spot-card-reviews,
+.spots-grid.view-grid .spot-card-details-full,
+.spots-grid.view-grid-small .spot-card-details-full,
+.spots-grid.view-grid .spot-card-description,
+.spots-grid.view-grid-small .spot-card-description {
     display: none !important;
 }
 
-/* Target the busyness bar label directly to make it compact */
-.spots-grid.view-grid .busyness-header {
+.spots-grid.view-grid .busyness-header,
+.spots-grid.view-grid-small .busyness-header {
     font-size: 0.65rem !important;
     flex-direction: column !important;
     align-items: flex-start !important;
 }
 
-.spots-grid.view-grid .busyness-wrapper {
+.spots-grid.view-grid .busyness-wrapper,
+.spots-grid.view-grid-small .busyness-wrapper {
     margin-top: 4px !important;
 }
 
-/* Shrink the size of amenity chips text and spacing */
-.spots-grid.view-grid .spot-card-amenities span {
+.spots-grid.view-grid .spot-card-amenities span,
+.spots-grid.view-grid-small .spot-card-amenities span {
     font-size: 0 !important;
     padding: 4px !important;
 }
 
-.spots-grid.view-grid .spot-card-amenities span svg {
+.spots-grid.view-grid .spot-card-amenities span svg,
+.spots-grid.view-grid-small .spot-card-amenities span svg {
     margin: 0 !important;
+    width: 14px !important;
+    height: 14px !important;
 }
 
-/* Adjust Recommend a Spot card when in grid view */
-.spots-grid.view-grid .recommend-spot-card {
+/* Adjust Recommend a Spot card when in grid views */
+.spots-grid.view-grid .recommend-spot-card,
+.spots-grid.view-grid-small .recommend-spot-card {
     min-height: 100px !important;
     padding: 12px !important;
     gap: 8px !important;
     justify-content: center;
 }
 
-.spots-grid.view-grid .recommend-spot-card>div:first-child {
+.spots-grid.view-grid-small .recommend-spot-card {
+    padding: 8px !important;
+}
+
+.spots-grid.view-grid .recommend-spot-card>div:first-child,
+.spots-grid.view-grid-small .recommend-spot-card>div:first-child {
     width: 36px !important;
     height: 36px !important;
     border-radius: 12px !important;
 }
 
-.spots-grid.view-grid .recommend-spot-card>div:first-child svg {
+.spots-grid.view-grid-small .recommend-spot-card>div:first-child {
+    width: 28px !important;
+    height: 28px !important;
+}
+
+.spots-grid.view-grid .recommend-spot-card>div:first-child svg,
+.spots-grid.view-grid-small .recommend-spot-card>div:first-child svg {
     width: 20px !important;
     height: 20px !important;
 }
 
-.spots-grid.view-grid .recommend-spot-card h3 {
-    font-size: 0.95rem !important;
+.spots-grid.view-grid-small .recommend-spot-card>div:first-child svg {
+    width: 16px !important;
+    height: 16px !important;
 }
 
-.spots-grid.view-grid .recommend-spot-card p {
+.spots-grid.view-grid .recommend-spot-card h3,
+.spots-grid.view-grid-small .recommend-spot-card h3 {
+    font-size: 0.95rem !important;
+    margin: 0 !important;
+}
+
+.spots-grid.view-grid-small .recommend-spot-card h3 {
+    font-size: 0.75rem !important;
+}
+
+.spots-grid.view-grid .recommend-spot-card p,
+.spots-grid.view-grid-small .recommend-spot-card p {
     font-size: 0.75rem !important;
     line-height: 1.2 !important;
+    margin: 0 !important;
+}
+
+.spots-grid.view-grid-small .recommend-spot-card p {
+    display: none;
 }
 
 /* Keep any necessary remaining mobile rules if any */

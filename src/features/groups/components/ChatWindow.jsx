@@ -1,13 +1,17 @@
 // src/components/ChatWindow.jsx
 import { useState, useRef, useEffect } from 'react';
-import { MessageSquare, Paperclip, Send } from 'lucide-react';
+import { MessageSquare, Paperclip, Send, X } from 'lucide-react';
 import MessageBubble from './MessageBubble';
 import ImagePreviewModal from './ImagePreviewModal';
+import { convertHeicIfNeeded } from '../../../utils/imageUtils';
 
 export default function ChatWindow({ messages, loading, hasMore, sendMessage, sendFile, loadMore, currentUserId }) {
     const [text, setText] = useState('');
     const [sending, setSending] = useState(false);
     const [previewImage, setPreviewImage] = useState(null); // { url, name }
+    const [pendingFile, setPendingFile] = useState(null);
+    const [pendingPreview, setPendingPreview] = useState(null);
+    const [isProcessingFile, setIsProcessingFile] = useState(false);
     const messagesEndRef = useRef(null);
     const fileInputRef = useRef(null);
     const messagesContainerRef = useRef(null);
@@ -21,14 +25,36 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
         prevMessageCountRef.current = messages.length;
     }, [messages.length]);
 
+    const handleRemovePendingFile = () => {
+        setPendingFile(null);
+        if (pendingPreview) {
+            URL.revokeObjectURL(pendingPreview);
+            setPendingPreview(null);
+        }
+    };
+
     const handleSend = async () => {
-        if (!text.trim() || sending) return;
+        if ((!text.trim() && !pendingFile) || sending) return;
 
-        const content = text.trim();
-        setText('');
         setSending(true);
+        let fileSuccess = true;
 
-        await sendMessage(content);
+        if (pendingFile) {
+            const result = await sendFile(pendingFile);
+            if (!result.success) {
+                alert(result.error || 'Failed to upload file');
+                fileSuccess = false;
+            } else {
+                handleRemovePendingFile();
+            }
+        }
+
+        if (text.trim() && fileSuccess) {
+            const content = text.trim();
+            setText('');
+            await sendMessage(content);
+        }
+
         setSending(false);
     };
 
@@ -43,14 +69,17 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
         const file = e.target.files[0];
         if (!file) return;
 
-        setSending(true);
-        const result = await sendFile(file);
-        setSending(false);
-
-        if (!result.success) {
-            alert(result.error || 'Failed to upload file');
+        setIsProcessingFile(true);
+        const processedFile = await convertHeicIfNeeded(file);
+        
+        setPendingFile(processedFile);
+        if (processedFile.type.startsWith('image/')) {
+            setPendingPreview(URL.createObjectURL(processedFile));
+        } else {
+            setPendingPreview(null);
         }
 
+        setIsProcessingFile(false);
         // Reset file input
         e.target.value = '';
     };
@@ -103,8 +132,40 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
                 <div ref={messagesEndRef} />
             </div>
 
-            {/* Input bar */}
-            <div className="chat-input-bar">
+            {/* Input bar wrapper */}
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+                {isProcessingFile && (
+                    <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', gap: '12px', background: 'var(--bg-secondary)', borderTop: '1px solid var(--border-light)' }}>
+                        <div className="groups-spinner" style={{ width: '20px', height: '20px', borderWidth: '2px' }} />
+                        <div style={{ flex: 1, fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                            Converting / Processing...
+                        </div>
+                    </div>
+                )}
+                {pendingFile && !isProcessingFile && (
+                    <div style={{ padding: '8px 16px', borderBottom: '1px solid var(--border-light)', display: 'flex', alignItems: 'center', gap: '12px', background: 'var(--bg-secondary)', borderTop: '1px solid var(--border-light)' }}>
+                        {pendingPreview ? (
+                            <img src={pendingPreview} alt="Preview" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '4px', opacity: sending ? 0.6 : 1 }} />
+                        ) : (
+                            <div style={{ width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-tertiary)', borderRadius: '4px', opacity: sending ? 0.6 : 1 }}>
+                                <Paperclip size={20} />
+                            </div>
+                        )}
+                        <div style={{ flex: 1, fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-primary)' }}>
+                            {pendingFile.name}
+                            {sending && <span style={{ marginLeft: '12px', fontSize: '0.85rem', color: '#3b82f6', fontWeight: 500 }}>Uploading...</span>}
+                        </div>
+                        {!sending ? (
+                            <button onClick={handleRemovePendingFile} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', display: 'flex', color: 'var(--text-secondary)' }} title="Remove file">
+                                <X size={16} />
+                            </button>
+                        ) : (
+                            <div className="groups-spinner" style={{ width: '16px', height: '16px', borderWidth: '2px', marginRight: '4px' }} />
+                        )}
+                    </div>
+                )}
+                {/* Input bar */}
+                <div className="chat-input-bar">
                 <input
                     type="file"
                     ref={fileInputRef}
@@ -130,11 +191,12 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
                 <button
                     className="chat-send-btn"
                     onClick={handleSend}
-                    disabled={!text.trim() || sending}
+                    disabled={(!text.trim() && !pendingFile) || sending}
                     title="Send message"
                 >
                     <Send size={16} />
                 </button>
+            </div>
             </div>
 
             <ImagePreviewModal 

@@ -2,6 +2,9 @@
 // A premium lightbox component for viewing images in full screen
 
 import { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
+import { Download, X } from 'lucide-react';
+
 
 export default function ImageViewer({
     images = [],
@@ -80,26 +83,55 @@ export default function ImageViewer({
         }
     };
 
+    const handleDownload = (e) => {
+        e.stopPropagation();
+        const link = document.createElement('a');
+        link.href = images[currentIndex];
+        
+        let fileName = 'download';
+        try {
+            const urlParts = images[currentIndex].split('/');
+            const lastPart = urlParts[urlParts.length - 1];
+            if (lastPart) {
+                fileName = lastPart.split('?')[0];
+            }
+        } catch (e) { }
+        
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
     if (!isOpen || images.length === 0) return null;
 
     const currentImage = images[currentIndex];
     const hasMultiple = images.length > 1;
 
-    return (
+    return createPortal(
         <div
             className="image-viewer-overlay"
             onClick={handleBackdropClick}
         >
+            {/* Download button */}
+            <button
+                className="image-viewer-close"
+                onClick={handleDownload}
+                aria-label="Download image"
+                style={{ right: '80px' }}
+                title="Download"
+            >
+                <Download size={24} />
+            </button>
+
             {/* Close button */}
             <button
                 className="image-viewer-close"
                 onClick={onClose}
                 aria-label="Close viewer"
+                title="Close"
             >
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                <X size={24} />
             </button>
 
             {/* Image counter */}
@@ -178,6 +210,7 @@ export default function ImageViewer({
                     {isZoomed ? 'Click to zoom out' : 'Click image to zoom'}
                 </div>
             )}
-        </div>
+        </div>,
+        document.body
     );
 }

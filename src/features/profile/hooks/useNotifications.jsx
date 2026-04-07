@@ -155,32 +155,47 @@ export function NotificationProvider({ children }) {
             {toast && (
                 <div style={{
                     position: 'fixed',
-                    top: '20px',
+                    bottom: '100px', // Moved to bottom-center for a more modern mobile-friendly feel
                     left: '50%',
                     transform: 'translateX(-50%)',
-                    backgroundColor: '#1f2937',
-                    color: 'white',
-                    padding: '12px 24px',
-                    borderRadius: '12px',
-                    zIndex: 9999, // Ensure it's on top of everything
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                    fontWeight: '600',
-                    fontSize: '14px',
+                    backgroundColor: 'rgba(23, 23, 23, 0.95)', // Ultra dark glassmorphism
+                    backdropFilter: 'blur(12px)',
+                    color: '#f8fafc',
+                    padding: '16px 24px',
+                    borderRadius: '16px',
+                    zIndex: 10000,
+                    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.4)',
+                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    fontWeight: '500',
+                    fontSize: '15px',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '8px',
-                    pointerEvents: 'none', // Let clicks pass through if needed, or remove to interact
-                    animation: 'fadeInOut 3s ease-in-out'
+                    gap: '12px',
+                    minWidth: '280px',
+                    justifyContent: 'center',
+                    pointerEvents: 'auto',
+                    animation: 'toastPopIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards'
                 }}>
-                    <span>🔔</span> {toast.message}
+                    <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: '32px',
+                        height: '32px',
+                        borderRadius: '50%',
+                        backgroundColor: toast.type === 'success' ? 'rgba(34, 197, 94, 0.15)' : 'rgba(59, 130, 246, 0.15)',
+                        color: toast.type === 'success' ? '#4ade80' : '#60a5fa',
+                        fontSize: '18px'
+                    }}>
+                        {toast.type === 'success' ? '✓' : 'ℹ'}
+                    </div>
+                    {toast.message}
                 </div>
             )}
             <style>{`
-                @keyframes fadeInOut {
-                    0% { opacity: 0; transform: translate(-50%, -20px); }
-                    10% { opacity: 1; transform: translate(-50%, 0); }
-                    90% { opacity: 1; transform: translate(-50%, 0); }
-                    100% { opacity: 0; transform: translate(-50%, -20px); }
+                @keyframes toastPopIn {
+                    0% { opacity: 0; transform: translate(-50%, 20px) scale(0.95); }
+                    100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
                 }
             `}</style>
         </NotificationContext.Provider>
