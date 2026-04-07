@@ -501,9 +501,24 @@ html.dark-mode .exit-directions-button {
 
 html.dark-mode .exit-directions-button:hover {
   background-color: #403030;
-  /* Subtle red tint on hover */
   border-color: #ff8080;
-  /* Highlight border on hover */
+}
+
+/* --- Dynamic Attribution Positioning (Desktop) --- */
+/* Default empty spot (same as absent recenter button) */
+.maplibregl-ctrl-bottom-right {
+  bottom: 24px !important;
+  right: 40px !important;
+  transition: bottom 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 10 !important;
+}
+
+body:has(.recenter-button) .maplibregl-ctrl-bottom-right {
+  bottom: 64px !important;
+}
+
+body:has(.exit-directions-button) .maplibregl-ctrl-bottom-right {
+  bottom: 115px !important;
 }
 
 /* Keep this rule for when the DirectionsBar might be showing */
@@ -523,12 +538,18 @@ html.dark-mode .exit-directions-button:hover {
     right: 16px !important;
   }
 
-  /* Move the attribution (i) ABOVE the recenter button */
+  /* Dynamic Attribution Positioning (Mobile) */
   .maplibregl-ctrl-bottom-right {
-    bottom: 130px !important;
-    /* 95px (recenter) + height (~40) + gap */
+    bottom: 100px !important;
     right: 16px !important;
-    /* Align with recenter button */
+  }
+
+  body:has(.recenter-button) .maplibregl-ctrl-bottom-right {
+    bottom: 142px !important;
+  }
+
+  body:has(.exit-directions-button) .maplibregl-ctrl-bottom-right {
+    bottom: 192px !important; 
   }
 
   /* Move the scale control up if present */
