@@ -73,6 +73,14 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
   const [touchOffset, setTouchOffset] = useState(0);
   const modalRef = useRef(null);
   const timerRef = useRef(null);
+  const autoCloseRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  const [lastCheckInDuration, setLastCheckInDuration] = useState(null);
+
+  // Update onCloseRef whenever the prop changes
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   // --- HANDLERS ---
   const handleMapClick = () => {
@@ -232,6 +240,7 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
         setViewState('checked-in');
         setCheckInTime(Date.now());
         setElapsedTime(0);
+        setLastCheckInDuration(totalMs);
         setHours(''); setMinutes(''); setSeconds('');
 
         // Non-blocking notification request AFTER success
@@ -274,18 +283,36 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
       timerRef.current = setInterval(() => {
         setElapsedTime(Math.floor((Date.now() - checkInTime) / 1000));
       }, 1000);
+
+      // Auto-close logic: Close after 5 seconds OR when the timer finishes (if short)
+      // If we don't have lastCheckInDuration (e.g. reopened modal), default to 5s
+      const durationMs = lastCheckInDuration || 5000;
+      const autoCloseTime = Math.min(5000, durationMs);
+      
+      autoCloseRef.current = setTimeout(() => {
+        onCloseRef.current();
+      }, autoCloseTime);
     } else {
       if (timerRef.current) clearInterval(timerRef.current);
+      if (autoCloseRef.current) clearTimeout(autoCloseRef.current);
     }
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [viewState, checkInTime]);
+    return () => { 
+      if (timerRef.current) clearInterval(timerRef.current);
+      if (autoCloseRef.current) clearTimeout(autoCloseRef.current);
+    };
+  }, [viewState, checkInTime, lastCheckInDuration]);
 
   // Sync state with props
   useEffect(() => {
     if (isOpen) {
       if (currentCheckIn) {
         setViewState('checked-in');
-        setCheckInTime(new Date(currentCheckIn.created_at).getTime());
+        const newTime = new Date(currentCheckIn.created_at).getTime();
+        // Only update if the timestamp is different or not set
+        if (checkInTime !== newTime) {
+          setCheckInTime(newTime);
+          setElapsedTime(Math.floor((Date.now() - newTime) / 1000));
+        }
       } else {
         // Reset to initial mode (Menu or Check-In Form)
         setViewState(initialMode);
