@@ -476,9 +476,6 @@ export default function BuildingExplorerPage() {
                                          Number(buildingData?.busynessPercentage || 0) >= 30 ? 'Somewhat Busy' : 'Not Busy'}
                                     </span>
                                 </div>
-                                <span style={{ fontSize: '0.9rem', color: 'rgba(255,255,255,0.8)', textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}>
-                                    • Open until 2:00 AM
-                                </span>
                             </motion.div>
                         </div>
 
