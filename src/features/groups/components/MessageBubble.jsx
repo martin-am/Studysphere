@@ -36,6 +36,32 @@ export default function MessageBubble({ message, isOwn }) {
         );
     }
 
+    const renderTextWithLinks = (text) => {
+        if (!text) return null;
+        
+        const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+)/g;
+        const parts = text.split(urlRegex);
+        
+        return parts.map((part, index) => {
+            if (part.match(urlRegex)) {
+                const href = part.startsWith('http') ? part : `https://${part}`;
+                return (
+                    <a 
+                        key={index} 
+                        href={href} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        style={{ textDecoration: 'underline', fontWeight: 600 }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {part}
+                    </a>
+                );
+            }
+            return <span key={index} style={{ whiteSpace: 'pre-wrap' }}>{part}</span>;
+        });
+    };
+
     return (
         <div className={`message-bubble ${isOwn ? 'own' : 'other'}`}>
             {!isOwn && (
@@ -46,13 +72,13 @@ export default function MessageBubble({ message, isOwn }) {
 
             {/* Text content */}
             {message.content && !isFile && (
-                <div>{message.content}</div>
+                <div>{renderTextWithLinks(message.content)}</div>
             )}
 
             {/* File preview */}
             {isFile && fileData.file_url && (
                 <>
-                    {message.content && <div style={{ marginBottom: '6px' }}>{message.content}</div>}
+                    {message.content && <div style={{ marginBottom: '6px' }}>{renderTextWithLinks(message.content)}</div>}
                     
                     {fileData.file_type?.startsWith('image/') ? (
                         <div 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { feedApi } from '../../../features/feed/api/feedApi';
 import ImageCarousel from '../../../components/ImageCarousel';
@@ -6,21 +7,28 @@ import SuspenseLoader from '../../../components/SuspenseLoader';
 import { getAppClientIdSync } from '../../../services/authService';
 import { supabase } from '../../../supabaseClient';
 import { Calendar, Users, MessageSquare, UserRound, ThumbsUp, ThumbsDown } from 'lucide-react';
+import { getMyGroups } from '../../../features/groups/services/groupService';
+import { sendMessage } from '../../../features/groups/services/groupMessageService';
 
 const CommentList = React.lazy(() => import('./CommentList'));
 
 export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [showComments, setShowComments] = useState(false);
   const [userVote, setUserVote] = useState(null);
   const [voteCount, setVoteCount] = useState({ up: post.upvotes || 0, down: post.downvotes || 0 });
-  const [voteAnimation, setVoteAnimation] = useState(null);
-  const [commentError, setCommentError] = useState('');
+  const [_voteAnimation, setVoteAnimation] = useState(null);
+  const [_commentError, setCommentError] = useState('');
 
   // Menu & Modal States
   const [showReportModal, setShowReportModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [shareGroups, setShareGroups] = useState([]);
+  const [isLoadingGroups, setIsLoadingGroups] = useState(false);
+  const [shareMessage, setShareMessage] = useState('');
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef(null);
 
@@ -265,6 +273,51 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     }
   }, [post.id, clientId, currentUserId]);
 
+  const handleShareClick = async () => {
+    setShowShareModal(true);
+    setShareMessage('');
+    if (currentUserId && shareGroups.length === 0) {
+      setIsLoadingGroups(true);
+      try {
+        const groups = await getMyGroups(currentUserId);
+        setShareGroups(groups);
+      } catch (e) {
+        console.error("Error loading groups for sharing", e);
+      } finally {
+        setIsLoadingGroups(false);
+      }
+    }
+  };
+
+  const handleExternalShare = async () => {
+    const shareText = `Check out this post on StudySphere!\n\n${authorDisplayName}: "${localCleanText}"`;
+    const shareUrl = window.location.origin + '/feed';
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'StudySphere Post',
+          text: shareText,
+          url: shareUrl
+        });
+      } catch (err) {
+        if (err.name !== 'AbortError') console.error('Error sharing:', err);
+      }
+    } else {
+      navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+      setShareMessage('Link and text copied to clipboard!');
+      setTimeout(() => setShareMessage(''), 2500);
+    }
+  };
+
+  const handleShareToGroup = (groupId, groupName) => {
+    const shareUrl = window.location.origin + '/feed#post-' + post.id;
+    const content = `Check out this post on StudySphere!\n\n${authorDisplayName}: "${localCleanText}"\n\nLink: ${shareUrl}`;
+    
+    setShowShareModal(false);
+    navigate(`/groups/${groupId}`, { state: { prefillMessage: content } });
+  };
+
   const renderTextWithBold = (text) => {
     if (!text) return null;
     
@@ -273,7 +326,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     
     return parts.map((part, index) => {
       // Handle Status Badges
-      const cleanPart = part.replace(/\*\*/g, '').replace(/[\[\]]/g, '');
+      const cleanPart = part.replace(/\*\*/g, '').replace(/[[\]]/g, '');
       
       if (cleanPart === 'Free') {
         return <span key={index} className="status-badge free">Free</span>;
@@ -334,7 +387,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   if (isDeleted) return null;
 
   return (
-    <div className="feed-card premium-card">
+    <div className="feed-card premium-card" id={`post-${post.id}`}>
       <div className="fc-header">
         <div className="fc-header-left">
           {renderAvatar()}
@@ -442,7 +495,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
           <span className="fc-action-label">{commentCount > 0 ? commentCount : 'Comment'}</span>
         </button>
 
-        <button className="fc-action-pill share-pill" title="Share (Coming Soon)">
+        <button className="fc-action-pill share-pill" onClick={handleShareClick} title="Share Post">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="18" cy="5" r="3"></circle>
             <circle cx="6" cy="12" r="3"></circle>
@@ -646,6 +699,59 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
                 {isSubmittingDelete ? 'Deleting...' : 'Delete'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {showShareModal && (
+        <div className="fc-modal-overlay" onClick={() => setShowShareModal(false)}>
+          <div className="fc-modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '350px' }}>
+            <h3 className="fc-modal-title" style={{ textAlign: 'center', marginBottom: '8px' }}>Share Post</h3>
+            
+            {shareMessage && (
+              <div style={{ padding: '8px', marginBottom: '12px', background: 'rgba(12,35,64,0.06)', borderRadius: '6px', textAlign: 'center', fontSize: '14px', color: 'var(--text-primary)' }}>
+                {shareMessage}
+              </div>
+            )}
+
+            <button 
+              className="fc-modal-btn primary" 
+              style={{ width: '100%', marginBottom: '12px', background: '#0284c7', borderColor: '#0284c7' }}
+              onClick={handleExternalShare}
+            >
+              Share Externally / Copy Link
+            </button>
+            
+            <p className="fc-modal-subtitle" style={{ margin: '15px 0 10px', textAlign: 'center' }}>Or share to a group:</p>
+            
+            {isLoadingGroups ? (
+              <p style={{ textAlign: 'center', fontSize: '14px', color: 'var(--text-secondary)' }}>Loading your groups...</p>
+            ) : shareGroups.length > 0 ? (
+              <div style={{ maxHeight: '200px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', paddingRight: '4px' }}>
+                {shareGroups.map(group => (
+                  <button 
+                    key={group.id} 
+                    className="fc-modal-btn secondary" 
+                    onClick={() => handleShareToGroup(group.id, group.name)}
+                    style={{ textAlign: 'left', padding: '10px' }}
+                  >
+                    Share to <b>{group.name}</b>
+                  </button>
+                ))}
+              </div>
+            ) : (
+                <p style={{ textAlign: 'center', fontSize: '14px', color: 'var(--text-secondary)' }}>
+                    {currentUserId ? "You aren't in any active groups." : "Sign in to share to groups."}
+                </p>
+            )}
+
+            <button 
+              className="fc-modal-btn secondary" 
+              style={{ width: '100%', marginTop: '16px' }}
+              onClick={() => setShowShareModal(false)}
+            >
+              Cancel
+            </button>
           </div>
         </div>
       )}

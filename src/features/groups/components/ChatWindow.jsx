@@ -1,12 +1,13 @@
-// src/components/ChatWindow.jsx
 import { useState, useRef, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { MessageSquare, Paperclip, Send, X } from 'lucide-react';
 import MessageBubble from './MessageBubble';
 import ImagePreviewModal from './ImagePreviewModal';
 import { convertHeicIfNeeded } from '../../../utils/imageUtils';
 
 export default function ChatWindow({ messages, loading, hasMore, sendMessage, sendFile, loadMore, currentUserId }) {
-    const [text, setText] = useState('');
+    const location = useLocation();
+    const [text, setText] = useState(location.state?.prefillMessage || '');
     const [sending, setSending] = useState(false);
     const [previewImage, setPreviewImage] = useState(null); // { url, name }
     const [pendingFile, setPendingFile] = useState(null);
@@ -24,6 +25,14 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
         }
         prevMessageCountRef.current = messages.length;
     }, [messages.length]);
+
+    useEffect(() => {
+        if (location.state?.prefillMessage) {
+            setText(location.state.prefillMessage);
+            // Clear to prevent prefilling again on refresh
+            window.history.replaceState({}, document.title);
+        }
+    }, [location.state?.prefillMessage]);
 
     const handleRemovePendingFile = () => {
         setPendingFile(null);

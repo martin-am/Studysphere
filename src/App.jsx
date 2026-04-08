@@ -37,12 +37,26 @@ function AppLayout() {
     // If we are navigating to /spots, let SpotsPage handle manual restoration
     if (location.pathname === '/spots') return;
 
-    // Otherwise, scroll to top
     const scrollContainer = document.getElementById('main-scroll-container');
     if (scrollContainer) {
-      scrollContainer.scrollTop = 0;
+      if (location.hash) {
+        // Simple delay to allow layout to settle before scrolling to hash
+        setTimeout(() => {
+          const el = document.getElementById(location.hash.substring(1));
+          if (el) {
+            // Scroll element into view with a slight offset
+            scrollContainer.scrollTo({
+              top: el.offsetTop - 80,
+              behavior: 'smooth'
+            });
+          }
+        }, 300);
+      } else {
+        // Otherwise, scroll to top
+        scrollContainer.scrollTop = 0;
+      }
     }
-  }, [location.pathname]);
+  }, [location.pathname, location.hash]);
 
   useEffect(() => {
     if (scrollTimeoutRef.current) {
