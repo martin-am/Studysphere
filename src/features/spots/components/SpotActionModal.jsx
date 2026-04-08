@@ -398,7 +398,7 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
         <div className="checkin-modal-content">
           <div className="checkin-modal-header">
             <div style={{ position: 'relative', width: '100%', marginBottom: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
                 {/* Favorite Button (Top Left) */}
                 <button
                   onClick={handleFavoriteClick}
@@ -422,7 +422,7 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
                     }}
                   />
                 </button>
-                <h2 className="checkin-modal-title" style={{ flex: 1, margin: 0, display: 'flex', alignItems: 'center' }}>{location.name}</h2>
+                <h2 className="checkin-modal-title" style={{ margin: 0, display: 'flex', alignItems: 'center' }}>{location.name}</h2>
               </div>
               {/* Close button if needed, but handle is usually enough */}
             </div>
