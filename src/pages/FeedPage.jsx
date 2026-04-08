@@ -108,30 +108,54 @@ export default function FeedPage({ refreshTrigger = 0 }) {
   // NEW: Realtime Subscription for New Posts
   useEffect(() => {
     const channel = supabase
-      .channel('feed-updates')
+      .channel('global-feed-updates')
       .on('postgres_changes', {
-        event: 'INSERT',
+        event: '*',
         schema: 'public',
         table: 'feed_posts'
-      }, (payload) => {
-        const newPost = payload.new;
+      }, async (payload) => {
+        if (payload.eventType === 'INSERT') {
+          const newPost = payload.new;
 
-        // Optimistically add to top of list
-        setPosts((currentPosts) => {
-          // Deduplication check
-          if (currentPosts.some(p => p.id === newPost.id)) return currentPosts;
+          // Fetch the user's profile to display properly instead of anonymous
+          let profile = null;
+          if (newPost.user_id) {
+            const { data } = await supabase
+              .from('users')
+              .select('display_name, profile_picture_url')
+              .eq('user_id', newPost.user_id)
+              .maybeSingle();
+            profile = data;
+          }
 
-          // Initialize with defaults for UI
-          const postWithDefaults = {
-            ...newPost,
-            upvotes: 0,
-            downvotes: 0,
-            myVote: null,
-            comment_count: 0
-          };
+          // Optimistically add to top of list
+          setPosts((currentPosts) => {
+            // Deduplication check
+            if (currentPosts.some(p => p.id === newPost.id)) return currentPosts;
 
-          return [postWithDefaults, ...currentPosts];
-        });
+            // Initialize with defaults for UI
+            const postWithDefaults = {
+              ...newPost,
+              author: profile,
+              upvotes: 0,
+              downvotes: 0,
+              myVote: null,
+              comment_count: 0
+            };
+
+            // Order correctly (newest first)
+            return [postWithDefaults, ...currentPosts].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+          });
+        } else if (payload.eventType === 'DELETE') {
+          setPosts(currentPosts => currentPosts.filter(p => p.id !== payload.old.id));
+        } else if (payload.eventType === 'UPDATE') {
+          setPosts(currentPosts => currentPosts.map(p => {
+             if (p.id === payload.new.id) {
+                return { ...p, ...payload.new, author: p.author || null };
+             }
+             return p;
+          }));
+        }
       })
       .subscribe();
 
