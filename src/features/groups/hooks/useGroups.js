@@ -48,6 +48,29 @@ export function useGroups() {
 
     useEffect(() => {
         fetchGroups();
+
+        // Realtime Subscription for group updates
+        const channel = supabase
+            .channel('global-groups-updates')
+            .on(
+                'postgres_changes',
+                { event: '*', schema: 'public', table: 'study_groups' },
+                () => {
+                    fetchGroups();
+                }
+            )
+            .on(
+                'postgres_changes',
+                { event: '*', schema: 'public', table: 'group_members' },
+                () => {
+                    fetchGroups();
+                }
+            )
+            .subscribe();
+
+        return () => {
+            supabase.removeChannel(channel);
+        };
     }, [fetchGroups]);
 
     const createGroup = useCallback(async (groupData) => {
