@@ -130,24 +130,25 @@
 }
 
 .checkin-modal.theme-map .spot-action-menu__btn--info {
-  background: rgba(12, 35, 64, 0.045);
-  border-color: rgba(12, 35, 64, 0.14);
-  color: #2c3d55;
+  background: #ffffff;
+  border-color: rgba(12, 35, 64, 0.22);
+  color: #0c2340;
 }
 
 .checkin-modal.theme-map .spot-action-menu__btn--info:hover {
-  background: rgba(12, 35, 64, 0.08);
+  background: rgba(12, 35, 64, 0.04);
+  border-color: rgba(12, 35, 64, 0.3);
 }
 
 .checkin-modal.theme-map .spot-action-menu__btn--checkin {
-  background: #0c2340;
-  border-color: #0c2340;
-  color: #ffffff;
+  background: #ffffff;
+  border-color: rgba(12, 35, 64, 0.22);
+  color: #0c2340;
 }
 
 .checkin-modal.theme-map .spot-action-menu__btn--checkin:hover {
-  background: #152a4a;
-  border-color: #152a4a;
+  background: rgba(12, 35, 64, 0.04);
+  border-color: rgba(12, 35, 64, 0.3);
 }
 
 .checkin-modal.theme-map .spot-action-menu__icon {
@@ -202,20 +203,33 @@ html.dark-mode .checkin-modal.theme-map .spot-action-menu__btn--directions:hover
 }
 
 html.dark-mode .checkin-modal.theme-map .spot-action-menu__btn--info {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(224, 230, 237, 0.12);
-  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(224, 230, 237, 0.2);
+  color: #e2e8f0;
 }
 
 html.dark-mode .checkin-modal.theme-map .spot-action-menu__btn--checkin {
-  background: #e0e6ed;
-  border-color: #e0e6ed;
-  color: #0c2340;
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(224, 230, 237, 0.2);
+  color: #e2e8f0;
 }
 
 html.dark-mode .checkin-modal.theme-map .spot-action-menu__btn--checkin:hover {
-  background: #ffffff;
-  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(224, 230, 237, 0.28);
+}
+
+html.dark-mode .checkin-modal.theme-map .checkin-menu-container > .checkin-button:not(.secondary):not(.checkout-button):not(.retry-button) {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(224, 230, 237, 0.2);
+  color: #e2e8f0;
+  box-shadow: none;
+  opacity: 1;
+}
+
+html.dark-mode .checkin-modal.theme-map .checkin-menu-container > .checkin-button:not(.secondary):not(.checkout-button):not(.retry-button):hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(224, 230, 237, 0.28);
 }
 
 html.dark-mode .checkin-modal.theme-map .spot-action-favorite-btn:hover {
