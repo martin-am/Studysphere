@@ -40,16 +40,37 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const [editMessage, setEditMessage] = useState('');
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
   const [isSubmittingDelete, setIsSubmittingDelete] = useState(false);
-  const [currentUserId, setCurrentUserId] = useState(null);
+  const [currentUserId, setCurrentUserId] = useState(() => {
+    try {
+      const cachedUser = JSON.parse(localStorage.getItem('user') || 'null');
+      return cachedUser?.id || null;
+    } catch (_err) {
+      return null;
+    }
+  });
   const [localPostText, setLocalPostText] = useState(post.text || '');
   const [isDeleted, setIsDeleted] = useState(false);
   const [commentCount, setCommentCount] = useState(post.comment_count || 0);
+  const [isUpdatingAttendance, setIsUpdatingAttendance] = useState(false);
+  const [attendanceError, setAttendanceError] = useState('');
   const clientId = getAppClientIdSync();
+  const isEventPost = post.post_type === 'event';
 
   const { data: existingVote } = useQuery({
     queryKey: ['post_vote', post.id, clientId],
     queryFn: () => feedApi.getUserVote(post.id, clientId),
     enabled: !!clientId,
+  });
+
+  const { data: attendanceStatus } = useQuery({
+    queryKey: ['post_event_attendance_status', post.id, currentUserId || clientId],
+    queryFn: () =>
+      feedApi.getPostEventAttendanceStatus({
+        postId: post.id,
+        userId: currentUserId,
+        clientId,
+      }),
+    enabled: isEventPost && !!(currentUserId || clientId),
   });
 
   useEffect(() => {
@@ -159,6 +180,28 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const handleCommentClick = () => {
     setShowComments(!showComments);
   };
+
+  const handleToggleAttendance = useCallback(async () => {
+    if (!currentUserId && !clientId) return;
+
+    setAttendanceError('');
+    setIsUpdatingAttendance(true);
+    try {
+      await feedApi.setPostEventAttendance({
+        postId: post.id,
+        userId: currentUserId,
+        clientId,
+        attending: !attendanceStatus,
+      });
+      queryClient.invalidateQueries({ queryKey: ['post_event_attendance_status', post.id] });
+      queryClient.invalidateQueries({ queryKey: ['post_event_attendance_count', post.id] });
+    } catch (err) {
+      console.error('Attendance update failed:', err);
+      setAttendanceError(err?.message || 'Could not update attendance.');
+    } finally {
+      setIsUpdatingAttendance(false);
+    }
+  }, [post.id, currentUserId, clientId, attendanceStatus, queryClient]);
 
   const getPostTypeIcon = () => {
     switch (post.post_type) {
@@ -398,11 +441,24 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
         </div>
 
         <div className="fc-header-right">
-          {post.post_type && post.post_type !== 'generic' && (
-            <span className={`fc-badge ${post.post_type === 'event' ? 'event' : 'study-group'}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              {getPostTypeIcon()} {post.post_type === 'study_group' ? 'Group' : 'Event'}
-            </span>
-          )}
+          <div className="fc-header-right-stack">
+            {post.post_type && post.post_type !== 'generic' && (
+              <span className={`fc-badge ${post.post_type === 'event' ? 'event' : 'study-group'}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                {getPostTypeIcon()} {post.post_type === 'study_group' ? 'Group' : 'Event'}
+              </span>
+            )}
+
+            {isEventPost && (
+              <button
+                onClick={handleToggleAttendance}
+                disabled={isUpdatingAttendance}
+                className="fc-attend-top-btn"
+                title={attendanceStatus ? 'Remove attendance' : 'Mark as attending'}
+              >
+                <span>{attendanceStatus ? 'Attending' : 'Attend'}</span>
+              </button>
+            )}
+          </div>
 
           <div className="fc-menu-container" ref={menuRef}>
             <button className="fc-menu-btn" onClick={() => setShowMenu(!showMenu)}>
@@ -505,6 +561,11 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
           </svg>
         </button>
       </div>
+      {attendanceError && (
+        <div style={{ marginTop: '8px', fontSize: '12px', color: '#b91c1c' }}>
+          {attendanceError}
+        </div>
+      )}
 
       {showComments && (
         <SuspenseLoader>
@@ -687,7 +748,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
 
       {showDeleteModal && (
         <div className="fc-modal-overlay" onClick={() => setShowDeleteModal(false)}>
-          <div className="fc-modal-card" onClick={(e) => e.stopPropagation()}>
+          <div className="fc-modal-card fc-modal-card--danger" onClick={(e) => e.stopPropagation()}>
             <h3 className="fc-modal-title">Delete Post</h3>
             <p className="fc-modal-subtitle">This action cannot be undone.</p>
             {editMessage && <div className="fc-modal-message">{editMessage}</div>}
