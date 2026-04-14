@@ -146,8 +146,15 @@ html.dark-mode .fc-avatar-container--anonymous {
 
 .fc-header-right {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
+}
+
+.fc-header-right-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
 }
 
 /* Menu Dropdown */
@@ -232,6 +239,34 @@ html.dark-mode .fc-avatar-container--anonymous {
   background: rgba(12, 35, 64, 0.06);
   color: #0c2340;
   border: 1px solid rgba(12, 35, 64, 0.1);
+}
+
+.fc-attend-top-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid #0c2340;
+  background: #0c2340;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.fc-attend-top-btn:hover:not(:disabled) {
+  background: #152f52;
+  border-color: #152f52;
+}
+
+.fc-attend-top-btn:disabled {
+  opacity: 0.75;
+  cursor: default;
 }
 
 html.dark-mode .fc-badge.event,
@@ -829,6 +864,10 @@ html.dark-mode .fc-send-btn:hover:not(:disabled) {
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
 }
 
+.fc-modal-card--danger {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+}
+
 .fc-modal-title {
   margin: 0 0 4px;
   font-size: 1.05rem;
@@ -879,6 +918,16 @@ html.dark-mode .fc-send-btn:hover:not(:disabled) {
   cursor: pointer;
 }
 
+.fc-modal-btn.secondary {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.fc-modal-btn.secondary:hover:not(:disabled) {
+  background: var(--bg-secondary);
+  border-color: var(--border-color);
+}
+
 .fc-modal-btn.primary {
   background: #0c2340;
   border-color: #0c2340;
@@ -889,6 +938,12 @@ html.dark-mode .fc-send-btn:hover:not(:disabled) {
   background: #dc3545;
   border-color: #dc3545;
   color: #fff;
+  min-width: 92px;
+}
+
+.fc-modal-btn.danger:hover:not(:disabled) {
+  background: #c82f3d;
+  border-color: #c82f3d;
 }
 
 .fc-modal-btn:disabled {

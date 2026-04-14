@@ -6,7 +6,7 @@ import { Lock } from 'lucide-react';
 import SignInModal from '../components/SignInModal';
 import '../features/feed/CreatePost.css'; // Standard auth-prompt styling
 
-export default function AuthRequiredModal({ isOpen, onClose, message = "Sign in to use this feature" }) {
+export default function AuthRequiredModal({ isOpen, onClose, onSuccess, message = "Sign in to use this feature" }) {
     const navigate = useNavigate();
     const [showSignIn, setShowSignIn] = React.useState(false);
 
@@ -18,6 +18,7 @@ export default function AuthRequiredModal({ isOpen, onClose, message = "Sign in 
                 onClose={() => setShowSignIn(false)}
                 onSuccess={() => {
                     setShowSignIn(false);
+                    if (onSuccess) onSuccess();
                     onClose();
                 }}
             />,
