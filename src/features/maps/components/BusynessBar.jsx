@@ -21,6 +21,7 @@ const BusynessBar = ({ percentage, showLabel = false }) => {
 
     // Clamp percentage
     const safePct = Math.min(Math.max(percentage || 0, 0), 100);
+    const fillWidth = safePct > 0 ? `max(${safePct}%, 14px)` : '0%';
 
     return (
         <div className="busyness-wrapper" style={{ marginTop: '8px', marginBottom: '4px' }}>
@@ -35,7 +36,7 @@ const BusynessBar = ({ percentage, showLabel = false }) => {
                     className="busyness-fill"
                     style={{
                         height: '100%',
-                        width: `${safePct}%`,
+                        width: fillWidth,
                         backgroundColor: getBusynessColor(safePct),
                         transition: 'width 0.5s ease-out, background-color 0.3s ease'
                     }}
