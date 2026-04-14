@@ -38,7 +38,9 @@ export default function ProfilePage() {
   const [profilePicture, setProfilePicture] = useState(0);
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
-  const [isAnonymous, setIsAnonymous] = useState(true);
+  const [isAnonymous, setIsAnonymous] = useState(() => {
+    return localStorage.getItem("isAnonymous") === "false" ? false : true;
+  });
   const [usernameError, setUsernameError] = useState("");
   const [userPosts, setUserPosts] = useState([]);
   const [upvotedPosts, setUpvotedPosts] = useState([]);
@@ -133,7 +135,6 @@ export default function ProfilePage() {
       setUser(newUser);
       
       if (newUser) {
-        setClientId(newUser.id);
         const profile = await getUserProfile(newUser.id);
         if (profile) {
           setIsAnonymous(profile.is_anonymous ?? true);
