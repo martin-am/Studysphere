@@ -1,55 +1,186 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useSpots } from '../../spots/context/SpotsContext';
+import { supabase } from '../../../supabaseClient';
+import { getAppClientIdSync } from '../../../services/authService';
 
 export default function CalendarTab() {
-  const navigate = useNavigate();
-  const { spots } = useSpots();
   const [events, setEvents] = useState([]);
+  const [eventsLoading, setEventsLoading] = useState(true);
+  const [eventsError, setEventsError] = useState('');
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [selectedDay, setSelectedDay] = useState(null);
   const [viewMode, setViewMode] = useState('list'); // 'list', 'calendar', 'week', 'day'
   const [selectedDate, setSelectedDate] = useState(new Date());
 
-  // Mock events for now - in production, you'd fetch these from Supabase
-  useEffect(() => {
-    const mockEvents = [
-      {
-        id: 1,
-        title: "Study Group - CS101",
-        description: "Join us for a collaborative study session",
-        date: new Date(2026, 2, 5, 14, 0), // March 5, 2026, 2:00 PM
-        endDate: new Date(2026, 2, 5, 16, 0),
-        location: "Library Main Hall",
-        spotId: 1,
-        organizer: "Sarah Johnson",
-        attendees: 12
-      },
-      {
-        id: 2,
-        title: "Math Tutoring Session",
-        description: "Free tutoring for Calculus I students",
-        date: new Date(2026, 2, 8, 10, 0),
-        endDate: new Date(2026, 2, 8, 12, 0),
-        location: "Student Center Room 204",
-        spotId: 2,
-        organizer: "Math Club",
-        attendees: 8
-      },
-      {
-        id: 3,
-        title: "Final Exam Review",
-        description: "Group review session for Biology finals",
-        date: new Date(2026, 2, 15, 18, 0),
-        endDate: new Date(2026, 2, 15, 20, 0),
-        location: "Science Building Auditorium",
-        spotId: 3,
-        organizer: "Bio Study Group",
-        attendees: 25
+  const parseFeedEventPost = (post) => {
+    const text = post?.text || '';
+    const titleMatch = text.match(/EVENT:\s*(.+)/i);
+    const startMatch = text.match(/Start:\s*(\d{4}-\d{2}-\d{2})\s+at\s+(\d{1,2}:\d{2})/i);
+    const endMatch = text.match(/End:\s*(.+)/i);
+    const locationMatch = text.match(/Location:\s*(.+)/i);
+
+    if (!startMatch) return null;
+
+    const [, datePart, timePart] = startMatch;
+    const startDate = new Date(`${datePart}T${timePart}`);
+    if (Number.isNaN(startDate.getTime())) return null;
+
+    let endDate = new Date(startDate);
+    if (endMatch && endMatch[1] && endMatch[1].trim().toUpperCase() !== 'TBD') {
+      const maybeEnd = new Date(`${datePart}T${endMatch[1].trim()}`);
+      if (!Number.isNaN(maybeEnd.getTime())) endDate = maybeEnd;
+    }
+
+    const cleanedDescription = text
+      .replace(/EVENT:\s*.+/i, '')
+      .replace(/Start:\s*.+/i, '')
+      .replace(/End:\s*.+/i, '')
+      .replace(/Location:\s*.+/i, '')
+      .trim();
+
+    return {
+      id: `feed-${post.id}`,
+      title: titleMatch?.[1]?.trim() || 'Untitled Event',
+      description: cleanedDescription || '',
+      date: startDate,
+      endDate,
+      location: locationMatch?.[1]?.trim() || 'Campus',
+      organizer: 'You',
+      attendees: 0,
+    };
+  };
+
+  const loadFeedCalendarEvents = async (userId, clientId) => {
+    let ownPostsQuery = supabase
+      .from('feed_posts')
+      .select('id, text, created_at, user_id, client_id')
+      .eq('post_type', 'event')
+      .order('created_at', { ascending: true });
+
+    if (userId && clientId) {
+      ownPostsQuery = ownPostsQuery.or(`user_id.eq.${userId},client_id.eq.${clientId}`);
+    } else if (userId) {
+      ownPostsQuery = ownPostsQuery.eq('user_id', userId);
+    } else if (clientId) {
+      ownPostsQuery = ownPostsQuery.eq('client_id', clientId);
+    }
+
+    const { data: ownPosts, error: ownPostsError } = await ownPostsQuery;
+    if (ownPostsError) throw ownPostsError;
+
+    let attendingPostIds = [];
+    if (userId || clientId) {
+      let eventAttendanceQuery = supabase
+        .from('event_attendees')
+        .select(`
+          event_id,
+          events:event_id (
+            feed_post_id
+          )
+        `)
+        .eq('status', 'attending');
+      eventAttendanceQuery = userId
+        ? eventAttendanceQuery.eq('user_id', userId)
+        : eventAttendanceQuery.eq('client_id', clientId);
+
+      const { data: eventAttendanceRows, error: eventAttendanceError } = await eventAttendanceQuery;
+      if (eventAttendanceError) throw eventAttendanceError;
+      attendingPostIds = (eventAttendanceRows || [])
+        .map((row) => row?.events?.feed_post_id)
+        .filter(Boolean);
+    }
+
+    const postMap = new Map((ownPosts || []).map((post) => [post.id, post]));
+    const missingPostIds = attendingPostIds.filter((id) => !postMap.has(id));
+
+    if (missingPostIds.length > 0) {
+      const { data: extraPosts, error: extraPostsError } = await supabase
+        .from('feed_posts')
+        .select('id, text, created_at, user_id, client_id')
+        .eq('post_type', 'event')
+        .in('id', missingPostIds);
+      if (extraPostsError) throw extraPostsError;
+      (extraPosts || []).forEach((post) => postMap.set(post.id, post));
+    }
+
+    const allEventPostIds = Array.from(postMap.keys());
+    const attendeeCounts = {};
+    if (allEventPostIds.length > 0) {
+      const { data: eventsRows, error: eventsRowsError } = await supabase
+        .from('events')
+        .select('event_id, feed_post_id')
+        .in('feed_post_id', allEventPostIds);
+      if (eventsRowsError) throw eventsRowsError;
+
+      const eventIdToPostId = {};
+      (eventsRows || []).forEach((row) => {
+        eventIdToPostId[row.event_id] = row.feed_post_id;
+      });
+
+      const eventIds = Object.keys(eventIdToPostId);
+      if (eventIds.length > 0) {
+        const { data: eventAttendeeRows, error: eventAttendeeError } = await supabase
+          .from('event_attendees')
+          .select('event_id')
+          .eq('status', 'attending')
+          .in('event_id', eventIds);
+        if (eventAttendeeError) throw eventAttendeeError;
+
+        (eventAttendeeRows || []).forEach((row) => {
+          const mappedPostId = eventIdToPostId[row.event_id];
+          if (mappedPostId) {
+            attendeeCounts[mappedPostId] = (attendeeCounts[mappedPostId] || 0) + 1;
+          }
+        });
       }
-    ];
-    setEvents(mockEvents);
+    }
+
+    return Array.from(postMap.values())
+      .map((post) => {
+        const parsed = parseFeedEventPost(post);
+        if (!parsed) return null;
+        return {
+          ...parsed,
+          organizer: userId && post.user_id === userId ? 'You' : 'StudySphere',
+          attendees: attendeeCounts[post.id] || 0,
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.date - b.date);
+  };
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    const loadCalendarEvents = async () => {
+      try {
+        setEventsLoading(true);
+        setEventsError('');
+
+        const { data: { user } } = await supabase.auth.getUser();
+        const clientId = getAppClientIdSync();
+        const mapped = await loadFeedCalendarEvents(user?.id || null, clientId || null);
+        if (!isCancelled) setEvents(mapped);
+      } catch (err) {
+        console.error('Failed to load calendar events:', err);
+        if (!isCancelled) {
+          setEventsError('Unable to load events right now.');
+        }
+      } finally {
+        if (!isCancelled) setEventsLoading(false);
+      }
+    };
+
+    loadCalendarEvents();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
+      loadCalendarEvents();
+    });
+
+    return () => {
+      isCancelled = true;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const formatDate = (date) => {
@@ -88,6 +219,10 @@ export default function CalendarTab() {
   ];
 
   const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const NAVY = '#0c2340';
+  const NAVY_HOVER = '#152f52';
+  const NAVY_SOFT = 'rgba(12, 35, 64, 0.08)';
+  const NAVY_SOFT_STRONG = 'rgba(12, 35, 64, 0.14)';
 
   const previousMonth = () => {
     if (selectedMonth === 0) {
@@ -201,9 +336,9 @@ export default function CalendarTab() {
   };
 
   const containerStyle = {
-    maxWidth: '800px',
+    maxWidth: '940px',
     margin: '0 auto',
-    padding: '20px',
+    padding: '20px 20px 28px',
     fontFamily: 'Arial, sans-serif',
   };
 
@@ -212,16 +347,17 @@ export default function CalendarTab() {
   };
 
   const titleStyle = {
-    fontSize: '28px',
+    fontSize: '34px',
     fontWeight: 'bold',
     color: 'var(--text-primary)',
-    marginBottom: '10px',
+    marginBottom: '8px',
+    letterSpacing: '-0.02em',
   };
 
   const subtitleStyle = {
-    fontSize: '14px',
+    fontSize: '18px',
     color: 'var(--text-secondary)',
-    marginBottom: '20px',
+    marginBottom: '22px',
   };
 
   const viewToggleStyle = {
@@ -231,11 +367,11 @@ export default function CalendarTab() {
   };
 
   const toggleButtonStyle = (isActive) => ({
-    padding: '8px 16px',
-    backgroundColor: isActive ? '#007bff' : 'var(--bg-secondary)',
+    padding: '9px 16px',
+    backgroundColor: isActive ? NAVY : 'var(--bg-secondary)',
     color: isActive ? 'white' : 'var(--text-primary)',
-    border: '1px solid var(--border-color)',
-    borderRadius: '8px',
+    border: isActive ? `1px solid ${NAVY}` : '1px solid var(--border-color)',
+    borderRadius: '10px',
     cursor: 'pointer',
     fontSize: '14px',
     fontWeight: '600',
@@ -244,12 +380,13 @@ export default function CalendarTab() {
 
   const eventCardStyle = {
     backgroundColor: 'var(--bg-secondary)',
-    borderRadius: '12px',
+    borderRadius: '14px',
     border: '1px solid var(--border-color)',
     padding: '20px',
     marginBottom: '16px',
     cursor: 'pointer',
     transition: 'all 0.2s ease',
+    boxShadow: '0 6px 20px rgba(12, 35, 64, 0.06)',
   };
 
   const eventHeaderStyle = {
@@ -303,10 +440,10 @@ export default function CalendarTab() {
 
   const rsvpButtonStyle = {
     padding: '6px 16px',
-    backgroundColor: '#28a745',
+    backgroundColor: NAVY,
     color: 'white',
     border: 'none',
-    borderRadius: '6px',
+    borderRadius: '8px',
     cursor: 'pointer',
     fontSize: '13px',
     fontWeight: '600',
@@ -324,28 +461,33 @@ export default function CalendarTab() {
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: '20px',
-    padding: '15px',
+    padding: '14px 16px',
     backgroundColor: 'var(--bg-secondary)',
-    borderRadius: '12px',
+    borderRadius: '14px',
     border: '1px solid var(--border-color)',
+    boxShadow: '0 6px 18px rgba(12, 35, 64, 0.05)',
   };
 
   const monthYearStyle = {
     fontSize: '20px',
     fontWeight: '700',
     color: 'var(--text-primary)',
+    whiteSpace: 'nowrap',
+    letterSpacing: '-0.01em',
   };
 
   const navButtonStyle = {
-    padding: '8px 16px',
-    backgroundColor: '#007bff',
+    padding: '9px 16px',
+    backgroundColor: NAVY,
     color: 'white',
     border: 'none',
-    borderRadius: '6px',
+    borderRadius: '10px',
     cursor: 'pointer',
     fontSize: '14px',
     fontWeight: '600',
     transition: 'background-color 0.2s ease',
+    minWidth: '104px',
+    whiteSpace: 'nowrap',
   };
 
   const calendarGridStyle = {
@@ -365,8 +507,8 @@ export default function CalendarTab() {
 
   const dayCellStyle = (hasEvents, isToday, isPastDay, isSelected) => ({
     minHeight: '80px',
-    backgroundColor: isSelected ? 'rgba(0, 123, 255, 0.2)' : (isToday ? 'rgba(0, 123, 255, 0.1)' : 'var(--bg-secondary)'),
-    border: isSelected ? '3px solid #007bff' : (isToday ? '2px solid #007bff' : '1px solid var(--border-color)'),
+    backgroundColor: isSelected ? NAVY_SOFT_STRONG : (isToday ? NAVY_SOFT : 'var(--bg-secondary)'),
+    border: isSelected ? `2px solid ${NAVY}` : (isToday ? `2px solid ${NAVY}` : '1px solid var(--border-color)'),
     borderRadius: '8px',
     padding: '8px',
     cursor: 'pointer',
@@ -378,13 +520,13 @@ export default function CalendarTab() {
   const dateNumberStyle = (isToday) => ({
     fontSize: '14px',
     fontWeight: isToday ? '700' : '600',
-    color: isToday ? '#007bff' : 'var(--text-primary)',
+    color: isToday ? NAVY : 'var(--text-primary)',
     marginBottom: '4px',
   });
 
   const eventBadgeStyle = {
     fontSize: '10px',
-    backgroundColor: '#007bff',
+    backgroundColor: NAVY,
     color: 'white',
     padding: '2px 6px',
     borderRadius: '10px',
@@ -438,8 +580,8 @@ export default function CalendarTab() {
         </span>
         <button
           style={rsvpButtonStyle}
-          onMouseEnter={(e) => (e.target.style.backgroundColor = '#218838')}
-          onMouseLeave={(e) => (e.target.style.backgroundColor = '#28a745')}
+          onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+          onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
           onClick={(e) => {
             e.stopPropagation();
             alert('RSVP feature coming soon!');
@@ -481,6 +623,16 @@ export default function CalendarTab() {
             </button>
           </div>
         </div>
+        {eventsLoading && (
+          <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginTop: '8px' }}>
+            Loading your events...
+          </p>
+        )}
+        {!!eventsError && (
+          <p style={{ fontSize: '14px', color: '#b91c1c', marginTop: '8px' }}>
+            {eventsError}
+          </p>
+        )}
       </div>
 
       {viewMode === 'list' && (
@@ -497,14 +649,14 @@ export default function CalendarTab() {
       )}
 
       {viewMode === 'calendar' && (
-        <div style={{ display: 'flex', gap: '20px', flexDirection: selectedDay ? 'row' : 'column' }}>
-          <div style={{ flex: selectedDay ? '0 0 60%' : '1' }}>
+        <div>
+          <div>
             <div style={calendarHeaderStyle}>
               <button
                 style={navButtonStyle}
                 onClick={previousMonth}
-                onMouseEnter={(e) => (e.target.style.backgroundColor = '#0056b3')}
-                onMouseLeave={(e) => (e.target.style.backgroundColor = '#007bff')}
+                onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+                onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
               >
                 ← Previous
               </button>
@@ -514,10 +666,10 @@ export default function CalendarTab() {
                   {monthNames[selectedMonth]} {selectedYear}
                 </h2>
                 <button
-                  style={{ ...navButtonStyle, backgroundColor: '#28a745' }}
+                  style={navButtonStyle}
                   onClick={goToToday}
-                  onMouseEnter={(e) => (e.target.style.backgroundColor = '#218838')}
-                  onMouseLeave={(e) => (e.target.style.backgroundColor = '#28a745')}
+                  onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+                  onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
                 >
                   Today
                 </button>
@@ -526,8 +678,8 @@ export default function CalendarTab() {
               <button
                 style={navButtonStyle}
                 onClick={nextMonth}
-                onMouseEnter={(e) => (e.target.style.backgroundColor = '#0056b3')}
-                onMouseLeave={(e) => (e.target.style.backgroundColor = '#007bff')}
+                onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+                onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
               >
                 Next →
               </button>
@@ -601,7 +753,14 @@ export default function CalendarTab() {
             </div>
           </div>
 
-          <div style={{ flex: '1', marginTop: selectedDay ? '0' : '30px' }}>
+          <div style={{
+            marginTop: '18px',
+            backgroundColor: 'var(--bg-secondary)',
+            border: '1px solid var(--border-color)',
+            borderRadius: '14px',
+            padding: '16px',
+            boxShadow: '0 6px 18px rgba(12, 35, 64, 0.04)',
+          }}>
             {selectedDay ? (
               <>
                 <h3 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '15px' }}>
@@ -638,8 +797,8 @@ export default function CalendarTab() {
             <button
               style={navButtonStyle}
               onClick={previousWeek}
-              onMouseEnter={(e) => (e.target.style.backgroundColor = '#0056b3')}
-              onMouseLeave={(e) => (e.target.style.backgroundColor = '#007bff')}
+              onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+              onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
             >
               ← Previous
             </button>
@@ -649,10 +808,10 @@ export default function CalendarTab() {
                 {formatWeekRange(getStartOfWeek(selectedDate))}
               </h2>
               <button
-                style={{ ...navButtonStyle, backgroundColor: '#28a745' }}
+                style={navButtonStyle}
                 onClick={goToToday}
-                onMouseEnter={(e) => (e.target.style.backgroundColor = '#218838')}
-                onMouseLeave={(e) => (e.target.style.backgroundColor = '#28a745')}
+                onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+                onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
               >
                 Today
               </button>
@@ -661,8 +820,8 @@ export default function CalendarTab() {
             <button
               style={navButtonStyle}
               onClick={nextWeek}
-              onMouseEnter={(e) => (e.target.style.backgroundColor = '#0056b3')}
-              onMouseLeave={(e) => (e.target.style.backgroundColor = '#007bff')}
+              onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+              onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
             >
               Next →
             </button>
@@ -678,8 +837,8 @@ export default function CalendarTab() {
 
               return (
                 <div key={index} style={{
-                  backgroundColor: isToday ? 'rgba(0, 123, 255, 0.1)' : 'var(--bg-secondary)',
-                  border: isToday ? '2px solid #007bff' : '1px solid var(--border-color)',
+                  backgroundColor: isToday ? NAVY_SOFT : 'var(--bg-secondary)',
+                  border: isToday ? `2px solid ${NAVY}` : '1px solid var(--border-color)',
                   borderRadius: '12px',
                   padding: '12px',
                   minHeight: '200px',
@@ -695,7 +854,7 @@ export default function CalendarTab() {
                   <div style={{
                     fontSize: '20px',
                     fontWeight: '700',
-                    color: isToday ? '#007bff' : 'var(--text-primary)',
+                    color: isToday ? NAVY : 'var(--text-primary)',
                     marginBottom: '12px',
                   }}>
                     {day.getDate()}
@@ -735,8 +894,8 @@ export default function CalendarTab() {
             <button
               style={navButtonStyle}
               onClick={previousDay}
-              onMouseEnter={(e) => (e.target.style.backgroundColor = '#0056b3')}
-              onMouseLeave={(e) => (e.target.style.backgroundColor = '#007bff')}
+              onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+              onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
             >
               ← Previous
             </button>
@@ -746,10 +905,10 @@ export default function CalendarTab() {
                 {formatDayDate(selectedDate)}
               </h2>
               <button
-                style={{ ...navButtonStyle, backgroundColor: '#28a745' }}
+                style={navButtonStyle}
                 onClick={goToToday}
-                onMouseEnter={(e) => (e.target.style.backgroundColor = '#218838')}
-                onMouseLeave={(e) => (e.target.style.backgroundColor = '#28a745')}
+                onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+                onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
               >
                 Today
               </button>
@@ -758,8 +917,8 @@ export default function CalendarTab() {
             <button
               style={navButtonStyle}
               onClick={nextDay}
-              onMouseEnter={(e) => (e.target.style.backgroundColor = '#0056b3')}
-              onMouseLeave={(e) => (e.target.style.backgroundColor = '#007bff')}
+              onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+              onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
             >
               Next →
             </button>
