@@ -296,6 +296,14 @@ export default function CreatePostPage() {
     return urls;
   };
 
+  const buildEventTimestamp = (dateValue, timeValue) => {
+    if (!dateValue || !timeValue) return null;
+    const timestamp = new Date(`${dateValue}T${timeValue}`);
+    if (Number.isNaN(timestamp.getTime())) return null;
+    return timestamp.toISOString();
+  };
+
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -476,6 +484,42 @@ export default function CreatePostPage() {
 
       // Success logic: If we have data, proceed with room updates and notifications
       if (data && data[0]) {
+        if (postType === "event" && user) {
+          const eventStart = buildEventTimestamp(eventDetails.date, eventDetails.startTime);
+          const eventEnd = buildEventTimestamp(eventDetails.date, eventDetails.endTime);
+          const eventPayload = {
+            created_by: user.id,
+            title: title?.trim() || "Untitled Event",
+            description: content?.trim() || null,
+            event_type: "study",
+            start_time: eventStart || new Date().toISOString(),
+            end_time: eventEnd || eventStart || new Date().toISOString(),
+            is_cancelled: false,
+            feed_post_id: data[0].id,
+          };
+
+          const { data: createdEvent, error: eventInsertError } = await supabase
+            .from('events')
+            .insert([eventPayload])
+            .select('event_id')
+            .maybeSingle();
+
+          if (eventInsertError) {
+            console.error("Error creating linked event row:", eventInsertError);
+          } else if (createdEvent?.event_id) {
+            const { error: attendanceError } = await supabase
+              .from('event_attendees')
+              .insert([{
+                event_id: createdEvent.event_id,
+                user_id: user.id,
+                status: 'attending'
+              }]);
+            if (attendanceError) {
+              console.error("Error creating creator attendance row:", attendanceError);
+            }
+          }
+        }
+
         // If tagged a room and set status, update the rooms table
         // Use finalRoomId (the actual ID) not selectedRoom (which might be "custom")
         if (finalRoomId && roomStatus) {

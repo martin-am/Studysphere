@@ -68,6 +68,7 @@ export default function MapPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [modalInitialMode, setModalInitialMode] = useState('check-in'); // 'menu' or 'check-in'
+  const ignoreSheetOpenUntilRef = useRef(0);
 
   // This ref is correct and necessary
   const isAutoPanEnabledRef = useRef(isAutoPanEnabled);
@@ -576,6 +577,10 @@ export default function MapPage() {
       // Click Listener
       el.addEventListener('click', async (e) => {
         e.stopPropagation();
+
+        if (Date.now() < ignoreSheetOpenUntilRef.current) {
+          return;
+        }
 
         if (isRouteActiveRef.current) {
           return;
@@ -1535,8 +1540,26 @@ export default function MapPage() {
   };
 
   const handleModalClose = () => {
+    // Prevent accidental immediate re-open from same tap/click cycle.
+    ignoreSheetOpenUntilRef.current = Date.now() + 300;
     setIsModalOpen(false);
   };
+
+  // Ensure the map action sheet never lingers/reopens after auth success.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN') {
+        // Block marker click-through reopen right after auth closes.
+        ignoreSheetOpenUntilRef.current = Date.now() + 1200;
+        setIsModalOpen(false);
+        setSelectedLocation(null);
+      }
+    });
+
+    return () => {
+      data.subscription.unsubscribe();
+    };
+  }, []);
 
   // Handler for Exit Directions
   const handleExitDirections = () => {
@@ -1668,7 +1691,7 @@ export default function MapPage() {
         currentCheckIn={activeCheckIn && activeCheckIn.location_id === (selectedLocation?.id || selectedLocation) ? activeCheckIn : null}
         onCheckIn={handleCheckIn}
         onCheckOut={handleCheckOut}
-        onClose={() => setIsModalOpen(false)}
+        onClose={handleModalClose}
         initialMode={modalInitialMode}
       />
     </div>

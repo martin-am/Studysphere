@@ -5,6 +5,7 @@ import { useSpots } from '../../../features/spots/context/SpotsContext';
 import { useFavorites } from '../../../features/spots/hooks/useFavorites';
 import AuthRequiredModal from '../../../components/AuthRequiredModal';
 import AmenityIcon from '../../../features/spots/components/AmenityIcon';
+import './SpotActionModal.css';
 
 // --- GEOLOCATION HELPERS ---
 const getUserLocation = () => {
@@ -396,21 +397,13 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
       >
         <div className="checkin-modal-handle" />
         <div className="checkin-modal-content">
-          <div className="checkin-modal-header">
-            <div style={{ position: 'relative', width: '100%', marginBottom: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-                {/* Favorite Button (Top Left) */}
+          <div className="checkin-modal-header spot-action-header">
+            <div className="spot-action-header__top">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', width: '100%' }}>
                 <button
                   onClick={handleFavoriteClick}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    padding: '0',
-                    display: 'flex',
-                    alignItems: 'center',
-                    marginBottom: '2px' // Adjusted to visually center with text
-                  }}
+                  className="spot-action-favorite-btn"
+                  aria-label={favorites.includes(location.id) ? 'Remove favorite' : 'Add favorite'}
                 >
                   <AmenityIcon
                     type="heart"
@@ -422,14 +415,12 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
                     }}
                   />
                 </button>
-                <h2 className="checkin-modal-title" style={{ margin: 0, display: 'flex', alignItems: 'center' }}>{location.name}</h2>
+                <h2 className="checkin-modal-title spot-action-title">{location.name}</h2>
               </div>
-              {/* Close button if needed, but handle is usually enough */}
             </div>
-            {/* Show busyness */}
             {viewState !== 'checked-in' && (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <div className="checkin-busyness-indicator">
+              <div className="spot-action-status">
+                <div className="checkin-busyness-indicator spot-action-busyness">
                   <div className="checkin-busyness-dot" style={{ backgroundColor: getBusynessColor(location.busynessLevel) }} />
                   <span className="checkin-busyness-label">{getBusynessLabel(location.busynessLevel)}</span>
                 </div>
@@ -441,39 +432,38 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
           {/* --- MENU STATE --- */}
           {viewState === 'menu' && (
             <div className="checkin-menu-container" style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '16px' }}>
-              
               <button 
                 onClick={handleCreatePostClick} 
-                className="cm-menu-btn post-btn"
-                style={{ flexDirection: 'row', padding: '12px', width: '100%' }}
+                className="checkin-button"
+                style={{ width: '100%' }}
               >
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon" style={{ width: '24px', height: '24px' }}>
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="spot-action-menu__icon" style={{ width: '20px', height: '20px' }}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
                 </svg>
-                <span style={{ fontSize: '1rem' }}>Create Post</span>
+                <span>Create Post</span>
               </button>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
-                <button onClick={handleStartCheckInClick} className="cm-menu-btn checkin-btn">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon">
+              <div className="spot-action-menu">
+                <button onClick={handleStartCheckInClick} className="spot-action-menu__btn spot-action-menu__btn--checkin">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="spot-action-menu__icon">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                   </svg>
-                  <span style={{ fontSize: '0.8rem', textAlign: 'center' }}>Check In</span>
+                  <span>Check In</span>
                 </button>
 
-                <button onClick={handleMoreInfoClick} className="cm-menu-btn info-btn">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon">
+                <button onClick={handleMoreInfoClick} className="spot-action-menu__btn spot-action-menu__btn--info">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="spot-action-menu__icon">
                     <path strokeLinecap="round" strokeLinejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                   </svg>
-                  <span style={{ fontSize: '0.8rem', textAlign: 'center' }}>More Info</span>
+                  <span>More Info</span>
                 </button>
 
-                <button onClick={handleMapClick} className="cm-menu-btn map-btn">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="cm-icon">
+                <button onClick={handleMapClick} className="spot-action-menu__btn spot-action-menu__btn--directions">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="spot-action-menu__icon">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
                     <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
                   </svg>
-                  <span style={{ fontSize: '0.8rem', textAlign: 'center' }}>Directions</span>
+                  <span>Directions</span>
                 </button>
               </div>
             </div>
@@ -553,53 +543,12 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
           <AuthRequiredModal
             isOpen={showAuthModal}
             onClose={() => setShowAuthModal(false)}
+            onSuccess={() => {
+              setShowAuthModal(false);
+              onClose();
+            }}
             message="Sign in to favorite spots and check in."
           />
-
-          {/* Inline Styles for new Menu Buttons */}
-          <style>{`
-             .cm-menu-btn {
-                 flex: 1;
-                 display: flex;
-                 flex-direction: column;
-                 align-items: center;
-                 justify-content: center;
-                 gap: 8px;
-                 padding: 16px 8px;
-                 border-radius: 12px;
-                 border: none;
-                 cursor: pointer;
-                 transition: transform 0.1s;
-                 font-weight: 600;
-                 font-size: 0.9rem;
-                 color: var(--text-primary);
-                 background: var(--bg-secondary);
-             }
-             .cm-menu-btn:active { transform: scale(0.96); }
-             .cm-icon { 
-               width: 32px; 
-               height: 32px; 
-             }
-             
-             /* Light Mode Defaults */
-             .map-btn { background: #e0f2fe; color: #0284c7; }
-             .info-btn { background: #f3f4f6; color: #4b5563; }
-             .checkin-btn { background: #dcfce7; color: #16a34a; }
-             .post-btn { background: #f3e8ff; color: #9333ea; }
-
-             /* Dark Mode Overrides */
-             html.dark-mode .map-btn { background: #0c4a6e; color: #7dd3fc; }
-             html.dark-mode .info-btn { background: #374151; color: #d1d5db; }
-             html.dark-mode .checkin-btn { background: #14532d; color: #86efac; }
-             html.dark-mode .post-btn { background: #4c1d95; color: #c084fc; }
-
-             .checkin-button.secondary {
-                 background: transparent;
-                 border: 1px solid var(--border-color);
-                 color: var(--text-primary);
-                 flex: 1;
-             }
-          `}</style>
         </div>
       </div>
     </>
