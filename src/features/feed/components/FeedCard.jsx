@@ -36,6 +36,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const [reportDescription, setReportDescription] = useState('');
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
   const [reportMessage, setReportMessage] = useState('');
+  const [reportMessageType, setReportMessageType] = useState('error'); // 'success' | 'warning' | 'error'
   const [editText, setEditText] = useState(post.text || '');
   const [editMessage, setEditMessage] = useState('');
   const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
@@ -93,6 +94,20 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     supabase.auth.getUser().then(({ data }) => {
       setCurrentUserId(data?.user?.id || null);
     });
+  }, []);
+
+  useEffect(() => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextUserId = session?.user?.id || null;
+      setCurrentUserId(nextUserId);
+      if (!nextUserId) {
+        setShowMenu(false);
+      }
+    });
+
+    return () => {
+      authListener?.subscription?.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -214,6 +229,13 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const handleReportPost = useCallback(async () => {
     if (!reportReason) {
       setReportMessage('Please select a reason for reporting');
+      setReportMessageType('error');
+      return;
+    }
+
+    if (!currentUserId) {
+      setReportMessage('Please sign in to report posts.');
+      setReportMessageType('warning');
       return;
     }
 
@@ -223,31 +245,42 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     try {
       await feedApi.reportPost({
         postId: post.id,
-        reporterId: clientId,
+        reporterId: currentUserId,
         reason: reportReason,
         description: reportDescription,
       });
 
-      setReportMessage('✅ Thank you for reporting this post. Our team will review it shortly.');
+      setReportMessage('Thanks for reporting this post. Our team will review it shortly.');
+      setReportMessageType('success');
 
       setTimeout(() => {
         setShowReportModal(false);
         setReportReason('');
         setReportDescription('');
         setReportMessage('');
+        setReportMessageType('error');
         setShowMenu(false);
       }, 2000);
     } catch (err) {
       console.error('Report submission failed:', err);
-      if (err.message && err.message.includes('relation') && err.message.includes('does not exist')) {
-        setReportMessage('⚠️ Report system not yet configured. Your report has been logged locally.');
+      const lowerMessage = (err?.message || '').toLowerCase();
+      if (lowerMessage.includes('duplicate key value violates unique constraint') || lowerMessage.includes('post_reports_unique_reporter_post')) {
+        setReportMessage('You already reported this post. Thanks for helping keep the community safe.');
+        setReportMessageType('warning');
+      } else if (err.message && err.message.includes('relation') && err.message.includes('does not exist')) {
+        setReportMessage('Report system is not configured yet.');
+        setReportMessageType('error');
+      } else if (err.message && (err.message.toLowerCase().includes('row-level security') || err.message.toLowerCase().includes('permission denied'))) {
+        setReportMessage('Report blocked by database permissions (RLS).');
+        setReportMessageType('error');
       } else {
-        setReportMessage('Failed to submit report. Please try again.');
+        setReportMessage(err.message || 'Failed to submit report. Please try again.');
+        setReportMessageType('error');
       }
     } finally {
       setIsSubmittingReport(false);
     }
-  }, [reportReason, clientId, post.id, reportDescription]);
+  }, [reportReason, currentUserId, post.id, reportDescription]);
 
   const extractImagesFromText = (text) => {
     if (!text) return { cleanText: '', images: [] };
@@ -264,9 +297,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
 
   const { cleanText: localCleanText, images: textImages } = extractImagesFromText(localPostText);
   const displayImages = [...(post.images || []), ...textImages];
-  const canManagePost =
-    (currentUserId && post.user_id && currentUserId === post.user_id) ||
-    (!!clientId && post.client_id && clientId === post.client_id);
+  const canManagePost = !!currentUserId && !!post.user_id && currentUserId === post.user_id;
 
   const handleEditPost = useCallback(async () => {
     const nextText = editText.trim();
@@ -360,6 +391,17 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     setShowShareModal(false);
     navigate(`/groups/${groupId}`, { state: { prefillMessage: content } });
   };
+
+  const openReportModal = useCallback(() => {
+    setShowReportModal(true);
+    if (!currentUserId) {
+      setReportMessage('You must be signed in to submit a report.');
+      setReportMessageType('warning');
+      return;
+    }
+    setReportMessage('');
+    setReportMessageType('error');
+  }, [currentUserId]);
 
   const renderTextWithBold = (text) => {
     if (!text) return null;
@@ -485,9 +527,12 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
                     <button className="fc-menu-item warning" onClick={() => setShowDeleteModal(true)}>
                       Delete Post
                     </button>
+                    <button className="fc-menu-item warning" onClick={openReportModal}>
+                      Report Post
+                    </button>
                   </>
                 ) : (
-                  <button className="fc-menu-item warning" onClick={() => setShowReportModal(true)}>
+                  <button className="fc-menu-item warning" onClick={openReportModal}>
                     Report Post
                   </button>
                 )}
@@ -581,7 +626,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.65)',
+            backgroundColor: 'rgba(0, 0, 0, 0.58)',
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
@@ -595,13 +640,13 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
             style={{
               backgroundColor: 'var(--bg-primary)',
               color: 'var(--text-primary)',
-              borderRadius: '16px',
-              padding: '25px',
+              borderRadius: '14px',
+              padding: '24px',
               maxWidth: '400px',
               width: '100%',
               maxHeight: '80vh',
               overflowY: 'auto',
-              boxShadow: '0 20px 60px rgba(0, 0, 0, 0.4)',
+              boxShadow: '0 18px 42px rgba(0, 0, 0, 0.34)',
               border: '1px solid var(--border-color)',
             }}
             onClick={(e) => e.stopPropagation()}
@@ -617,13 +662,29 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
             {reportMessage && (
               <div
                 style={{
-                  padding: '10px 12px',
-                  borderRadius: '8px',
-                  marginBottom: '15px',
-                  fontSize: '0.9rem',
-                  backgroundColor: reportMessage.includes('✅') ? 'rgba(40, 167, 69, 0.1)' : 'rgba(220, 53, 69, 0.1)',
-                  color: reportMessage.includes('✅') ? '#28a745' : '#dc3545',
-                  border: reportMessage.includes('✅') ? '1px solid rgba(40, 167, 69, 0.2)' : '1px solid rgba(220, 53, 69, 0.2)',
+                  padding: '11px 13px',
+                  borderRadius: '10px',
+                  marginBottom: '16px',
+                  fontSize: '0.92rem',
+                  backgroundColor:
+                    reportMessageType === 'success'
+                      ? 'rgba(12, 35, 64, 0.08)'
+                      : reportMessageType === 'warning'
+                        ? 'var(--bg-secondary)'
+                        : 'rgba(185, 28, 28, 0.08)',
+                  color:
+                    reportMessageType === 'success'
+                      ? '#0c2340'
+                      : reportMessageType === 'warning'
+                        ? 'var(--text-primary)'
+                        : '#b91c1c',
+                  border:
+                    reportMessageType === 'success'
+                      ? '1px solid rgba(12, 35, 64, 0.18)'
+                      : reportMessageType === 'warning'
+                        ? '1px solid var(--border-color)'
+                        : '1px solid rgba(185, 28, 28, 0.2)',
+                  lineHeight: '1.45',
                 }}
               >
                 {reportMessage}
@@ -638,10 +699,10 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
                 style={{
                   width: '100%',
                   padding: '12px',
-                  border: '1px solid var(--border-color)',
+                  border: '1px solid rgba(12, 35, 64, 0.2)',
                   borderRadius: '10px',
                   fontSize: '0.95rem',
-                  backgroundColor: 'var(--bg-secondary)',
+                  backgroundColor: 'var(--bg-primary)',
                   color: 'var(--text-primary)',
                   appearance: 'none',
                   backgroundImage: `url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23777%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E")`,
@@ -669,11 +730,11 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
                 style={{
                   width: '100%',
                   padding: '12px',
-                  border: '1px solid var(--border-color)',
+                  border: '1px solid rgba(12, 35, 64, 0.2)',
                   borderRadius: '10px',
                   fontSize: '0.95rem',
                   minHeight: '80px',
-                  backgroundColor: 'var(--bg-secondary)',
+                  backgroundColor: 'var(--bg-primary)',
                   color: 'var(--text-primary)',
                   resize: 'vertical',
                   fontFamily: 'inherit'
@@ -681,20 +742,21 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
               />
             </div>
 
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div style={{ display: 'flex', gap: '12px' }}>
               <button
                 onClick={() => setShowReportModal(false)}
                 disabled={isSubmittingReport}
                 style={{
                   flex: 1,
+                  minHeight: '44px',
                   padding: '12px',
-                  backgroundColor: 'transparent',
-                  color: 'var(--text-secondary)',
+                  backgroundColor: 'var(--bg-primary)',
+                  color: 'var(--text-primary)',
                   border: '1px solid var(--border-color)',
                   borderRadius: '10px',
                   cursor: 'pointer',
-                  fontSize: '0.95rem',
-                  fontWeight: '600',
+                  fontSize: '0.92rem',
+                  fontWeight: '700',
                 }}
               >
                 Cancel
@@ -704,15 +766,17 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
                 disabled={isSubmittingReport || !reportReason}
                 style={{
                   flex: 1,
+                  minHeight: '44px',
                   padding: '12px',
-                  backgroundColor: isSubmittingReport || !reportReason ? 'var(--bg-secondary)' : '#dc3545',
-                  color: isSubmittingReport || !reportReason ? 'var(--text-secondary)' : 'white',
-                  border: 'none',
+                  backgroundColor: isSubmittingReport || !reportReason ? 'var(--bg-secondary)' : '#c74858',
+                  color: isSubmittingReport || !reportReason ? 'var(--text-secondary)' : '#ffffff',
+                  border: isSubmittingReport || !reportReason ? '1px solid var(--border-color)' : '1px solid #c74858',
                   borderRadius: '10px',
                   cursor: isSubmittingReport || !reportReason ? 'not-allowed' : 'pointer',
-                  fontSize: '0.95rem',
-                  fontWeight: '600',
-                  boxShadow: (!isSubmittingReport && reportReason) ? '0 4px 12px rgba(220, 53, 69, 0.3)' : 'none'
+                  fontSize: '0.92rem',
+                  fontWeight: '700',
+                  letterSpacing: '0.01em',
+                  boxShadow: (!isSubmittingReport && reportReason) ? '0 2px 7px rgba(199, 72, 88, 0.18)' : 'none'
                 }}
               >
                 {isSubmittingReport ? 'Sending...' : 'Report Post'}
@@ -766,49 +830,46 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
 
       {showShareModal && (
         <div className="fc-modal-overlay" onClick={() => setShowShareModal(false)}>
-          <div className="fc-modal-card" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '350px' }}>
-            <h3 className="fc-modal-title" style={{ textAlign: 'center', marginBottom: '8px' }}>Share Post</h3>
+          <div className="fc-modal-card fc-share-modal" onClick={(e) => e.stopPropagation()}>
+            <h3 className="fc-modal-title fc-share-modal-title">Share Post</h3>
             
             {shareMessage && (
-              <div style={{ padding: '8px', marginBottom: '12px', background: 'rgba(12,35,64,0.06)', borderRadius: '6px', textAlign: 'center', fontSize: '14px', color: 'var(--text-primary)' }}>
+              <div className="fc-share-feedback">
                 {shareMessage}
               </div>
             )}
 
             <button 
-              className="fc-modal-btn primary" 
-              style={{ width: '100%', marginBottom: '12px', background: '#0284c7', borderColor: '#0284c7' }}
+              className="fc-modal-btn primary fc-share-primary-btn"
               onClick={handleExternalShare}
             >
               Share Externally / Copy Link
             </button>
             
-            <p className="fc-modal-subtitle" style={{ margin: '15px 0 10px', textAlign: 'center' }}>Or share to a group:</p>
+            <p className="fc-modal-subtitle fc-share-subtitle">Or share to a group:</p>
             
             {isLoadingGroups ? (
-              <p style={{ textAlign: 'center', fontSize: '14px', color: 'var(--text-secondary)' }}>Loading your groups...</p>
+              <p className="fc-share-helper-text">Loading your groups...</p>
             ) : shareGroups.length > 0 ? (
-              <div style={{ maxHeight: '200px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', paddingRight: '4px' }}>
+              <div className="fc-share-group-list">
                 {shareGroups.map(group => (
                   <button 
                     key={group.id} 
-                    className="fc-modal-btn secondary" 
+                    className="fc-modal-btn secondary fc-share-group-btn"
                     onClick={() => handleShareToGroup(group.id, group.name)}
-                    style={{ textAlign: 'left', padding: '10px' }}
                   >
                     Share to <b>{group.name}</b>
                   </button>
                 ))}
               </div>
             ) : (
-                <p style={{ textAlign: 'center', fontSize: '14px', color: 'var(--text-secondary)' }}>
+                <p className="fc-share-helper-text">
                     {currentUserId ? "You aren't in any active groups." : "Sign in to share to groups."}
                 </p>
             )}
 
             <button 
-              className="fc-modal-btn secondary" 
-              style={{ width: '100%', marginTop: '16px' }}
+              className="fc-modal-btn secondary fc-share-cancel-btn"
               onClick={() => setShowShareModal(false)}
             >
               Cancel
