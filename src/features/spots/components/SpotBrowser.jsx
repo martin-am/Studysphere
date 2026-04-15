@@ -1,7 +1,7 @@
 // src/components/SpotBrowser.jsx
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { List, LayoutGrid, Grid3X3 } from 'lucide-react';
+import { List, LayoutGrid, Grid3X3, ChevronLeft, ChevronRight } from 'lucide-react';
 import SpotCard from './SpotCard';
 import '../Spots.css';
 
@@ -19,6 +19,28 @@ export default function SpotBrowser({ spots, selectedSpot, onSelectSpot, showFav
         setViewMode(mode);
         localStorage.setItem('spotBrowserViewMode', mode);
     };
+
+    const filtersRef = useRef(null);
+    const [canScrollFiltersLeft, setCanScrollFiltersLeft] = useState(false);
+    const [canScrollFiltersRight, setCanScrollFiltersRight] = useState(false);
+
+    const checkFiltersScroll = () => {
+        if (filtersRef.current) {
+            const { scrollLeft, scrollWidth, clientWidth } = filtersRef.current;
+            setCanScrollFiltersLeft(scrollLeft > 0);
+            setCanScrollFiltersRight(Math.ceil(scrollLeft + clientWidth) < scrollWidth - 1);
+        }
+    };
+
+    useEffect(() => {
+        checkFiltersScroll();
+        const timeout = setTimeout(checkFiltersScroll, 100);
+        window.addEventListener('resize', checkFiltersScroll);
+        return () => {
+            window.removeEventListener('resize', checkFiltersScroll);
+            clearTimeout(timeout);
+        };
+    }, []);
 
     const filters = [
         { id: 'quiet', label: 'Quiet' },
@@ -104,14 +126,30 @@ export default function SpotBrowser({ spots, selectedSpot, onSelectSpot, showFav
                 </div>
 
                 {/* Filters Row */}
-                <div style={{
-                    display: 'flex',
-                    gap: '8px',
-                    overflowX: 'auto',
-                    paddingBottom: '4px',
-                    scrollbarWidth: 'none',
-                    msOverflowStyle: 'none'
-                }}>
+                <div className="scroll-arrow-container">
+                    {canScrollFiltersLeft && (
+                        <button 
+                          type="button"
+                          className="scroll-arrow-btn scroll-arrow-btn--left" 
+                          onClick={() => filtersRef.current.scrollBy({ left: -150, behavior: 'smooth' })}
+                        >
+                            <ChevronLeft size={20} strokeWidth={2.5} />
+                        </button>
+                    )}
+                    
+                    <div 
+                        ref={filtersRef}
+                        onScroll={checkFiltersScroll}
+                        style={{
+                            display: 'flex',
+                            flex: 1,
+                            gap: '8px',
+                            overflowX: 'auto',
+                            paddingBottom: '4px',
+                            scrollbarWidth: 'none',
+                            msOverflowStyle: 'none',
+                            scrollBehavior: 'smooth'
+                        }}>
                     {filters.map(f => {
                         const isActive = activeFilters.includes(f.id);
                         return (
@@ -134,6 +172,16 @@ export default function SpotBrowser({ spots, selectedSpot, onSelectSpot, showFav
                             </button>
                         );
                     })}
+                    </div>
+                    {canScrollFiltersRight && (
+                        <button 
+                          type="button"
+                          className="scroll-arrow-btn scroll-arrow-btn--right" 
+                          onClick={() => filtersRef.current.scrollBy({ left: 150, behavior: 'smooth' })}
+                        >
+                            <ChevronRight size={20} strokeWidth={2.5} />
+                        </button>
+                    )}
                 </div>
             </div>
 
