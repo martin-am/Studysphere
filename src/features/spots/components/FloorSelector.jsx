@@ -1,17 +1,56 @@
-// src/components/FloorSelector.jsx
+import { useRef, useState, useEffect } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 export default function FloorSelector({ floors, selectedFloorId, onSelect }) {
+    const scrollRef = useRef(null);
+    const [canScrollLeft, setCanScrollLeft] = useState(false);
+    const [canScrollRight, setCanScrollRight] = useState(false);
+
+    const checkScroll = () => {
+        if (scrollRef.current) {
+            const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
+            setCanScrollLeft(scrollLeft > 0);
+            setCanScrollRight(Math.ceil(scrollLeft + clientWidth) < scrollWidth - 1);
+        }
+    };
+
+    useEffect(() => {
+        checkScroll();
+        const timeout = setTimeout(checkScroll, 100);
+        window.addEventListener('resize', checkScroll);
+        return () => {
+            window.removeEventListener('resize', checkScroll);
+            clearTimeout(timeout);
+        };
+    }, [floors]);
+
     return (
-        <div style={{
-            display: 'flex',
-            gap: '8px',
-            overflowX: 'auto',
-            padding: '10px 12px',
-            borderBottom: '1px solid var(--border-color)',
-            backgroundColor: 'var(--bg-primary)',
-            scrollbarWidth: 'none',
-            msOverflowStyle: 'none'
-        }}>
+        <div className="scroll-arrow-container">
+            {canScrollLeft && (
+                <button 
+                  type="button"
+                  className="scroll-arrow-btn scroll-arrow-btn--left" 
+                  onClick={() => scrollRef.current.scrollBy({ left: -150, behavior: 'smooth' })}
+                >
+                    <ChevronLeft size={20} strokeWidth={2.5} />
+                </button>
+            )}
+            
+            <div 
+                ref={scrollRef}
+                onScroll={checkScroll}
+                style={{
+                    display: 'flex',
+                    flex: 1,
+                    gap: '8px',
+                    overflowX: 'auto',
+                    padding: '10px 12px',
+                    borderBottom: '1px solid var(--border-color)',
+                    backgroundColor: 'var(--bg-primary)',
+                    scrollbarWidth: 'none',
+                    msOverflowStyle: 'none',
+                    scrollBehavior: 'smooth'
+                }}>
             {floors.map((floor) => {
                 const isSelected = selectedFloorId === floor.id;
 
@@ -37,6 +76,17 @@ export default function FloorSelector({ floors, selectedFloorId, onSelect }) {
                     </button>
                 );
             })}
+            </div>
+            
+            {canScrollRight && (
+                <button 
+                  type="button"
+                  className="scroll-arrow-btn scroll-arrow-btn--right" 
+                  onClick={() => scrollRef.current.scrollBy({ left: 150, behavior: 'smooth' })}
+                >
+                    <ChevronRight size={20} strokeWidth={2.5} />
+                </button>
+            )}
         </div>
     );
 }

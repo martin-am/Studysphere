@@ -1,6 +1,6 @@
 // src/pages/ProfilePage.jsx
-import { useState, useEffect } from "react";
-import { Settings, UserRound, List, LayoutGrid, Grid3X3, X } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { Settings, UserRound, List, LayoutGrid, Grid3X3, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useTheme } from "../ThemeContext";
@@ -38,7 +38,9 @@ export default function ProfilePage() {
   const [profilePicture, setProfilePicture] = useState(0);
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
-  const [isAnonymous, setIsAnonymous] = useState(true);
+  const [isAnonymous, setIsAnonymous] = useState(() => {
+    return localStorage.getItem("isAnonymous") === "false" ? false : true;
+  });
   const [usernameError, setUsernameError] = useState("");
   const [userPosts, setUserPosts] = useState([]);
   const [upvotedPosts, setUpvotedPosts] = useState([]);
@@ -46,6 +48,29 @@ export default function ProfilePage() {
   const [viewMode, setViewMode] = useState(() => {
     return localStorage.getItem('profileFavoritesViewMode') || 'list';
   });
+
+  const tabsRef = useRef(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkTabScroll = () => {
+    if (tabsRef.current) {
+      const { scrollLeft, scrollWidth, clientWidth } = tabsRef.current;
+      setCanScrollLeft(scrollLeft > 0);
+      setCanScrollRight(Math.ceil(scrollLeft + clientWidth) < scrollWidth - 1);
+    }
+  };
+
+  useEffect(() => {
+    // Check initial layout bounds
+    checkTabScroll();
+    const timeout = setTimeout(checkTabScroll, 100);
+    window.addEventListener('resize', checkTabScroll);
+    return () => {
+      window.removeEventListener('resize', checkTabScroll);
+      clearTimeout(timeout);
+    };
+  }, []);
 
   const handleViewModeChange = (mode) => {
     setViewMode(mode);
@@ -143,7 +168,7 @@ export default function ProfilePage() {
       await syncProfileForUser(newUser);
 
       if (!newUser) {
-        // Clear sensitive local data on sign out
+        // Clear sensitive local data and force anonymous mode on sign out
         localStorage.removeItem("userUuid");
       }
     });
@@ -780,11 +805,23 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      <div className="profile-page__tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "favorites"}
+      <div className="profile-page__tabs-container" style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+        {canScrollLeft && (
+          <button 
+            type="button"
+            className="profile-page__tab-arrow profile-page__tab-arrow--left" 
+            onClick={() => tabsRef.current.scrollBy({ left: -150, behavior: 'smooth' })}
+            aria-label="Scroll left"
+          >
+            <ChevronLeft size={20} strokeWidth={2.5} />
+          </button>
+        )}
+        
+        <div className="profile-page__tabs" role="tablist" ref={tabsRef} onScroll={checkTabScroll}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "favorites"}
           className={`profile-page__tab${activeTab === "favorites" ? " profile-page__tab--active" : ""}`}
           onClick={() => setActiveTab("favorites")}
         >
@@ -826,6 +863,18 @@ export default function ProfilePage() {
         >
           Calendar
         </button>
+        </div>
+
+        {canScrollRight && (
+          <button 
+            type="button"
+            className="profile-page__tab-arrow profile-page__tab-arrow--right" 
+            onClick={() => tabsRef.current.scrollBy({ left: 150, behavior: 'smooth' })}
+            aria-label="Scroll right"
+          >
+            <ChevronRight size={20} strokeWidth={2.5} />
+          </button>
+        )}
       </div>
 
       <div className="profile-page__content">

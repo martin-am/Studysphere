@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../../../supabaseClient';
 import { getAppClientIdSync } from '../../../services/authService';
+import { feedApi } from '../../feed/api/feedApi';
 
 export default function CalendarTab() {
   const [events, setEvents] = useState([]);
@@ -582,12 +583,28 @@ export default function CalendarTab() {
           style={rsvpButtonStyle}
           onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
           onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
-          onClick={(e) => {
+          onClick={async (e) => {
             e.stopPropagation();
-            alert('RSVP feature coming soon!');
+            try {
+              const { data: { user } } = await supabase.auth.getUser();
+              const clientId = getAppClientIdSync();
+              const postId = event.id.replace('feed-', '');
+              
+              await feedApi.setPostEventAttendance({
+                postId: parseInt(postId, 10),
+                userId: user?.id || null,
+                clientId: clientId,
+                attending: false
+              });
+              // Optimistically clear it from the UI instantly
+              setEvents(prev => prev.filter(ev => ev.id !== event.id));
+            } catch (err) {
+              console.error('Failed to unattend:', err);
+              alert('Failed to unattend. Please try again.');
+            }
           }}
         >
-          RSVP
+          Unattend
         </button>
       </div>
     </div>

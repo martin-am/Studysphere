@@ -205,14 +205,54 @@ html.dark-mode .profile-page__avatar {
   color: var(--text-secondary);
 }
 
+.profile-page__tabs-container {
+  display: flex;
+  align-items: center;
+  position: relative;
+  width: 100%;
+  margin: 24px 0 20px;
+}
+
+.profile-page__tab-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: calc(100% - 4px);
+  background: var(--bg-primary);
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  z-index: 2;
+  position: absolute;
+  top: 0;
+  transition: color 0.15s ease;
+  padding: 0;
+}
+
+.profile-page__tab-arrow:hover {
+  color: var(--text-primary);
+}
+
+.profile-page__tab-arrow--left {
+  left: 0;
+  box-shadow: 12px 0 16px -6px var(--bg-primary);
+}
+
+.profile-page__tab-arrow--right {
+  right: 0;
+  box-shadow: -12px 0 16px -6px var(--bg-primary);
+}
+
 .profile-page__tabs {
   display: flex;
+  flex: 1;
   gap: 2px;
-  margin: 24px 0 20px;
   border-bottom: 1px solid var(--border-color);
   overflow-x: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;
+  scroll-behavior: smooth;
 }
 
 .profile-page__tabs::-webkit-scrollbar {

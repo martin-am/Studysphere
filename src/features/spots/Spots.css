@@ -14,6 +14,45 @@
     margin-bottom: 24px;
 }
 
+/* Horizontal Scroll Arrow Helpers */
+.scroll-arrow-container {
+  display: flex;
+  align-items: center;
+  position: relative;
+  width: 100%;
+}
+
+.scroll-arrow-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: calc(100% - 4px);
+  background: var(--bg-primary);
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  z-index: 2;
+  position: absolute;
+  top: 0;
+  transition: color 0.15s ease;
+  padding: 0;
+}
+
+.scroll-arrow-btn:hover {
+  color: var(--text-primary);
+}
+
+.scroll-arrow-btn--left {
+  left: 0;
+  box-shadow: 12px 0 16px -6px var(--bg-primary);
+}
+
+.scroll-arrow-btn--right {
+  right: 0;
+  box-shadow: -12px 0 16px -6px var(--bg-primary);
+}
+
 .spots-title-row {
     display: flex;
     justify-content: space-between;
@@ -337,7 +376,6 @@ html.dark-mode .view-toggle-btn.active {
 div.spots-grid.spots-grid--sidebar {
     display: grid !important;
     width: 100% !important;
-    overflow-x: hidden !important;
 }
 
 /* Sidebar LIST: always 1-col */

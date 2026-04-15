@@ -15,14 +15,23 @@ import {
  * Custom hook for managing study groups
  */
 export function useGroups() {
-    const [myGroups, setMyGroups] = useState([]);
-    const [publicGroups, setPublicGroups] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [myGroups, setMyGroups] = useState(() => {
+        const cached = localStorage.getItem('myGroups');
+        return cached ? JSON.parse(cached) : [];
+    });
+    const [publicGroups, setPublicGroups] = useState(() => {
+        const cached = localStorage.getItem('publicGroups');
+        return cached ? JSON.parse(cached) : [];
+    });
+    const [loading, setLoading] = useState(() => !(localStorage.getItem('myGroups') || localStorage.getItem('publicGroups')));
     const [error, setError] = useState(null);
 
     const fetchGroups = useCallback(async () => {
         try {
-            setLoading(true);
+            // Only set loading to true initially if there is no cache
+            if (!(localStorage.getItem('myGroups') || localStorage.getItem('publicGroups'))) {
+                setLoading(true);
+            }
             setError(null);
 
             const { data: { user } } = await supabase.auth.getUser();
@@ -30,13 +39,16 @@ export function useGroups() {
             // Always fetch public groups
             const pubGroups = await getPublicGroups();
             setPublicGroups(pubGroups);
+            localStorage.setItem('publicGroups', JSON.stringify(pubGroups));
 
             // Fetch user's groups if logged in
             if (user) {
                 const userGroups = await getMyGroups(user.id);
                 setMyGroups(userGroups);
+                localStorage.setItem('myGroups', JSON.stringify(userGroups));
             } else {
                 setMyGroups([]);
+                localStorage.removeItem('myGroups');
             }
         } catch (err) {
             console.error('Error fetching groups:', err);
@@ -48,6 +60,10 @@ export function useGroups() {
 
     useEffect(() => {
         fetchGroups();
+
+        const { data: { subscription: authSub } } = supabase.auth.onAuthStateChange(() => {
+            fetchGroups();
+        });
 
         // Realtime Subscription for group updates
         const channel = supabase
@@ -70,6 +86,7 @@ export function useGroups() {
 
         return () => {
             supabase.removeChannel(channel);
+            authSub.unsubscribe();
         };
     }, [fetchGroups]);
 

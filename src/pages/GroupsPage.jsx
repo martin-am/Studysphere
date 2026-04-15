@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { UsersRound, Key, Library, Search } from 'lucide-react';
+import { UsersRound, Key, Library, Search, List, LayoutGrid, Grid3X3 } from 'lucide-react';
 import { useGroups } from '../features/groups/hooks/useGroups';
 import { supabase } from '../supabaseClient';
 import GroupCard from '../features/groups/components/GroupCard';
@@ -16,11 +16,23 @@ export default function GroupsPage() {
     const { myGroups, publicGroups, loading, createGroup, joinGroup, joinByCode } = useGroups();
 
     const [activeTab, setActiveTab] = useState('my');
+    const [viewMode, setViewMode] = useState(() => {
+        return localStorage.getItem('groupsViewMode') || 'grid';
+    });
+
+    const handleViewModeChange = (mode) => {
+        setViewMode(mode);
+        localStorage.setItem('groupsViewMode', mode);
+    };
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [showJoinModal, setShowJoinModal] = useState(false);
     const [showSignInModal, setShowSignInModal] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
-    const [user, setUser] = useState(null);
+    const [user, setUser] = useState(() => {
+        // Synchronously bypass the guest UI flash if an offline auth token exists
+        const hasSession = Object.keys(localStorage).some(k => k.startsWith('sb-') && k.endsWith('-auth-token'));
+        return hasSession ? true : null;
+    });
 
     useEffect(() => {
         // Initial fetch
@@ -111,20 +123,49 @@ export default function GroupsPage() {
                 </div>
             </div>
 
-            {/* Tabs */}
-            <div className="groups-tabs">
-                <button
-                    className={`groups-tab ${activeTab === 'my' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('my')}
-                >
-                    My Groups ({myGroups.length})
-                </button>
-                <button
-                    className={`groups-tab ${activeTab === 'browse' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('browse')}
-                >
-                    Browse
-                </button>
+            {/* Tabs and View Toggles */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                <div className="groups-tabs" style={{ marginBottom: 0, flex: 1, maxWidth: '300px' }}>
+                    <button
+                        className={`groups-tab ${activeTab === 'my' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('my')}
+                    >
+                        My Groups ({myGroups.length})
+                    </button>
+                    <button
+                        className={`groups-tab ${activeTab === 'browse' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('browse')}
+                    >
+                        Browse
+                    </button>
+                </div>
+
+                <div className="view-toggle-container">
+                    <button
+                        className={`view-toggle-btn ${viewMode === 'list' ? 'active' : ''}`}
+                        onClick={() => handleViewModeChange('list')}
+                        aria-label="List view"
+                        title="List View"
+                    >
+                        <List size={18} />
+                    </button>
+                    <button
+                        className={`view-toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
+                        onClick={() => handleViewModeChange('grid')}
+                        aria-label="Large grid view"
+                        title="Large Grid"
+                    >
+                        <LayoutGrid size={18} />
+                    </button>
+                    <button
+                        className={`view-toggle-btn ${viewMode === 'grid-small' ? 'active' : ''}`}
+                        onClick={() => handleViewModeChange('grid-small')}
+                        aria-label="Small grid view"
+                        title="Small Grid"
+                    >
+                        <Grid3X3 size={18} />
+                    </button>
+                </div>
             </div>
 
             {/* Search (Browse tab only) */}
@@ -162,7 +203,7 @@ export default function GroupsPage() {
                             </button>
                         </div>
                     ) : (
-                        <div className="groups-grid">
+                        <div className={`groups-grid view-${viewMode}`}>
                             {myGroups.map(group => (
                                 <GroupCard
                                     key={group.id}
@@ -183,7 +224,7 @@ export default function GroupsPage() {
                             <p>{searchQuery ? 'Try a different search term.' : 'Be the first to create a public group!'}</p>
                         </div>
                     ) : (
-                        <div className="groups-grid">
+                        <div className={`groups-grid view-${viewMode}`}>
                             {filteredPublic.map(group => (
                                 <GroupCard
                                     key={group.id}

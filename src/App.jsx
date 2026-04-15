@@ -20,6 +20,7 @@ import BottomNav from "./components/BottomNav";
 import { NotificationProvider } from "./features/profile/hooks/useNotifications.jsx";
 import { SpotsProvider } from "./features/spots/context/SpotsContext";
 import { LocationProvider } from "./features/maps/context/LocationContext"; // Added Import
+import { FavoritesProvider } from "./features/spots/context/FavoritesContext";
 
 // --- 3. CREATE A NEW COMPONENT TO HANDLE THE SWITCH ---
 function AppLayout() {
@@ -155,11 +156,13 @@ export default function App() {
         <RoutingProvider>
           <SpotBrowserProvider>
             <SpotsProvider>
-              <NotificationProvider>
-                <Router>
-                  <AppLayout />
-                </Router>
-              </NotificationProvider>
+              <FavoritesProvider>
+                <NotificationProvider>
+                  <Router>
+                    <AppLayout />
+                  </Router>
+                </NotificationProvider>
+              </FavoritesProvider>
             </SpotsProvider>
           </SpotBrowserProvider>
         </RoutingProvider>
