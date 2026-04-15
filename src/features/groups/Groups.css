@@ -316,17 +316,137 @@ html.dark-mode .groups-search-input:focus {
     color: var(--text-secondary);
 }
 
+/* ---------- View Toggle Logic ---------- */
+.view-toggle-container {
+    display: flex;
+    align-items: center;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 4px;
+    gap: 4px;
+}
+
+.view-toggle-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.view-toggle-btn.active {
+    background: var(--bg-primary);
+    color: #007bff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+html.dark-mode .view-toggle-btn.active {
+    background: #333;
+    color: #4da3ff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.view-toggle-btn:hover:not(.active) {
+    color: var(--text-primary);
+}
+
 /* ---------- Content ---------- */
 .groups-grid {
     display: grid;
-    grid-template-columns: 1fr;
     gap: 14px;
 }
 
-@media (min-width: 540px) {
-    .groups-grid {
-        grid-template-columns: 1fr 1fr;
+/* Base Default (Fallback for unknown states) */
+.groups-grid {
+    grid-template-columns: 1fr;
+}
+
+/* List View (Always 1 col, optionally 2 on large screens but standard is 1) */
+.groups-grid.view-list {
+    grid-template-columns: 1fr !important;
+}
+
+@media (min-width: 900px) {
+    .groups-grid.view-list {
+        grid-template-columns: repeat(2, 1fr) !important;
     }
+}
+
+/* Large Grid View (2-3 Cols) */
+.groups-grid.view-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+}
+
+@media (min-width: 768px) {
+    .groups-grid.view-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 16px !important;
+    }
+}
+
+@media (max-width: 599px) {
+    /* For tight mobile screens, keep 1 column for large grid */
+    .groups-grid.view-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* Small Grid View (3-4 cols, dense) */
+.groups-grid.view-grid-small {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+}
+
+@media (min-width: 540px) {
+    .groups-grid.view-grid-small {
+        grid-template-columns: repeat(3, 1fr) !important;
+    }
+}
+
+@media (min-width: 900px) {
+    .groups-grid.view-grid-small {
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 12px !important;
+    }
+}
+
+/* Overriding Content Padding for Dense Modes */
+.groups-grid.view-grid-small .group-card,
+.groups-grid.view-grid .group-card {
+    padding: 12px 10px !important;
+}
+
+.groups-grid.view-grid-small .group-card__title {
+    font-size: 0.9rem !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.groups-grid.view-grid-small .group-card__topic {
+    font-size: 0.8rem !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.groups-grid.view-grid-small .group-card__meta,
+.groups-grid.view-grid .group-card__meta {
+    gap: 6px 10px !important;
+    font-size: 11px !important;
+}
+
+.groups-grid.view-grid-small .group-card__join,
+.groups-grid.view-grid .group-card__join {
+    padding: 8px 10px !important;
+    font-size: 12px !important;
 }
 
 /* ---------- Group cards ---------- */
