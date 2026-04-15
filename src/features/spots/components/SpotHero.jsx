@@ -4,21 +4,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import defaultImage from '../../../assets/default.png';
 
 export function getHeroImage(spot, building) {
-    let url = spot?.imageUrl || building?.imageUrl;
-    if (!url) return defaultImage;
-    
-    // Aggressively compress and clamp large Unsplash URLs to save memory/storage bandwidth
-    if (url.includes('unsplash.com')) {
-        if (!url.includes('w=')) {
-            const separator = url.includes('?') ? '&' : '?';
-            url = `${url}${separator}auto=format&fit=crop&w=400&q=60`;
-        } else {
-            // Force downscale existing queries
-            url = url.replace(/w=\d+/, 'w=400').replace(/q=\d+/, 'q=60');
-        }
-    }
-    
-    return url;
+    if (spot?.imageUrl) return spot.imageUrl;
+    if (building?.imageUrl) return building.imageUrl;
+    return defaultImage;
 }
 
 export default function SpotHero({
