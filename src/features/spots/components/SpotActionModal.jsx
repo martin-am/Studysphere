@@ -399,11 +399,12 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
         <div className="checkin-modal-content">
           <div className="checkin-modal-header spot-action-header">
             <div className="spot-action-header__top">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', width: '100%' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', position: 'relative', minHeight: '36px' }}>
                 <button
                   onClick={handleFavoriteClick}
                   className="spot-action-favorite-btn"
                   aria-label={favorites.includes(location.id) ? 'Remove favorite' : 'Add favorite'}
+                  style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', margin: 0 }}
                 >
                   <AmenityIcon
                     type="heart"
@@ -415,7 +416,7 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
                     }}
                   />
                 </button>
-                <h2 className="checkin-modal-title spot-action-title">{location.name}</h2>
+                <h2 className="checkin-modal-title spot-action-title" style={{ flex: 'unset', textAlign: 'center', paddingLeft: '40px', paddingRight: '40px', width: '100%', margin: 0 }}>{location.name}</h2>
               </div>
             </div>
             {viewState !== 'checked-in' && (
