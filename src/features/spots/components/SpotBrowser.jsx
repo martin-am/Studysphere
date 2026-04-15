@@ -92,7 +92,7 @@ export default function SpotBrowser({ spots, selectedSpot, onSelectSpot, showFav
     }, [spots, searchQuery, activeFilters, sortBy]);
 
     return (
-        <div style={{ height: '100%', width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-primary)' }}>
+        <div className="spot-browser" style={{ height: '100%', width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-primary)' }}>
             {/* Search & Header */}
             <div style={{ padding: '16px', borderBottom: '1px solid var(--border-color)' }}>
                 {/* Search Bar */}
