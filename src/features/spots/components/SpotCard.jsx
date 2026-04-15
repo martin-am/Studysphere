@@ -21,13 +21,13 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
 
     const getStatusLabel = (status) => {
         if (!status || status === 'Unknown') return null;
-        if (!verboseStatus) return status; // Return "Free", "Busy", "Class"
+        const normalizedStatus = status === 'Free' ? 'Available' : status;
+        if (!verboseStatus) return normalizedStatus;
 
-        // Return verbose "is Free", "is Busy", "has Class"
-        if (status === 'Free') return 'is Free';
+        if (status === 'Free') return 'is Available';
         if (status === 'Busy') return 'is Busy';
         if (status === 'Class') return 'has Class';
-        return status;
+        return normalizedStatus;
     };
 
     const statusLabel = getStatusLabel(spot.currentStatus);

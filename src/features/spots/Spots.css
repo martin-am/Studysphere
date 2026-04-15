@@ -340,13 +340,13 @@ html.dark-mode .busyness-track {
 
 .view-toggle-btn.active {
     background: var(--bg-primary);
-    color: #007bff;
+    color: #0c2340;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 html.dark-mode .view-toggle-btn.active {
     background: #333;
-    color: #4da3ff;
+    color: #e2e8f0;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
@@ -570,6 +570,29 @@ div.spots-grid.view-grid-small .spot-card-title {
 
 .spots-grid.view-grid-small .recommend-spot-card p {
     display: none;
+}
+
+.recommend-spot-card {
+    min-height: 280px;
+}
+
+.recommend-spot-card:hover {
+    border-color: rgba(12, 35, 64, 0.35) !important;
+    background-color: rgba(12, 35, 64, 0.03) !important;
+    box-shadow: 0 8px 20px rgba(12, 35, 64, 0.12);
+}
+
+html.dark-mode .recommend-spot-card:hover {
+    border-color: rgba(224, 230, 237, 0.3) !important;
+    background-color: rgba(224, 230, 237, 0.06) !important;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+html.dark-mode .recommend-spot-card > div:first-child {
+    background: rgba(224, 230, 237, 0.12) !important;
+    border-color: rgba(224, 230, 237, 0.22) !important;
+    color: #e2e8f0 !important;
+    box-shadow: none !important;
 }
 
 /* Keep any necessary remaining mobile rules if any */

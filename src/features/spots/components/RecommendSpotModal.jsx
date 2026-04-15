@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { supabase } from '../../../supabaseClient';
 import { useNotifications } from '../../../features/profile/hooks/useNotifications'; // For toast
 import AmenityIcon from '../../../features/spots/components/AmenityIcon';
+import './RecommendSpotModal.css';
 
 const RecommendSpotModal = ({ isOpen, onClose }) => {
     const { showToast } = useNotifications();
@@ -56,7 +57,7 @@ const RecommendSpotModal = ({ isOpen, onClose }) => {
 
             if (error) throw error;
 
-            showToast("Recommendation submitted! We'll review it soon.", "success");
+            showToast("Recommendation sent. We'll review it soon.", "info");
             onClose();
             // Reset form
             setFormData({
@@ -81,19 +82,13 @@ const RecommendSpotModal = ({ isOpen, onClose }) => {
             <div className="recommend-modal-backdrop" onClick={onClose} />
             <div className="recommend-modal">
                 <div className="recommend-modal-header">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <div style={{
-                            width: '32px', height: '32px',
-                            background: 'linear-gradient(135deg, #6366f1 0%, #a855f7 100%)',
-                            borderRadius: '8px',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            color: 'white'
-                        }}>
+                    <div className="recommend-modal-header-left">
+                        <div className="recommend-modal-icon" aria-hidden>
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style={{ width: '20px', height: '20px' }}>
                                 <path fillRule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25ZM12.75 9a.75.75 0 0 0-1.5 0v2.25H9a.75.75 0 0 0 0 1.5h2.25V15a.75.75 0 0 0 1.5 0v-2.25H15a.75.75 0 0 0 0-1.5h-2.25V9Z" clipRule="evenodd" />
                             </svg>
                         </div>
-                        <h2 style={{ fontSize: '1.25rem', fontWeight: '700', margin: 0, color: 'var(--text-primary)' }}>Recommend a Spot</h2>
+                        <h2 className="recommend-modal-title">Recommend a Spot</h2>
                     </div>
                     <button
                         onClick={onClose}
@@ -106,214 +101,104 @@ const RecommendSpotModal = ({ isOpen, onClose }) => {
                     </button>
                 </div>
 
-                <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                    <div>
-                        <label style={labelStyle}>Spot Name <span style={{ color: '#ef4444' }}>*</span></label>
+                <form onSubmit={handleSubmit} className="recommend-form">
+                    <div className="recommend-form-group">
+                        <label className="recommend-label">Spot Name <span className="recommend-required">*</span></label>
                         <input
                             name="spotName"
                             value={formData.spotName}
                             onChange={handleChange}
                             placeholder="e.g., quiet corner 2nd floor"
-                            style={inputStyle}
+                            className="recommend-input"
                             required
                         />
                     </div>
 
-                    <div>
-                        <label style={labelStyle}>Building Name</label>
+                    <div className="recommend-form-group">
+                        <label className="recommend-label">Building Name</label>
                         <input
                             name="buildingName"
                             value={formData.buildingName}
                             onChange={handleChange}
                             placeholder="e.g., Homer Babbidge"
-                            style={inputStyle}
+                            className="recommend-input"
                         />
                     </div>
 
-                    <div>
-                        <label style={labelStyle}>Description / Why is it good?</label>
+                    <div className="recommend-form-group">
+                        <label className="recommend-label">Description / Why is it good?</label>
                         <textarea
                             name="description"
                             value={formData.description}
                             onChange={handleChange}
                             placeholder="Has comfortable chairs, great view, hidden gem..."
-                            style={{ ...inputStyle, minHeight: '80px', resize: 'vertical' }}
+                            className="recommend-input recommend-textarea"
                         />
                     </div>
 
-                    <div style={{ display: 'flex', gap: '16px' }}>
-                        <div style={{ flex: 1 }}>
-                            <label style={labelStyle}>Wifi Strength</label>
-                            <StarRating
+                    <div className="recommend-rating-grid">
+                        <div className="recommend-form-group">
+                            <label className="recommend-label">WiFi Strength</label>
+                            <AmenityRating
                                 rating={formData.wifiRating}
                                 onChange={(val) => handleRatingChange('wifiRating', val)}
+                                icon="wifi"
                             />
                         </div>
-                        <div style={{ flex: 1 }}>
-                            <label style={labelStyle}>Outlet Access</label>
-                            <StarRating
+                        <div className="recommend-form-group">
+                            <label className="recommend-label">Outlet Access</label>
+                            <AmenityRating
                                 rating={formData.outletRating}
                                 onChange={(val) => handleRatingChange('outletRating', val)}
-                                icon="plug"
+                                icon="outlets"
                             />
                         </div>
                     </div>
 
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        style={{
-                            marginTop: '8px',
-                            padding: '12px',
-                            borderRadius: '12px',
-                            border: 'none',
-                            background: loading ? 'var(--text-secondary)' : 'var(--primary-color, #2563eb)',
-                            color: 'white',
-                            fontWeight: '600',
-                            fontSize: '1rem',
-                            cursor: loading ? 'not-allowed' : 'pointer',
-                            transition: 'opacity 0.2s',
-                            opacity: loading ? 0.7 : 1
-                        }}
-                    >
-                        {loading ? 'Submitting...' : 'Submit Recommendation'}
-                    </button>
+                    <div className="recommend-actions">
+                        <button
+                            type="button"
+                            className="recommend-btn recommend-btn-secondary"
+                            onClick={onClose}
+                            disabled={loading}
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            className="recommend-btn recommend-btn-primary"
+                        >
+                            {loading ? 'Submitting...' : 'Submit Recommendation'}
+                        </button>
+                    </div>
                 </form>
             </div>
-
-            <style>{`
-                .recommend-modal-backdrop {
-                    position: fixed;
-                    top: 0;
-                    left: 0;
-                    right: 0;
-                    bottom: 0;
-                    background: rgba(0, 0, 0, 0.5);
-                    z-index: 9998;
-                    backdrop-filter: blur(2px);
-                    animation: fadeIn 0.2s ease-out;
-                }
-
-                .recommend-modal {
-                    position: fixed;
-                    top: 50%;
-                    left: 50%;
-                    transform: translate(-50%, -50%);
-                    width: 90%;
-                    max-width: 500px;
-                    max-height: 90vh;
-                    overflow-y: auto;
-                    background: var(--bg-secondary);
-                    border: 1px solid var(--border-color);
-                    border-radius: 20px;
-                    padding: 24px;
-                    z-index: 9999;
-                    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-                    animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-                }
-
-                .recommend-modal-header {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                    margin-bottom: 24px;
-                }
-
-                .recommend-close-btn {
-                    background: var(--bg-primary);
-                    border: 1px solid var(--border-color);
-                    color: var(--text-secondary);
-                    cursor: pointer;
-                    padding: 8px;
-                    border-radius: 50%; /* Circular button for better mobile touch target */
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    transition: all 0.2s;
-                }
-                
-                .recommend-close-btn:hover {
-                    background: var(--border-color);
-                    color: var(--text-primary);
-                }
-
-                @keyframes fadeIn {
-                    from { opacity: 0; }
-                    to { opacity: 1; }
-                }
-
-                @keyframes popIn {
-                    from { 
-                        opacity: 0;
-                        transform: translate(-50%, -45%) scale(0.95);
-                    }
-                    to { 
-                        opacity: 1;
-                        transform: translate(-50%, -50%) scale(1);
-                    }
-                }
-                
-                /* Responsive adjustment ensuring centering persists */
-                @media (max-width: 600px) {
-                    .recommend-modal {
-                        width: 95%;
-                        padding: 20px;
-                    }
-                }
-            `}</style>
         </>
     );
 };
 
-const StarRating = ({ rating, onChange, icon = "wifi" }) => {
+const AmenityRating = ({ rating, onChange, icon = "wifi" }) => {
     return (
-        <div style={{ display: 'flex', gap: '4px' }}>
+        <div className="recommend-rating-row">
             {[1, 2, 3, 4, 5].map((val) => (
                 <button
                     key={val}
                     type="button"
                     onClick={() => onChange(val)}
-                    style={{
-                        background: 'none',
-                        border: 'none',
-                        padding: '4px',
-                        cursor: 'pointer',
-                        transition: 'transform 0.1s'
-                    }}
+                    className={`recommend-rating-btn ${val <= rating ? 'active' : ''}`}
+                    aria-label={`${icon} rating ${val}`}
                 >
                     <AmenityIcon
                         type={icon}
-                        size={24}
-                        style={{
-                            fill: val <= rating ? '#eab308' : 'none', // Filled if active
-                            stroke: val <= rating ? '#eab308' : 'var(--text-secondary)', // Gold if active, visible gray if inactive
-                            strokeOpacity: val <= rating ? 1 : 0.5, // Lower opacity for inactive to look "empty" but visible
-                            strokeWidth: 2
-                        }}
+                        size={22}
+                        style={{ strokeWidth: 2 }}
                     />
                 </button>
             ))}
+            <span className="recommend-rating-value">{rating}/5</span>
         </div>
     );
-};
-
-const labelStyle = {
-    display: 'block',
-    marginBottom: '6px',
-    fontSize: '0.9rem',
-    fontWeight: '600',
-    color: 'var(--text-primary)'
-};
-
-const inputStyle = {
-    width: '100%',
-    padding: '12px',
-    borderRadius: '8px',
-    border: '1px solid var(--border-color)',
-    backgroundColor: 'var(--bg-secondary)',
-    color: 'var(--text-primary)',
-    fontSize: '1rem',
-    outline: 'none'
 };
 
 export default RecommendSpotModal;

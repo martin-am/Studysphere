@@ -660,7 +660,7 @@ export default function CreatePostPage() {
                   <label className="cp-label">Event title *</label>
                   <input
                     type="text"
-                    className="cp-input"
+                    className="cp-input cp-input--title"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g., Study Session at Library"
@@ -729,7 +729,7 @@ export default function CreatePostPage() {
                   <label className="cp-label">Group name *</label>
                   <input
                     type="text"
-                    className="cp-input"
+                    className="cp-input cp-input--title"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g., Calculus II Study Group"
@@ -792,7 +792,7 @@ export default function CreatePostPage() {
                   <label className="cp-label">Title <span className="cp-label__opt">(optional)</span></label>
                   <input
                     type="text"
-                    className="cp-input"
+                    className="cp-input cp-input--title"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Short headline — optional"
