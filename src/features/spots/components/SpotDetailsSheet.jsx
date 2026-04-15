@@ -7,7 +7,7 @@ import { getHeroImage } from '../../../features/spots/components/SpotHero';
 import { supabase } from '../../../supabaseClient';
 import ImageViewer from '../../../components/ImageViewer';
 
-export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, onCheckIn, isCheckedIn, isLoading = false }) {
+export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, onCheckIn, isCheckedIn, isLoading = false, isPopular = false }) {
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
     const [statusHistory, setStatusHistory] = useState([]);
@@ -18,6 +18,7 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
     const reviewCount = Number(spot?.reviewCount || 0);
     const avgRatingNum = Number(spot?.avgRating || 0);
     const hasReviews = reviewCount > 0 && Number.isFinite(avgRatingNum) && avgRatingNum > 0;
+    const statusLabel = spot?.currentStatus === 'Free' ? 'Available' : spot?.currentStatus;
 
     // Auto-scroll removed to prevent mobile iOS scroll-lock bugs
 
@@ -101,6 +102,29 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                 onClick={() => setIsImageViewerOpen(true)}
                 style={{ position: 'relative', height: '180px', overflow: 'hidden', backgroundColor: '#0c2340' }}
             >
+                {isPopular && (
+                    <span
+                        style={{
+                            position: 'absolute',
+                            top: '12px',
+                            left: '12px',
+                            zIndex: 4,
+                            backgroundColor: '#0c2340',
+                            color: '#ffffff',
+                            fontSize: '0.7rem',
+                            fontWeight: '800',
+                            padding: '3px 9px',
+                            borderRadius: '12px',
+                            letterSpacing: '0.04em',
+                            textTransform: 'uppercase',
+                            border: '1px solid rgba(255,255,255,0.28)',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
+                        }}
+                    >
+                        Popular
+                    </span>
+                )}
+
                 <AnimatePresence mode='popLayout'>
                     <motion.img
                         key={spot.id}
@@ -152,7 +176,7 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                                     textTransform: 'uppercase',
                                     letterSpacing: '0.5px'
                                 }}>
-                                    {spot.currentStatus}
+                                    {statusLabel}
                                 </span>
                             )}
                             {/* Official Checkmark Removed */}
