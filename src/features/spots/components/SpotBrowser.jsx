@@ -218,7 +218,7 @@ export default function SpotBrowser({ spots, selectedSpot, onSelectSpot, showFav
             </div>
 
             {/* List */}
-            <div style={{ flex: 1, overflowY: 'auto', padding: '16px', paddingBottom: '100px' }}>
+            <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '16px', paddingBottom: '100px' }}>
                 <div className={`spots-grid view-${viewMode} spots-grid--sidebar`} style={{ display: 'grid', width: '100%' }}>
                     <AnimatePresence mode='popLayout'>
                         {sortedAndFilteredSpots.map(spot => (

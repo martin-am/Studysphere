@@ -337,7 +337,6 @@ html.dark-mode .view-toggle-btn.active {
 div.spots-grid.spots-grid--sidebar {
     display: grid !important;
     width: 100% !important;
-    overflow-x: hidden !important;
 }
 
 /* Sidebar LIST: always 1-col */
