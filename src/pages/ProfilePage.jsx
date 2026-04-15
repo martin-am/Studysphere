@@ -1,6 +1,6 @@
 // src/pages/ProfilePage.jsx
 import { useState, useEffect } from "react";
-import { Settings, UserRound, List, LayoutGrid, Grid3X3 } from "lucide-react";
+import { Settings, UserRound, List, LayoutGrid, Grid3X3, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useTheme } from "../ThemeContext";
@@ -71,86 +71,82 @@ export default function ProfilePage() {
       setProfilePicture(parseInt(savedProfilePicture, 10));
     }
 
-    // Check for existing user on mount
-    const checkUser = async () => {
-      const currentUser = await getCurrentUser();
-      setUser(currentUser);
-      if (currentUser) {
-        // Load profile from database
-        const profile = await getUserProfile(currentUser.id);
-        if (profile) {
-          // Priority 1: Use the explicit is_anonymous flag from DB
-          const dbAnonState = profile.is_anonymous ?? true;
-          setIsAnonymous(dbAnonState);
+    const syncProfileForUser = async (authUser) => {
+      setUser(authUser);
 
-          if (profile.display_name) {
-            setUsername(profile.display_name);
-            localStorage.setItem("userUuid", currentUser.id);
-            localStorage.setItem("username", profile.display_name);
-          } else {
-            // DB has no name, check localStorage but VERIFY UUID
-            const savedUuid = localStorage.getItem("userUuid");
-            const savedUsername = localStorage.getItem("username");
-            
-            if (savedUuid === currentUser.id && savedUsername && savedUsername !== "Anonymous User") {
-              setUsername(savedUsername);
-              await updateUserProfile(currentUser.id, { display_name: savedUsername });
-            } else {
-              // First time or no name, stay anonymous and generate a hidden name
-              const randomName = await generateRandomUsername(currentUser.id);
-              setUsername(randomName);
-              await updateUserProfile(currentUser.id, { display_name: randomName, is_anonymous: true });
-            }
-          }
-          
-          if (profile.email) {
-            setEmail(profile.email);
-          } else if (currentUser.email) {
-            await updateUserProfile(currentUser.id, { email: currentUser.email });
-            setEmail(currentUser.email);
-          }
-        } else if (currentUser.email) {
-          // No profile at all, create one with a unique name but anonymous mode ON
-          const randomName = await generateRandomUsername(currentUser.id);
-          await updateUserProfile(currentUser.id, { 
-            email: currentUser.email,
-            display_name: randomName,
-            is_anonymous: true
-          });
-          setEmail(currentUser.email);
-          setUsername(randomName);
-          setIsAnonymous(true);
-        }
-      } else {
+      if (!authUser) {
         // Force fully anonymous mode when not signed in
         setUsername("Anonymous User");
         setIsAnonymous(true);
+        setEmail("");
+        return;
       }
+
+      // Load profile from database
+      const profile = await getUserProfile(authUser.id);
+      if (profile) {
+        const dbAnonState = profile.is_anonymous ?? true;
+        setIsAnonymous(dbAnonState);
+
+        if (profile.display_name) {
+          setUsername(profile.display_name);
+          localStorage.setItem("userUuid", authUser.id);
+          localStorage.setItem("username", profile.display_name);
+        } else {
+          // DB has no name, check localStorage but VERIFY UUID
+          const savedUuid = localStorage.getItem("userUuid");
+          const savedUsername = localStorage.getItem("username");
+
+          if (savedUuid === authUser.id && savedUsername && savedUsername !== "Anonymous User") {
+            setUsername(savedUsername);
+            await updateUserProfile(authUser.id, { display_name: savedUsername });
+          } else {
+            // First time or no name, stay anonymous and generate a hidden name
+            const randomName = await generateRandomUsername(authUser.id);
+            setUsername(randomName);
+            await updateUserProfile(authUser.id, { display_name: randomName, is_anonymous: true });
+          }
+        }
+
+        if (profile.profile_picture_url) {
+          setProfilePicture(parseInt(profile.profile_picture_url, 10) || 0);
+        }
+
+        if (profile.email) {
+          setEmail(profile.email);
+        } else if (authUser.email) {
+          await updateUserProfile(authUser.id, { email: authUser.email });
+          setEmail(authUser.email);
+        }
+      } else if (authUser.email) {
+        // No profile at all, create one with a unique name but anonymous mode ON
+        const randomName = await generateRandomUsername(authUser.id);
+        await updateUserProfile(authUser.id, {
+          email: authUser.email,
+          display_name: randomName,
+          is_anonymous: true
+        });
+        setEmail(authUser.email);
+        setUsername(randomName);
+        setIsAnonymous(true);
+      }
+    };
+
+    // Check for existing user on mount
+    const checkUser = async () => {
+      const currentUser = await getCurrentUser();
+      await syncProfileForUser(currentUser);
     };
     checkUser();
 
     // Listen to Auth State Changes
     const subscription = onAuthStateChange(async (event, session) => {
       const newUser = session?.user ?? null;
-      setUser(newUser);
-      
-      if (newUser) {
-        const profile = await getUserProfile(newUser.id);
-        if (profile) {
-          setIsAnonymous(profile.is_anonymous ?? true);
-          if (profile.display_name) {
-            setUsername(profile.display_name);
-            localStorage.setItem("userUuid", newUser.id);
-            localStorage.setItem("username", profile.display_name);
-          }
-          if (profile.profile_picture_url) setProfilePicture(parseInt(profile.profile_picture_url, 10) || 0);
-          if (profile.email) setEmail(profile.email);
-        }
-      } else {
+      await syncProfileForUser(newUser);
+
+      if (!newUser) {
         // Clear sensitive local data and force anonymous mode on sign out
         localStorage.removeItem("userUuid");
-        setUsername("Anonymous User");
-        setIsAnonymous(true);
       }
     });
 
@@ -431,16 +427,16 @@ export default function ProfilePage() {
   };
 
   const linkButtonStyle = {
-    padding: "8px 12px",
+    padding: "10px 14px",
     backgroundColor: "transparent",
-    color: "#0c2340",
-    border: "1px solid rgba(12, 35, 64, 0.35)",
+    color: "var(--text-secondary)",
+    border: "1px solid var(--border-color)",
     borderRadius: "6px",
     cursor: "pointer",
     fontSize: "13px",
     fontWeight: "600",
-    marginRight: "8px",
-    marginTop: "10px",
+    minHeight: "42px",
+    minWidth: "170px",
     transition: "all 0.2s ease",
   };
 
@@ -492,15 +488,69 @@ export default function ProfilePage() {
   };
 
   const closeButtonStyle = {
-    padding: "10px 20px",
-    backgroundColor: "transparent",
-    color: "var(--text-primary)",
-    border: "1px solid var(--border-color)",
+    padding: "10px 14px",
+    backgroundColor: "#0c2340",
+    color: "#ffffff",
+    border: "1px solid #0c2340",
     borderRadius: "6px",
     cursor: "pointer",
     fontSize: "14px",
     fontWeight: "600",
-    marginTop: "20px",
+    minHeight: "42px",
+    minWidth: "170px",
+    marginTop: "0",
+  };
+
+  const settingsModalStyle = {
+    ...modalContentStyle,
+    maxWidth: "600px",
+    border: "1px solid var(--border-color)",
+    padding: "22px",
+  };
+
+  const settingsHeaderStyle = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: "14px",
+  };
+
+  const settingsCloseIconStyle = {
+    width: "36px",
+    height: "36px",
+    borderRadius: "10px",
+    border: "1px solid var(--border-color)",
+    backgroundColor: "var(--bg-primary)",
+    color: "var(--text-secondary)",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    cursor: "pointer",
+    padding: 0,
+  };
+
+  const settingsSectionStyle = {
+    ...sectionStyle,
+    marginBottom: "24px",
+    backgroundColor: "var(--bg-primary)",
+    padding: "18px",
+    borderRadius: "10px",
+    border: "1px solid var(--border-color)",
+  };
+
+  const settingsFooterStyle = {
+    display: "flex",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: "10px",
+    marginTop: "6px",
+  };
+
+  const settingsLegalButtonsStyle = {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: "10px",
   };
 
   const dangerOutlineButtonStyle = {
@@ -901,16 +951,23 @@ export default function ProfilePage() {
       {showSettingsModal && (
         <div style={modalOverlayStyle} onClick={() => setShowSettingsModal(false)}>
           <div
-            style={{
-              ...modalContentStyle,
-              maxWidth: "600px",
-            }}
+            style={settingsModalStyle}
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 style={modalTitleStyle}>Settings</h2>
+            <div style={settingsHeaderStyle}>
+              <h2 style={{ ...modalTitleStyle, margin: 0 }}>Settings</h2>
+              <button
+                type="button"
+                style={settingsCloseIconStyle}
+                onClick={() => setShowSettingsModal(false)}
+                aria-label="Close settings"
+              >
+                <X size={18} />
+              </button>
+            </div>
 
             {/* Account Section */}
-            <div style={{ ...sectionStyle, marginBottom: "20px" }}>
+            <div style={settingsSectionStyle}>
               <h3 style={sectionTitleStyle}>Account</h3>
               {user ? (
                 <>
@@ -947,7 +1004,7 @@ export default function ProfilePage() {
             </div>
 
             {/* Preferences Section */}
-            <div style={sectionStyle}>
+            <div style={{ ...settingsSectionStyle, marginBottom: "18px" }}>
               <h2 style={sectionTitleStyle}>Preferences</h2>
               <div style={settingItemStyle}>
                 <label style={labelStyle}>Theme</label>
@@ -987,28 +1044,30 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            {/* Help & Legal Buttons */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "10px" }}>
+            <div style={settingsFooterStyle}>
+              {/* Help & Legal Buttons */}
+              <div style={settingsLegalButtonsStyle}>
+                <button
+                  style={linkButtonStyle}
+                  onClick={() => setShowPrivacy(true)}
+                >
+                  Privacy Policy
+                </button>
+                <button
+                  style={linkButtonStyle}
+                  onClick={() => setShowTerms(true)}
+                >
+                  Terms of Service
+                </button>
+              </div>
+
               <button
-                style={neutralOutlineButtonStyle}
-                onClick={() => setShowPrivacy(true)}
+                style={closeButtonStyle}
+                onClick={() => setShowSettingsModal(false)}
               >
-                Privacy Policy
-              </button>
-              <button
-                style={neutralOutlineButtonStyle}
-                onClick={() => setShowTerms(true)}
-              >
-                Terms of Service
+                Close Settings
               </button>
             </div>
-
-            <button
-              style={closeButtonStyle}
-              onClick={() => setShowSettingsModal(false)}
-            >
-              Close Settings
-            </button>
           </div>
         </div>
       )}
@@ -1072,6 +1131,9 @@ export default function ProfilePage() {
               </p>
               <p>
                 <strong>Device Information:</strong> Basic device/browser information for functionality (not for tracking or advertising).
+              </p>
+              <p>
+                <strong>Location Data (if permitted):</strong> Used only to support map features, nearby spot context, and check-in validation.
               </p>
             </div>
 
@@ -1171,7 +1233,7 @@ export default function ProfilePage() {
                 • Impersonate others or misrepresent your identity
               </p>
               <p>
-                • Post sexually explicit, pornographic, or obscene content
+                • Post sexually explicit or obscene content
               </p>
               <p>
                 • Share personal information of others without consent
