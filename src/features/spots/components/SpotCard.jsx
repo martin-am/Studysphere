@@ -161,8 +161,8 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
                         backgroundColor: 'rgba(0,0,0,0.6)',
                         backdropFilter: 'blur(4px)',
                         color: 'white',
-                        fontSize: '0.75rem',
-                        padding: '2px 6px',
+                        fontSize: viewMode === 'grid-small' ? '0.65rem' : '0.75rem',
+                        padding: viewMode === 'grid-small' ? '2px 4px' : '2px 6px',
                         borderRadius: '6px',
                         fontWeight: '600',
                         display: 'flex',
@@ -175,7 +175,7 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
                                 {avgRatingNum.toFixed(1)}
                             </>
                         ) : (
-                            <span>No reviews yet</span>
+                            <span>{viewMode === 'grid-small' ? 'New' : 'No reviews yet'}</span>
                         )}
                     </div>
                 </div>
