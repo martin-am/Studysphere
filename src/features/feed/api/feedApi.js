@@ -209,6 +209,9 @@ export const feedApi = {
 
     // Reports
     reportPost: async ({ postId, reporterId, reason, description }) => {
+        if (!reporterId) {
+            throw new Error('Sign in required to report posts.');
+        }
         const { error } = await supabase
             .from('post_reports')
             .insert([
@@ -220,7 +223,9 @@ export const feedApi = {
                 },
             ]);
 
-        if (error) throw error;
+        if (error) {
+            throw new Error(error.message || 'Could not submit report.');
+        }
     },
 
     updatePost: async ({ postId, clientId, userId, text }) => {

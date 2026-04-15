@@ -383,6 +383,16 @@ html.dark-mode .cp-textarea:focus {
     box-shadow: 0 0 0 1px rgba(224, 230, 237, 0.12);
 }
 
+.cp-input--title {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.cp-input--title::placeholder {
+    font-weight: 500;
+}
+
 select.cp-input {
     cursor: pointer;
     appearance: none;
