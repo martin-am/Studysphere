@@ -1,13 +1,12 @@
 // src/components/FloorSelector.jsx
-import { motion } from 'framer-motion';
 
 export default function FloorSelector({ floors, selectedFloorId, onSelect }) {
     return (
         <div style={{
             display: 'flex',
-            gap: '12px',
+            gap: '8px',
             overflowX: 'auto',
-            padding: '12px 16px',
+            padding: '10px 12px',
             borderBottom: '1px solid var(--border-color)',
             backgroundColor: 'var(--bg-primary)',
             scrollbarWidth: 'none',
@@ -21,35 +20,19 @@ export default function FloorSelector({ floors, selectedFloorId, onSelect }) {
                         key={floor.id}
                         onClick={() => onSelect(floor.id)}
                         style={{
-                            position: 'relative',
-                            border: 'none',
-                            background: 'none',
-                            padding: '8px 16px',
-                            borderRadius: '20px',
+                            border: isSelected ? '1px solid #0c2340' : '1px solid var(--border-color)',
+                            background: isSelected ? '#0c2340' : 'var(--bg-primary)',
+                            padding: '7px 15px',
+                            borderRadius: '999px',
                             cursor: 'pointer',
-                            fontSize: '0.95rem',
-                            fontWeight: isSelected ? '600' : '500',
+                            fontSize: '0.88rem',
+                            fontWeight: isSelected ? '700' : '600',
                             color: isSelected ? '#fff' : 'var(--text-secondary)',
-                            zIndex: 1,
-                            transition: 'color 0.2s'
+                            whiteSpace: 'nowrap',
+                            transition: 'background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease',
+                            boxShadow: isSelected ? '0 2px 8px rgba(12, 35, 64, 0.2)' : 'none',
                         }}
                     >
-                        {isSelected && (
-                            <motion.div
-                                layoutId="active-floor-pill"
-                                style={{
-                                    position: 'absolute',
-                                    top: 0,
-                                    left: 0,
-                                    right: 0,
-                                    bottom: 0,
-                                    backgroundColor: '#007bff',
-                                    borderRadius: '20px',
-                                    zIndex: -1
-                                }}
-                                transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
-                            />
-                        )}
                         {floor.label}
                     </button>
                 );
