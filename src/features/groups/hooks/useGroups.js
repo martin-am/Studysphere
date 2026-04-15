@@ -26,10 +26,10 @@ export function useGroups() {
     const [loading, setLoading] = useState(() => !(localStorage.getItem('myGroups') || localStorage.getItem('publicGroups')));
     const [error, setError] = useState(null);
 
-    const fetchGroups = useCallback(async (forceLoading = false) => {
+    const fetchGroups = useCallback(async () => {
         try {
-            // Set loading to true if forced or if no cache exists
-            if (forceLoading || !(localStorage.getItem('myGroups') || localStorage.getItem('publicGroups'))) {
+            // Only set loading to true initially if there is no cache
+            if (!(localStorage.getItem('myGroups') || localStorage.getItem('publicGroups'))) {
                 setLoading(true);
             }
             setError(null);
@@ -61,10 +61,8 @@ export function useGroups() {
     useEffect(() => {
         fetchGroups();
 
-        const { data: { subscription: authSub } } = supabase.auth.onAuthStateChange((event) => {
-            // Only force loading UI for relevant auth events (sign in/out)
-            const shouldForce = ['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED'].includes(event);
-            fetchGroups(shouldForce);
+        const { data: { subscription: authSub } } = supabase.auth.onAuthStateChange(() => {
+            fetchGroups();
         });
 
         // Realtime Subscription for group updates
