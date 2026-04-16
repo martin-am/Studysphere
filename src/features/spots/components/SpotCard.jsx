@@ -65,8 +65,8 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
                 whileHover={{ scale: 1.02 }}
                 animate={{
                     scale: isSelected ? 1.02 : 1,
-                    borderColor: isSelected ? '#007bff' : 'var(--border-color)',
-                    boxShadow: isSelected ? '0 4px 12px rgba(0, 123, 255, 0.2)' : '0 2px 8px rgba(0,0,0,0.05)'
+                    borderColor: isSelected ? '#16a34a' : 'var(--border-color)',
+                    boxShadow: isSelected ? '0 4px 12px rgba(22, 163, 74, 0.18)' : '0 2px 8px rgba(0,0,0,0.05)'
                 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 30 }}
                 style={{
@@ -205,9 +205,11 @@ export default function SpotCard({ spot, isSelected, onClick, style = {}, verbos
                                 <BusynessBar percentage={spot.busynessPercentage || 0} showLabel={true} />
                             )}
 
-                            <div className="spot-card-reviews" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                                {reviewCount > 0 ? `${reviewCount} review${reviewCount === 1 ? '' : 's'}` : 'No reviews yet'}
-                            </div>
+                            {reviewCount > 0 && (
+                                <div className="spot-card-reviews" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                                    {`${reviewCount} review${reviewCount === 1 ? '' : 's'}`}
+                                </div>
+                            )}
 
                             <div className="spot-card-amenities" style={{
                                 fontSize: '0.75rem',

@@ -5,6 +5,10 @@ import { List, LayoutGrid, Grid3X3, ChevronLeft, ChevronRight } from 'lucide-rea
 import SpotCard from './SpotCard';
 import '../Spots.css';
 
+const ACTIVE_FILTER_BORDER = 'var(--text-primary)';
+const ACTIVE_FILTER_TEXT = 'var(--text-primary)';
+const ACTIVE_FILTER_BG = 'var(--bg-secondary)';
+
 export default function SpotBrowser({ spots, selectedSpot, onSelectSpot, showFavorite = true }) {
     const [searchQuery, setSearchQuery] = useState('');
     const [activeFilters, setActiveFilters] = useState([]);
@@ -61,22 +65,46 @@ export default function SpotBrowser({ spots, selectedSpot, onSelectSpot, showFav
     const sortedAndFilteredSpots = useMemo(() => {
         let result = [...spots];
 
+        const normalizeSearchToken = (value = '') =>
+            String(value).toLowerCase().replace(/[_-]/g, ' ').trim();
+
+        const getAmenityTokens = (amenities) => {
+            if (!amenities) return [];
+            if (Array.isArray(amenities)) return amenities.map(normalizeSearchToken);
+            if (typeof amenities === 'string') return [normalizeSearchToken(amenities)];
+            if (typeof amenities === 'object') {
+                return Object.keys(amenities)
+                    .filter((key) => Boolean(amenities[key]))
+                    .map(normalizeSearchToken);
+            }
+            return [];
+        };
+
         // 1. Search
         if (searchQuery) {
-            const q = searchQuery.toLowerCase();
-            result = result.filter(s =>
-                s.name.toLowerCase().includes(q) ||
-                s.tags.some(t => t.toLowerCase().includes(q))
-            );
+            const q = normalizeSearchToken(searchQuery);
+            result = result.filter((s) => {
+                const searchable = [
+                    s.name || '',
+                    s.description || '',
+                    ...(Array.isArray(s.tags) ? s.tags : []),
+                    ...getAmenityTokens(s.amenities),
+                ].map(normalizeSearchToken);
+
+                return searchable.some((token) => token.includes(q));
+            });
         }
 
         // 2. Filter chips
         if (activeFilters.length > 0) {
             result = result.filter(s => {
                 // Check tags and amenities (normalize 'natural_light' to 'natural light' etc)
-                const sTags = [...(s.tags || []), ...(s.amenities || [])].map(t => t.toLowerCase().replace('_', ' '));
+                const sTags = [
+                    ...(Array.isArray(s.tags) ? s.tags : []),
+                    ...getAmenityTokens(s.amenities),
+                ].map(normalizeSearchToken);
                 return activeFilters.every(f =>
-                    sTags.some(t => t.includes(f.replace('_', ' ')))
+                    sTags.some(t => t.includes(normalizeSearchToken(f)))
                 );
             });
         }
@@ -159,12 +187,14 @@ export default function SpotBrowser({ spots, selectedSpot, onSelectSpot, showFav
                                 style={{
                                     padding: '6px 12px',
                                     borderRadius: '20px',
-                                    border: isActive ? '1px solid #007bff' : '1px solid var(--border-color)',
-                                    backgroundColor: isActive ? 'rgba(0,123,255,0.1)' : 'var(--bg-primary)',
-                                    color: isActive ? '#007bff' : 'var(--text-secondary)',
+                                    border: isActive ? `1px solid ${ACTIVE_FILTER_BORDER}` : '1px solid var(--border-color)',
+                                    backgroundColor: isActive ? ACTIVE_FILTER_BG : 'var(--bg-primary)',
+                                    color: isActive ? ACTIVE_FILTER_TEXT : 'var(--text-secondary)',
                                     fontSize: '0.85rem',
+                                    fontWeight: isActive ? 600 : 500,
                                     whiteSpace: 'nowrap',
                                     cursor: 'pointer',
+                                    boxShadow: isActive ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
                                     transition: 'all 0.2s'
                                 }}
                             >
@@ -302,9 +332,9 @@ export default function SpotBrowser({ spots, selectedSpot, onSelectSpot, showFav
                             onClick={() => { setActiveFilters([]); setSearchQuery(''); }}
                             style={{
                                 marginTop: '12px',
-                                background: 'none',
-                                border: '1px solid #007bff',
-                                color: '#007bff',
+                                background: 'var(--bg-secondary)',
+                                border: '1px solid var(--border-color)',
+                                color: 'var(--text-primary)',
                                 padding: '8px 16px',
                                 borderRadius: '8px',
                                 cursor: 'pointer'

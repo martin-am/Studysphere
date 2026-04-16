@@ -180,12 +180,12 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                                 </span>
                             )}
                             {/* Official Checkmark Removed */}
-                            <div style={{ display: 'flex', gap: '8px', opacity: 0.9, fontSize: '0.9rem', color: 'white' }}>
-                                <span style={{ color: '#fbbf24', fontWeight: 'bold' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', opacity: 0.9, fontSize: '0.9rem', color: 'white', lineHeight: 1 }}>
+                                <span style={{ color: '#fbbf24', fontWeight: 'bold', display: 'inline-flex', alignItems: 'center', lineHeight: 1 }}>
                                     {hasReviews ? `★ ${avgRatingNum.toFixed(1)}` : 'No reviews yet'}
                                 </span>
-                                <span style={{ opacity: 0.6 }}>•</span>
-                                <span style={{ opacity: 0.8 }}>
+                                <span style={{ opacity: 0.6, display: 'inline-flex', alignItems: 'center', lineHeight: 1 }}>•</span>
+                                <span style={{ opacity: 0.8, fontWeight: 'bold', fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', lineHeight: 1 }}>
                                     {reviewCount > 0 ? `${reviewCount} review${reviewCount === 1 ? '' : 's'}` : 'Be the first to review'}
                                 </span>
                             </div>
@@ -200,18 +200,20 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                 {/* Action Bar */}
                 <div style={{ marginBottom: '24px' }}>
                     <button
-                        onClick={() => setIsFormOpen(prev => !prev)}
+                        type="button"
+                        onClick={() => setIsFormOpen((prev) => !prev)}
                         style={{
                             width: '100%',
                             padding: '12px',
                             borderRadius: '12px',
-                            border: '1px solid var(--border-color)',
-                            backgroundColor: isFormOpen ? 'var(--text-primary)' : 'var(--bg-secondary)',
-                            color: isFormOpen ? 'var(--bg-primary)' : 'var(--text-primary)',
+                            border: isFormOpen ? '1px solid #0c2340' : '1px solid var(--border-color)',
+                            backgroundColor: isFormOpen ? '#0c2340' : 'var(--bg-secondary)',
+                            color: isFormOpen ? '#ffffff' : 'var(--text-primary)',
                             fontWeight: '600',
                             fontSize: '0.95rem',
                             cursor: 'pointer',
-                            transition: 'all 0.2s',
+                            boxShadow: isFormOpen ? '0 2px 8px rgba(12, 35, 64, 0.24)' : 'none',
+                            transition: 'all 0.2s ease',
                         }}
                     >
                         {isFormOpen ? 'Hide Review Form' : 'Write Review'}
@@ -231,10 +233,12 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                             <span key={tag} style={{
                                 fontSize: '0.8rem',
                                 padding: '4px 10px',
-                                backgroundColor: 'rgba(0,123,255,0.08)',
-                                color: '#007bff',
+                                backgroundColor: 'var(--bg-secondary)',
+                                color: 'var(--text-secondary)',
                                 borderRadius: '20px',
-                                fontWeight: '500'
+                                border: '1px solid var(--border-color)',
+                                fontWeight: '400',
+                                lineHeight: 1.25
                             }}>
                                 #{tag}
                             </span>
@@ -267,7 +271,7 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                                     padding: '10px 12px',
                                     backgroundColor: 'rgba(0,0,0,0.02)',
                                     borderRadius: '8px',
-                                    borderLeft: '3px solid #007bff',
+                                    borderLeft: '3px solid rgba(22, 163, 74, 0.55)',
                                     fontSize: '0.85rem'
                                 }}>
                                     <div style={{ color: 'var(--text-primary)', marginBottom: '4px' }}>
