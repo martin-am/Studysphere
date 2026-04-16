@@ -352,12 +352,43 @@ html.dark-mode .profile-page__section {
   padding: 8px 0;
 }
 
+.profile-page .view-toggle-container {
+  display: flex;
+  align-items: center;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 4px;
+  gap: 4px;
+}
+
+.profile-page .view-toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
 .profile-page .view-toggle-btn.active {
+  background: var(--bg-primary);
   color: #0c2340;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 html.dark-mode .profile-page .view-toggle-btn.active {
+  background: #333;
   color: #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.profile-page .view-toggle-btn:hover:not(.active) {
+  color: var(--text-primary);
 }
 
 /* Username edit (inline) */

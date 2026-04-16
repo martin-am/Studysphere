@@ -367,7 +367,7 @@ export default function CreatePostModal({ isOpen, onClose, onPostCreated }) {
                     style={{
                       width: "40px",
                       height: "20px",
-                      backgroundColor: isAnonymous ? "#007bff" : "#ccc",
+                      backgroundColor: isAnonymous ? "#0c2340" : "#ccc",
                       borderRadius: "10px",
                       position: "relative",
                       cursor: "pointer",

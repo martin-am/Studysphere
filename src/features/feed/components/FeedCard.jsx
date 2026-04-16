@@ -768,15 +768,16 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
                   flex: 1,
                   minHeight: '44px',
                   padding: '12px',
-                  backgroundColor: isSubmittingReport || !reportReason ? 'var(--bg-secondary)' : '#c74858',
-                  color: isSubmittingReport || !reportReason ? 'var(--text-secondary)' : '#ffffff',
-                  border: isSubmittingReport || !reportReason ? '1px solid var(--border-color)' : '1px solid #c74858',
+                  backgroundColor: '#ef4444',
+                  color: '#ffffff',
+                  border: '1px solid #ef4444',
                   borderRadius: '10px',
                   cursor: isSubmittingReport || !reportReason ? 'not-allowed' : 'pointer',
                   fontSize: '0.92rem',
                   fontWeight: '700',
                   letterSpacing: '0.01em',
-                  boxShadow: (!isSubmittingReport && reportReason) ? '0 2px 7px rgba(199, 72, 88, 0.18)' : 'none'
+                  boxShadow: '0 4px 12px rgba(239, 68, 68, 0.3)',
+                  opacity: isSubmittingReport || !reportReason ? 0.55 : 1,
                 }}
               >
                 {isSubmittingReport ? 'Sending...' : 'Report Post'}

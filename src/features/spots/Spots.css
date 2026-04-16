@@ -338,13 +338,15 @@ html.dark-mode .busyness-track {
     transition: all 0.2s;
 }
 
-.spots-page-container .view-toggle-btn.active {
+.spots-page-container .view-toggle-btn.active,
+.spot-browser .view-toggle-btn.active {
     background: var(--bg-primary);
     color: #0c2340;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
-html.dark-mode .spots-page-container .view-toggle-btn.active {
+html.dark-mode .spots-page-container .view-toggle-btn.active,
+html.dark-mode .spot-browser .view-toggle-btn.active {
     background: #333;
     color: #e2e8f0;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);

@@ -404,14 +404,34 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
                   onClick={handleFavoriteClick}
                   className="spot-action-favorite-btn"
                   aria-label={favorites.includes(location.id) ? 'Remove favorite' : 'Add favorite'}
-                  style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', margin: 0 }}
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    margin: 0,
+                    width: '36px',
+                    height: '36px',
+                    padding: '4px',
+                    border: 'none',
+                    background: 'transparent',
+                    borderRadius: '10px',
+                    appearance: 'none',
+                    WebkitAppearance: 'none',
+                    outline: 'none',
+                    lineHeight: 0,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                  }}
                 >
                   <AmenityIcon
                     type="heart"
                     size={24}
                     style={{
                       fill: favorites.includes(location.id) ? '#ff4081' : 'none',
-                      stroke: favorites.includes(location.id) ? '#ff4081' : 'var(--text-primary)',
+                      stroke: favorites.includes(location.id) ? '#ff4081' : (themeContext === 'page' ? '#ffffff' : 'var(--text-primary)'),
                       strokeWidth: 2
                     }}
                   />

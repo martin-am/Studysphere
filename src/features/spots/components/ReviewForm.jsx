@@ -36,6 +36,11 @@ const icons = {
     ),
 };
 
+/** Same primary green as building Check In (BuildingExplorerPage) */
+const CHECK_IN_GREEN = '#22c55e';
+const CHECK_IN_GREEN_HOVER = '#16a34a';
+const CHECK_IN_SHADOW = '0 2px 8px rgba(34, 197, 94, 0.25)';
+
 const CATEGORIES = [
     { key: 'outlets', label: 'Outlet Availability', icon: icons.outlet },
     { key: 'temperature', label: 'Temperature', icon: icons.temperature },
@@ -353,24 +358,27 @@ export default function ReviewForm({ floorId, buildingId, spotId, user, onReview
                         type="submit"
                         disabled={submitting || completedCount < 4}
                         style={{
-                            padding: '10px 28px',
-                            borderRadius: '8px',
+                            padding: '8px 18px',
+                            borderRadius: '20px',
                             border: 'none',
-                            backgroundColor: '#059669',
+                            backgroundColor: CHECK_IN_GREEN,
                             color: '#fff',
-                            fontWeight: '600',
-                            fontSize: '0.875rem',
+                            fontWeight: 'bold',
+                            fontSize: '0.9rem',
+                            boxShadow: CHECK_IN_SHADOW,
                             opacity: (submitting || completedCount < 4) ? 0.45 : 1,
                             cursor: (submitting || completedCount < 4) ? 'not-allowed' : 'pointer',
-                            transition: 'background-color 0.15s, opacity 0.2s',
+                            transition: 'background-color 0.15s, box-shadow 0.15s, opacity 0.2s',
                         }}
                         onMouseEnter={(e) => {
                             if (completedCount >= 4 && !submitting) {
-                                e.currentTarget.style.backgroundColor = '#047857';
+                                e.currentTarget.style.backgroundColor = CHECK_IN_GREEN_HOVER;
+                                e.currentTarget.style.boxShadow = '0 2px 10px rgba(34, 197, 94, 0.32)';
                             }
                         }}
                         onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = '#059669';
+                            e.currentTarget.style.backgroundColor = CHECK_IN_GREEN;
+                            e.currentTarget.style.boxShadow = CHECK_IN_SHADOW;
                         }}
                     >
                         {submitting ? 'Submitting\u2026' : 'Post Review'}
