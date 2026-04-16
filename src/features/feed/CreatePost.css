@@ -802,8 +802,9 @@ html.dark-mode .cp-form-footer {
 }
 
 html.dark-mode .cp-toggle-slider.active {
-    background: #e0e6ed;
-    border-color: #e0e6ed;
+    background: #0c2340;
+    border-color: rgba(255, 255, 255, 0.38);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
 }
 
 .cp-toggle-knob {
@@ -823,7 +824,7 @@ html.dark-mode .cp-toggle-slider.active {
 }
 
 html.dark-mode .cp-toggle-slider.active .cp-toggle-knob {
-    background: #0c2340;
+    background: #fff;
 }
 
 .cp-toggle-label {
@@ -1034,7 +1035,7 @@ html.dark-mode .cp-location-modal {
 
 .cp-icon-btn {
     background: transparent;
-    border: none;
+    border: 1px solid transparent;
     color: var(--text-secondary);
     cursor: pointer;
     padding: 4px;
@@ -1047,13 +1048,17 @@ html.dark-mode .cp-location-modal {
 
 .cp-icon-btn.active, .cp-icon-btn:hover {
     color: var(--text-primary);
-    background: var(--bg-tertiary);
+    background: var(--bg-primary);
+    border-color: var(--border-color);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 html.dark-mode .cp-icon-btn.active, 
 html.dark-mode .cp-icon-btn:hover {
     background: #2a2a2a;
+    border-color: rgba(255, 255, 255, 0.14);
     color: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
 .cp-modal-close {
@@ -1187,7 +1192,7 @@ html.dark-mode .cp-modal-search {
 .cp-modal-body--grid-small .cp-modal-item:hover {
     transform: translateY(-4px);
     box-shadow: 0 12px 24px rgba(0,0,0,0.15);
-    border-color: #007bff;
+    border-color: #16a34a;
 }
 
 html.dark-mode .cp-modal-body--grid .cp-modal-item,
@@ -1278,12 +1283,17 @@ html.dark-mode .cp-modal-body--grid-small .cp-modal-item-name {
     border-radius: 12px;
     cursor: pointer;
     transition: background 0.15s ease;
-    border: 1px solid transparent;
+    border: 2px solid transparent;
 }
 
 .cp-modal-body--list .cp-modal-item:hover {
     background: var(--bg-secondary);
-    border-color: var(--border-color);
+    border-color: #16a34a;
+}
+
+html.dark-mode .cp-modal-body--list .cp-modal-item:hover {
+    border-color: #ffffff;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 
 .cp-modal-body--list .cp-modal-item-img {
