@@ -1019,6 +1019,12 @@ html.dark-mode .member-avatar {
     background: var(--bg-secondary);
 }
 
+.member-action-btn.danger {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+    border-color: rgba(239, 68, 68, 0.36);
+}
+
 .member-action-btn:hover {
     background: rgba(12, 35, 64, 0.08);
     color: #0c2340;
@@ -1026,9 +1032,9 @@ html.dark-mode .member-avatar {
 }
 
 .member-action-btn.danger:hover {
-    background: rgba(239, 68, 68, 0.1);
+    background: rgba(239, 68, 68, 0.16);
     color: #ef4444;
-    border-color: rgba(239, 68, 68, 0.3);
+    border-color: rgba(239, 68, 68, 0.5);
 }
 
 html.dark-mode .chat-file-btn:hover {
@@ -1051,6 +1057,18 @@ html.dark-mode .member-action-btn:hover {
     background: rgba(224, 230, 237, 0.12);
     color: #e0e6ed;
     border-color: rgba(224, 230, 237, 0.24);
+}
+
+html.dark-mode .member-action-btn.danger {
+    background: rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+    border-color: rgba(252, 165, 165, 0.46);
+}
+
+html.dark-mode .member-action-btn.danger:hover {
+    background: rgba(239, 68, 68, 0.28);
+    color: #fecaca;
+    border-color: rgba(254, 202, 202, 0.58);
 }
 
 html.dark-mode .sidebar-tab.active {
@@ -1325,9 +1343,9 @@ html.dark-mode .sidebar-tab.active {
 }
 
 .group-settings-request-btn.reject:hover {
-    color: #b91c1c;
-    border-color: rgba(239, 68, 68, 0.35);
-    background: rgba(239, 68, 68, 0.08);
+    color: #c74858;
+    border-color: rgba(199, 72, 88, 0.38);
+    background: rgba(199, 72, 88, 0.12);
 }
 
 .group-settings-danger-wrap {
@@ -1339,17 +1357,20 @@ html.dark-mode .sidebar-tab.active {
 .group-settings-danger-btn {
     padding: 12px;
     border-radius: 10px;
-    border: 1px solid rgba(239, 68, 68, 0.3);
-    background: rgba(239, 68, 68, 0.06);
-    color: #ef4444;
-    font-weight: 600;
+    border: 1px solid #ef4444;
+    background: #ef4444;
+    color: #ffffff;
+    font-weight: 700;
     font-size: 14px;
     cursor: pointer;
     transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
 }
 
 .group-settings-danger-btn:hover {
-    background: rgba(239, 68, 68, 0.12);
+    background: #dc2626;
+    border-color: #dc2626;
+    box-shadow: 0 6px 16px rgba(239, 68, 68, 0.4);
 }
 
 /* Message Image Thumbnails */
