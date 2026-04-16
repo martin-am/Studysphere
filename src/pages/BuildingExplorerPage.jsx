@@ -32,6 +32,10 @@ export default function BuildingExplorerPage() {
         }
     };
 
+    const goToRecommendSpot = () => {
+        navigate('/spots', { state: { openRecommendSpot: true } });
+    };
+
     const [user, setUser] = useState(null);
     const [selectedFloorId, setSelectedFloorId] = useState(null);
     const [selectedSpot, setSelectedSpot] = useState(null);
@@ -65,6 +69,7 @@ export default function BuildingExplorerPage() {
     const { spots, loading: spotsLoading } = useSpots();
     const buildingIdInt = parseInt(buildingId) || 1; // Default to 1 (Homer Babbidge)
     const enableSharedLayout = location.state?.fromSpotsList === true;
+    const isCheckedIntoCurrentBuilding = Number(activeCheckIn?.location_id) === Number(buildingIdInt);
 
     // Fallback object while loading or if not found
     const fallbackSpot = {
@@ -546,18 +551,18 @@ export default function BuildingExplorerPage() {
                                     padding: '8px 16px',
                                     borderRadius: '20px',
                                     border: 'none',
-                                    backgroundColor: (activeCheckIn && activeCheckIn.location_id === buildingIdInt) ? '#c74858' : '#22c55e',
+                                    backgroundColor: isCheckedIntoCurrentBuilding ? '#ef4444' : '#22c55e',
                                     color: 'white',
                                     fontWeight: 'bold',
                                     fontSize: '0.9rem',
                                     cursor: 'pointer',
-                                    boxShadow: (activeCheckIn && activeCheckIn.location_id === buildingIdInt)
-                                      ? '0 2px 8px rgba(199, 72, 88, 0.24)'
+                                    boxShadow: isCheckedIntoCurrentBuilding
+                                      ? '0 4px 12px rgba(239, 68, 68, 0.3)'
                                       : '0 2px 8px rgba(34, 197, 94, 0.25)',
                                     whiteSpace: 'nowrap'
                                 }}
                             >
-                                {(activeCheckIn && activeCheckIn.location_id === buildingIdInt) ? 'Check Out' : 'Check In'}
+                                {isCheckedIntoCurrentBuilding ? 'Check Out' : 'Check In'}
                             </motion.button>
                         </div>
                     </div>
@@ -663,7 +668,7 @@ export default function BuildingExplorerPage() {
                                     user={user}
                                     onPostReview={handlePostReview}
                                     onCheckIn={() => setIsCheckInModalOpen(true)}
-                                    isCheckedIn={activeCheckIn && activeCheckIn.location_id === selectedSpot.buildingId} // Simplify logic
+                                    isCheckedIn={Number(activeCheckIn?.location_id) === Number(selectedSpot?.buildingId)} // Simplify logic
                                     isPopular={!!popularSpotForFloor && selectedSpot?.id === popularSpotForFloor.id}
                                 />
                             ) : (
@@ -698,7 +703,27 @@ export default function BuildingExplorerPage() {
                                                     No spots added for {floors.find((f) => f.id === selectedFloorId)?.label || 'this floor'} yet
                                                 </p>
                                                 <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.5 }}>
-                                                    Try another floor or recommend a new spot to help other students discover it.
+                                                    Try another floor or{' '}
+                                                    <button
+                                                        type="button"
+                                                        onClick={goToRecommendSpot}
+                                                        style={{
+                                                            font: 'inherit',
+                                                            fontWeight: 700,
+                                                            fontSize: '0.88rem',
+                                                            lineHeight: 'inherit',
+                                                            color: '#16a34a',
+                                                            background: 'rgba(22, 163, 74, 0.12)',
+                                                            border: '1px solid rgba(22, 163, 74, 0.4)',
+                                                            borderRadius: '999px',
+                                                            padding: '1px 9px 2px',
+                                                            margin: '0 2px',
+                                                            cursor: 'pointer'
+                                                        }}
+                                                    >
+                                                        recommend
+                                                    </button>{' '}
+                                                    a new spot to help other students discover it.
                                                 </p>
                                             </>
                                         ) : (
@@ -738,7 +763,7 @@ export default function BuildingExplorerPage() {
                 // Always check into the building since we moved the button to the header
                 onCheckIn={async (id, duration) => await handleCheckInWithTimer(buildingIdInt, duration)}
                 onCheckOut={handleCheckOutWrapper}
-                activeCheckIn={activeCheckIn}
+                currentCheckIn={isCheckedIntoCurrentBuilding ? activeCheckIn : null}
                 // PASS LIVE LOCATION TO FIX DOUBLE TAP
                 userLocation={userLocation && { lat: userLocation.latitude, lng: userLocation.longitude }}
                 themeContext="page"

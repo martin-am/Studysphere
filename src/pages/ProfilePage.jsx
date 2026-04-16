@@ -505,9 +505,10 @@ export default function ProfilePage() {
 
   const linkButtonStyle = {
     padding: "10px 14px",
-    backgroundColor: "transparent",
-    color: "var(--text-secondary)",
-    border: "1px solid var(--border-color)",
+    backgroundColor: theme === "dark" ? "rgba(255,255,255,0.08)" : "transparent",
+    color: theme === "dark" ? "#ffffff" : "var(--text-secondary)",
+    border: theme === "dark" ? "1px solid rgba(255,255,255,0.24)" : "1px solid var(--border-color)",
+    boxShadow: theme === "dark" ? "0 1px 3px rgba(0,0,0,0.25)" : "none",
     borderRadius: "6px",
     cursor: "pointer",
     fontSize: "13px",
@@ -649,9 +650,10 @@ export default function ProfilePage() {
   const dangerOutlineButtonStyle = {
     ...buttonStyle,
     marginTop: "15px",
-    backgroundColor: "transparent",
-    color: "#b42318",
-    border: "1px solid rgba(180,35,24,0.35)",
+    backgroundColor: "#ef4444",
+    color: "#ffffff",
+    border: "1px solid #ef4444",
+    boxShadow: "0 4px 12px rgba(239, 68, 68, 0.3)",
   };
 
   const neutralOutlineButtonStyle = {

@@ -860,12 +860,6 @@ html.dark-mode .custom-user-marker {
   /* Force black. If image is transparent png, this makes non-transparent parts black. */
 }
 
-/* Dark mode support: Invert to make it white/black if needed, or if the user meant it *becomes* black */
-/* The user said "Dark mode changed this image black". If the image is white, maybe they want it black in dark mode? */
-/* Or maybe it was just a statement of fact. Let's just stick to the URL for now. */
-
-/* --- Check-In Modal Styles --- */
-/* Mobile-first bottom sheet modal for study space check-ins */
 
 /* Backdrop with blur effect */
 .checkin-modal-backdrop {
@@ -1116,12 +1110,14 @@ html.dark-mode .checkin-checkmark-check {
 
 /* Check-out button variant */
 .checkout-button {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  background: #ef4444;
+  border: 1px solid #ef4444;
   box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
 }
 
 .checkout-button:hover {
-  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  background: #dc2626;
+  border-color: #dc2626;
   box-shadow: 0 6px 16px rgba(239, 68, 68, 0.4);
 }
 
@@ -1477,9 +1473,7 @@ html.dark-mode .time-label {
   color: #9ca3af;
 }
 
-/* =========================================
-   IMAGE UPLOAD COMPONENT STYLES
-   ========================================= */
+/* IMAGE UPLOAD COMPONENT STYLES */
 
 .image-upload-container {
   margin-bottom: 16px;
@@ -1802,9 +1796,6 @@ html.dark-mode .image-count-indicator {
   color: #e0e6ed;
 }
 
-/* =========================================
-   IMAGE VIEWER (LIGHTBOX) STYLES
-   ========================================= */
 
 .image-viewer-overlay {
   position: fixed;
@@ -2348,17 +2339,14 @@ html.dark-mode .checkin-map-btn img {
   object-fit: contain;
 }
 
-/* Dark Mode Overrides for the Button (UI Theme) */
-/* The button itself will respect the UI theme (dark/light) even if the map is satellite */
+
 html.dark-mode .map-style-toggle-btn {
   background-color: #333333;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1);
 }
 
 
-/* =========================================
-   SPOT BROWSER STYLES
-   ========================================= */
+/* SPOT BROWSER STYLES */
 
 .spot-browser-panel {
   display: flex;

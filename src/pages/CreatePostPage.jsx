@@ -61,7 +61,7 @@ export default function CreatePostPage() {
     hasComputers: false,
     hasWhiteboard: false
   }); // NEW: Amenities checkboxes
-  const [roomStatus, setRoomStatus] = useState(""); // 'Free', 'Busy', 'Class'
+  const [roomStatus, setRoomStatus] = useState(""); // 'Free'(displayed as Available), 'Busy', 'Class'
   const [availableFloors, setAvailableFloors] = useState([]);
 
   // NEW: Location modals state
@@ -383,8 +383,9 @@ export default function CreatePostPage() {
         }
 
         if (building && roomName && roomStatus) {
-          const statusText = roomStatus === 'Free' ? '**Free**' : roomStatus === 'Busy' ? '**Busy**' : '**Class**';
-          postContent = `${statusText} **${building.name} - ${roomName} is ${roomStatus}**\n\n${postContent}`;
+          const statusLabel = roomStatus === 'Free' ? 'Available' : roomStatus;
+          const statusText = roomStatus === 'Free' ? '**Available**' : roomStatus === 'Busy' ? '**Busy**' : '**Class**';
+          postContent = `${statusText} **${building.name} - ${roomName} is ${statusLabel}**\n\n${postContent}`;
         }
       }
 
@@ -866,7 +867,7 @@ export default function CreatePostPage() {
                     onChange={(e) => setRoomStatus(e.target.value)}
                   >
                     <option value="">Status...</option>
-                    <option value="Free">Free</option>
+                    <option value="Free">Available</option>
                     <option value="Busy">Busy</option>
                     <option value="Class">Class</option>
                   </select>
@@ -1143,13 +1144,17 @@ export default function CreatePostPage() {
               {locationOptions
                 .filter(opt => opt.spotId === String(selectedBuilding) && opt.label.toLowerCase().includes(modalSearchQuery.toLowerCase()))
                 .map(opt => (
-                  <div key={opt.roomId} className="cp-modal-item" onClick={() => {
+                  <div
+                    key={opt.roomId}
+                    className="cp-modal-item"
+                    onClick={() => {
                     setSelectedRoom(String(opt.roomId));
                     setSelectedFloor(String(opt.floorLevel));
                     setIsCustomRoom(false);
                     setIsRoomModalOpen(false);
                     setModalSearchQuery("");
-                  }}>
+                  }}
+                  >
                     <div className="cp-modal-item-img" style={{ backgroundImage: `url(${opt.imageUrl || 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=800'})` }}></div>
                     <div className="cp-modal-item-info">
                       <span className="cp-modal-item-name">{opt.roomName}</span>

@@ -126,9 +126,10 @@
 }
 
 .filter-chip.active {
-    background: #007bff;
+    background: #0c2340;
     color: white;
-    border-color: #007bff;
+    border-color: #0c2340;
+    box-shadow: 0 2px 8px rgba(12, 35, 64, 0.18);
 }
 
 html.dark-mode .filter-chip:hover {

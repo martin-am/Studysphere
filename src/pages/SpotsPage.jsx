@@ -93,6 +93,12 @@ export default function SpotsPage() {
     return () => window.clearTimeout(t);
   }, [navigate]);
 
+  useEffect(() => {
+    if (!location.state?.openRecommendSpot) return;
+    setIsRecommendModalOpen(true);
+    navigate('/spots', { replace: true, state: {} });
+  }, [location.state?.openRecommendSpot, navigate]);
+
   const handleSpotClick = (spot) => {
     const scrollContainer = document.getElementById('main-scroll-container');
     if (scrollContainer) {
