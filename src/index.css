@@ -1116,12 +1116,14 @@ html.dark-mode .checkin-checkmark-check {
 
 /* Check-out button variant */
 .checkout-button {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  background: #ef4444;
+  border: 1px solid #ef4444;
   box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
 }
 
 .checkout-button:hover {
-  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  background: #dc2626;
+  border-color: #dc2626;
   box-shadow: 0 6px 16px rgba(239, 68, 68, 0.4);
 }
 
