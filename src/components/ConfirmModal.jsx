@@ -52,15 +52,14 @@ export default function ConfirmModal({ isOpen, title, message, onConfirm, onCanc
                             width: '48px',
                             height: '48px',
                             borderRadius: '50%',
-                            background: isDark ? 'rgba(239, 68, 68, 0.15)' : 'rgba(239, 68, 68, 0.1)',
+                            background: isDark ? 'rgba(239, 68, 68, 0.2)' : 'rgba(239, 68, 68, 0.12)',
                             color: '#ef4444',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            fontSize: '24px',
                             margin: '0 auto 16px auto'
                         }}>
-                            ⚠️
+                            <AlertTriangle size={22} strokeWidth={2.2} />
                         </div>
                     )}
                     <h3 style={{
