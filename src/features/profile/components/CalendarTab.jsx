@@ -421,7 +421,8 @@ export default function CalendarTab() {
 
   const eventDescriptionStyle = {
     fontSize: '14px',
-    color: 'var(--text-secondary)',
+    color: 'var(--text-primary)',
+    opacity: 0.92,
     marginBottom: '12px',
     lineHeight: '1.5',
   };
@@ -436,7 +437,9 @@ export default function CalendarTab() {
 
   const attendeesStyle = {
     fontSize: '13px',
-    color: 'var(--text-secondary)',
+    color: 'var(--text-primary)',
+    opacity: 0.88,
+    fontWeight: 500,
   };
 
   const rsvpButtonStyle = {

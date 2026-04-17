@@ -4,7 +4,7 @@ import { Settings, UserRound, List, LayoutGrid, Grid3X3, X, ChevronLeft, Chevron
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useTheme } from "../ThemeContext";
-import { signOut, getCurrentUser, onAuthStateChange } from "../services/authService";
+import { signOut, getCurrentUser, onAuthStateChange, getAppClientIdSync } from "../services/authService";
 import { useFavorites } from "../features/spots/hooks/useFavorites";
 import { useSpots } from "../features/spots/context/SpotsContext";
 import NotificationList from "../features/profile/components/NotificationList";
@@ -25,6 +25,7 @@ export default function ProfilePage() {
   });
   const [showPrivacy, setShowPrivacy] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
+  const [showSupportModal, setShowSupportModal] = useState(false);
   const [showSignInModal, setShowSignInModal] = useState(false);
   const [email, setEmail] = useState("");
   const [profileError, setProfileError] = useState("");
@@ -44,6 +45,11 @@ export default function ProfilePage() {
   const [usernameError, setUsernameError] = useState("");
   const [userPosts, setUserPosts] = useState([]);
   const [upvotedPosts, setUpvotedPosts] = useState([]);
+  const [supportType, setSupportType] = useState("bug");
+  const [supportSubject, setSupportSubject] = useState("");
+  const [supportDetails, setSupportDetails] = useState("");
+  const [isSubmittingSupport, setIsSubmittingSupport] = useState(false);
+  const [supportStatus, setSupportStatus] = useState({ type: "", message: "" }); // success | error
   const [activeTab, setActiveTab] = useState("favorites"); // feeds favorites, posts, votes
   const [viewMode, setViewMode] = useState(() => {
     return localStorage.getItem('profileFavoritesViewMode') || 'list';
@@ -370,6 +376,54 @@ export default function ProfilePage() {
     setProfileError("");
   };
 
+  const handleOpenSupportModal = () => {
+    setSupportStatus({ type: "", message: "" });
+    setShowSupportModal(true);
+  };
+
+  const handleSubmitSupport = async () => {
+    const details = supportDetails.trim();
+    const subject = supportSubject.trim();
+    if (!details) {
+      setSupportStatus({ type: "error", message: "Please add a short description before submitting." });
+      return;
+    }
+
+    setIsSubmittingSupport(true);
+    setSupportStatus({ type: "", message: "" });
+    try {
+      const clientId = getAppClientIdSync();
+      const payload = {
+        ticket_type: supportType,
+        subject: subject || null,
+        description: details,
+        user_id: user?.id || null,
+        client_id: clientId || null,
+        email: user?.email || email || null,
+        page_path: window.location.pathname,
+        user_agent: navigator.userAgent || null,
+        status: "open",
+      };
+
+      const { error } = await supabase.from("support_tickets").insert([payload]);
+      if (error) {
+        if ((error.message || "").toLowerCase().includes("relation") && (error.message || "").toLowerCase().includes("does not exist")) {
+          throw new Error("Support form is not configured yet. Please create the support_tickets table first.");
+        }
+        throw new Error(error.message || "Could not submit your message.");
+      }
+
+      setSupportStatus({ type: "success", message: "Message sent. Thanks for the report." });
+      setSupportSubject("");
+      setSupportDetails("");
+      setSupportType("bug");
+    } catch (err) {
+      setSupportStatus({ type: "error", message: err.message || "Failed to submit. Please try again." });
+    } finally {
+      setIsSubmittingSupport(false);
+    }
+  };
+
   const sectionStyle = {
     marginBottom: "30px",
     backgroundColor: "var(--bg-secondary)",
@@ -451,15 +505,24 @@ export default function ProfilePage() {
 
   const linkButtonStyle = {
     padding: "10px 14px",
-    backgroundColor: "transparent",
-    color: "var(--text-secondary)",
-    border: "1px solid var(--border-color)",
+    backgroundColor: theme === "dark" ? "rgba(255,255,255,0.08)" : "transparent",
+    color: theme === "dark" ? "#ffffff" : "var(--text-secondary)",
+    border: theme === "dark" ? "1px solid rgba(255,255,255,0.24)" : "1px solid var(--border-color)",
+    boxShadow: theme === "dark" ? "0 1px 3px rgba(0,0,0,0.25)" : "none",
     borderRadius: "6px",
     cursor: "pointer",
     fontSize: "13px",
     fontWeight: "600",
     minHeight: "42px",
-    minWidth: "170px",
+    width: "100%",
+    minWidth: "0",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    textAlign: "center",
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
     transition: "all 0.2s ease",
   };
 
@@ -520,8 +583,13 @@ export default function ProfilePage() {
     fontSize: "14px",
     fontWeight: "600",
     minHeight: "42px",
-    minWidth: "170px",
+    width: "100%",
+    minWidth: "0",
     marginTop: "0",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    textAlign: "center",
   };
 
   const settingsModalStyle = {
@@ -563,25 +631,29 @@ export default function ProfilePage() {
 
   const settingsFooterStyle = {
     display: "flex",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    alignItems: "center",
+    flexDirection: "column",
     gap: "10px",
-    marginTop: "6px",
+    marginTop: "8px",
   };
 
   const settingsLegalButtonsStyle = {
-    display: "flex",
-    flexWrap: "wrap",
+    display: "grid",
+    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
     gap: "10px",
+  };
+
+  const settingsCloseRowStyle = {
+    width: "calc((100% - 20px) / 3)",
+    marginLeft: "auto",
   };
 
   const dangerOutlineButtonStyle = {
     ...buttonStyle,
     marginTop: "15px",
-    backgroundColor: "transparent",
-    color: "#b42318",
-    border: "1px solid rgba(180,35,24,0.35)",
+    backgroundColor: "#ef4444",
+    color: "#ffffff",
+    border: "1px solid #ef4444",
+    boxShadow: "0 4px 12px rgba(239, 68, 68, 0.3)",
   };
 
   const neutralOutlineButtonStyle = {
@@ -1096,6 +1168,12 @@ export default function ProfilePage() {
               <div style={settingsLegalButtonsStyle}>
                 <button
                   style={linkButtonStyle}
+                  onClick={handleOpenSupportModal}
+                >
+                  Report Bug / Contact
+                </button>
+                <button
+                  style={linkButtonStyle}
                   onClick={() => setShowPrivacy(true)}
                 >
                   Privacy Policy
@@ -1108,12 +1186,131 @@ export default function ProfilePage() {
                 </button>
               </div>
 
-              <button
-                style={closeButtonStyle}
-                onClick={() => setShowSettingsModal(false)}
+              <div style={settingsCloseRowStyle}>
+                <button
+                  style={closeButtonStyle}
+                  onClick={() => setShowSettingsModal(false)}
+                >
+                  Close Settings
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Support Modal */}
+      {showSupportModal && (
+        <div style={modalOverlayStyle} onClick={() => setShowSupportModal(false)}>
+          <div
+            style={{
+              ...modalContentStyle,
+              maxWidth: "520px",
+              border: "1px solid var(--border-color)",
+              padding: "22px",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 style={{ ...modalTitleStyle, marginBottom: "8px" }}>Report a Bug / Contact Us</h2>
+            <p style={{ margin: "0 0 16px 0", fontSize: "14px", color: "var(--text-secondary)", lineHeight: 1.5 }}>
+              Share bugs, questions, or feedback. We use this to improve StudySphere.
+            </p>
+
+            {supportStatus.message && (
+              <div
+                style={{
+                  marginBottom: "14px",
+                  padding: "10px 12px",
+                  borderRadius: "8px",
+                  fontSize: "14px",
+                  lineHeight: 1.45,
+                  backgroundColor: supportStatus.type === "success" ? "rgba(12,35,64,0.08)" : "rgba(185,28,28,0.08)",
+                  border: supportStatus.type === "success" ? "1px solid rgba(12,35,64,0.2)" : "1px solid rgba(185,28,28,0.22)",
+                  color: supportStatus.type === "success" ? "#0c2340" : "#b91c1c",
+                }}
               >
-                Close Settings
-              </button>
+                {supportStatus.message}
+              </div>
+            )}
+
+            <div style={{ marginBottom: "12px" }}>
+              <label style={{ ...modalSectionTitleStyle, fontSize: "14px", margin: "0 0 6px 0" }}>Type</label>
+              <select
+                value={supportType}
+                onChange={(e) => setSupportType(e.target.value)}
+                disabled={isSubmittingSupport}
+                style={{ ...selectStyle, width: "100%", backgroundColor: "var(--bg-primary)", color: "var(--text-primary)", borderColor: "var(--border-color)" }}
+              >
+                <option value="bug">Bug Report</option>
+                <option value="contact">Contact / Question</option>
+                <option value="feedback">Product Feedback</option>
+              </select>
+            </div>
+
+            <div style={{ marginBottom: "12px" }}>
+              <label style={{ ...modalSectionTitleStyle, fontSize: "14px", margin: "0 0 6px 0" }}>Subject (optional)</label>
+              <input
+                type="text"
+                value={supportSubject}
+                onChange={(e) => setSupportSubject(e.target.value)}
+                disabled={isSubmittingSupport}
+                placeholder="Short summary"
+                style={{ ...inputStyle, width: "100%", boxSizing: "border-box" }}
+              />
+            </div>
+
+            <div style={{ marginBottom: "16px" }}>
+              <label style={{ ...modalSectionTitleStyle, fontSize: "14px", margin: "0 0 6px 0" }}>Details *</label>
+              <textarea
+                value={supportDetails}
+                onChange={(e) => setSupportDetails(e.target.value)}
+                disabled={isSubmittingSupport}
+                placeholder="Tell us what happened, where you saw it, and what you expected."
+                style={{
+                  ...inputStyle,
+                  width: "100%",
+                  boxSizing: "border-box",
+                  minHeight: "110px",
+                  resize: "vertical",
+                  fontFamily: "inherit",
+                }}
+              />
+            </div>
+
+            <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end" }}>
+              {supportStatus.type === "success" ? (
+                <button
+                  style={{
+                    ...closeButtonStyle,
+                    minWidth: "170px",
+                  }}
+                  onClick={() => setShowSupportModal(false)}
+                >
+                  Close
+                </button>
+              ) : (
+                <>
+                  <button
+                    style={{ ...neutralOutlineButtonStyle, minWidth: "130px", minHeight: "42px" }}
+                    onClick={() => setShowSupportModal(false)}
+                    disabled={isSubmittingSupport}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    style={{
+                      ...closeButtonStyle,
+                      minWidth: "170px",
+                      opacity: isSubmittingSupport ? 0.85 : 1,
+                      cursor: isSubmittingSupport ? "not-allowed" : "pointer",
+                    }}
+                    onClick={handleSubmitSupport}
+                    disabled={isSubmittingSupport}
+                  >
+                    {isSubmittingSupport ? "Sending..." : "Send Message"}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

@@ -32,6 +32,10 @@ export default function BuildingExplorerPage() {
         }
     };
 
+    const goToRecommendSpot = () => {
+        navigate('/spots', { state: { openRecommendSpot: true } });
+    };
+
     const [user, setUser] = useState(null);
     const [selectedFloorId, setSelectedFloorId] = useState(null);
     const [selectedSpot, setSelectedSpot] = useState(null);
@@ -65,6 +69,7 @@ export default function BuildingExplorerPage() {
     const { spots, loading: spotsLoading } = useSpots();
     const buildingIdInt = parseInt(buildingId) || 1; // Default to 1 (Homer Babbidge)
     const enableSharedLayout = location.state?.fromSpotsList === true;
+    const isCheckedIntoCurrentBuilding = Number(activeCheckIn?.location_id) === Number(buildingIdInt);
 
     // Fallback object while loading or if not found
     const fallbackSpot = {
@@ -223,6 +228,18 @@ export default function BuildingExplorerPage() {
         return rooms.filter(s => s.floorCode === selectedFloorId);
     }, [rooms, selectedFloorId]);
 
+    const popularSpotForFloor = useMemo(() => {
+        if (!currentFloorSpotsWithStatus.length) return null;
+        const withReviews = currentFloorSpotsWithStatus.filter((spot) => Number(spot.reviewCount || 0) > 0);
+        if (!withReviews.length) return null;
+
+        return [...withReviews].sort((a, b) => {
+            const reviewDiff = Number(b.reviewCount || 0) - Number(a.reviewCount || 0);
+            if (reviewDiff !== 0) return reviewDiff;
+            return Number(b.avgRating || 0) - Number(a.avgRating || 0);
+        })[0];
+    }, [currentFloorSpotsWithStatus]);
+
 
     // Handle Floor Switch
     const handleSwitchFloor = (newId) => {
@@ -232,13 +249,21 @@ export default function BuildingExplorerPage() {
         // In mobile, this might scroll to top or reset sheet
     };
 
-    // Auto-select first spot on Desktop when floor changes (optional, mimics some desktop maps)
-    // But user request said: "selected spot resets (top rated / first item)"
+    // Auto-select first spot on Desktop to avoid blank details panel.
     useEffect(() => {
-        if (isDesktop && currentFloorSpotsWithStatus.length > 0 && !selectedSpot) {
-            // setSelectedSpot(currentFloorSpotsWithStatus[0]); // Optional: auto-select
+        if (!isDesktop) return;
+
+        if (currentFloorSpotsWithStatus.length === 0) {
+            setSelectedSpot(null);
+            return;
         }
-    }, [selectedFloorId, isDesktop, currentFloorSpotsWithStatus]);
+
+        const selectedStillOnFloor = selectedSpot && currentFloorSpotsWithStatus.some((s) => s.id === selectedSpot.id);
+        if (!selectedStillOnFloor) {
+            const defaultSpot = popularSpotForFloor || currentFloorSpotsWithStatus[0];
+            setSelectedSpot(defaultSpot);
+        }
+    }, [selectedFloorId, isDesktop, currentFloorSpotsWithStatus, selectedSpot, popularSpotForFloor]);
 
 
     // Fetch reviews when spot selected
@@ -526,16 +551,18 @@ export default function BuildingExplorerPage() {
                                     padding: '8px 16px',
                                     borderRadius: '20px',
                                     border: 'none',
-                                    backgroundColor: (activeCheckIn && activeCheckIn.location_id === buildingIdInt) ? '#ef4444' : '#22c55e',
+                                    backgroundColor: isCheckedIntoCurrentBuilding ? '#ef4444' : '#22c55e',
                                     color: 'white',
                                     fontWeight: 'bold',
                                     fontSize: '0.9rem',
                                     cursor: 'pointer',
-                                    boxShadow: '0 2px 4px rgba(0,0,0,0.5)',
+                                    boxShadow: isCheckedIntoCurrentBuilding
+                                      ? '0 4px 12px rgba(239, 68, 68, 0.3)'
+                                      : '0 2px 8px rgba(34, 197, 94, 0.25)',
                                     whiteSpace: 'nowrap'
                                 }}
                             >
-                                {(activeCheckIn && activeCheckIn.location_id === buildingIdInt) ? 'Check Out' : 'Check In'}
+                                {isCheckedIntoCurrentBuilding ? 'Check Out' : 'Check In'}
                             </motion.button>
                         </div>
                     </div>
@@ -641,17 +668,67 @@ export default function BuildingExplorerPage() {
                                     user={user}
                                     onPostReview={handlePostReview}
                                     onCheckIn={() => setIsCheckInModalOpen(true)}
-                                    isCheckedIn={activeCheckIn && activeCheckIn.location_id === selectedSpot.buildingId} // Simplify logic
+                                    isCheckedIn={Number(activeCheckIn?.location_id) === Number(selectedSpot?.buildingId)} // Simplify logic
+                                    isPopular={!!popularSpotForFloor && selectedSpot?.id === popularSpotForFloor.id}
                                 />
                             ) : (
                                 /* Desktop Empty State */
-                                <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)' }}>
-                                    <div style={{ textAlign: 'center' }}>
-                                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: '16px', color: '#ef4444' }}>
-                                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                                            <circle cx="12" cy="10" r="3"></circle>
-                                        </svg>
-                                        <p>Select a spot to view details</p>
+                                <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', padding: '24px' }}>
+                                    <div style={{ textAlign: 'center', maxWidth: '360px' }}>
+                                        <div style={{
+                                            width: '52px',
+                                            height: '52px',
+                                            margin: '0 auto 16px',
+                                            borderRadius: '14px',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            background: 'rgba(12, 35, 64, 0.08)',
+                                            border: '1px solid rgba(12, 35, 64, 0.16)',
+                                            color: '#0c2340'
+                                        }}>
+                                            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                                                <path d="M3 21h18" />
+                                                <path d="M5 21V7l7-4 7 4v14" />
+                                                <path d="M9 21v-5h6v5" />
+                                                <path d="M9 10h.01" />
+                                                <path d="M15 10h.01" />
+                                                <path d="M9 13h.01" />
+                                                <path d="M15 13h.01" />
+                                            </svg>
+                                        </div>
+                                        {currentFloorSpotsWithStatus.length === 0 ? (
+                                            <>
+                                                <p style={{ margin: '0 0 6px 0', fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                                                    No spots added for {floors.find((f) => f.id === selectedFloorId)?.label || 'this floor'} yet
+                                                </p>
+                                                <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.5 }}>
+                                                    Try another floor or{' '}
+                                                    <button
+                                                        type="button"
+                                                        onClick={goToRecommendSpot}
+                                                        style={{
+                                                            font: 'inherit',
+                                                            fontWeight: 700,
+                                                            fontSize: '0.88rem',
+                                                            lineHeight: 'inherit',
+                                                            color: '#16a34a',
+                                                            background: 'rgba(22, 163, 74, 0.12)',
+                                                            border: '1px solid rgba(22, 163, 74, 0.4)',
+                                                            borderRadius: '999px',
+                                                            padding: '1px 9px 2px',
+                                                            margin: '0 2px',
+                                                            cursor: 'pointer'
+                                                        }}
+                                                    >
+                                                        recommend
+                                                    </button>{' '}
+                                                    a new spot to help other students discover it.
+                                                </p>
+                                            </>
+                                        ) : (
+                                            <p style={{ margin: 0 }}>Select a spot to view details</p>
+                                        )}
                                     </div>
                                 </div>
                             )}
@@ -686,7 +763,7 @@ export default function BuildingExplorerPage() {
                 // Always check into the building since we moved the button to the header
                 onCheckIn={async (id, duration) => await handleCheckInWithTimer(buildingIdInt, duration)}
                 onCheckOut={handleCheckOutWrapper}
-                activeCheckIn={activeCheckIn}
+                currentCheckIn={isCheckedIntoCurrentBuilding ? activeCheckIn : null}
                 // PASS LIVE LOCATION TO FIX DOUBLE TAP
                 userLocation={userLocation && { lat: userLocation.latitude, lng: userLocation.longitude }}
                 themeContext="page"

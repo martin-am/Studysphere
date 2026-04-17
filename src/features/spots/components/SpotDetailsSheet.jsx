@@ -7,7 +7,7 @@ import { getHeroImage } from '../../../features/spots/components/SpotHero';
 import { supabase } from '../../../supabaseClient';
 import ImageViewer from '../../../components/ImageViewer';
 
-export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, onCheckIn, isCheckedIn, isLoading = false }) {
+export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, onCheckIn, isCheckedIn, isLoading = false, isPopular = false }) {
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [isImageViewerOpen, setIsImageViewerOpen] = useState(false);
     const [statusHistory, setStatusHistory] = useState([]);
@@ -18,6 +18,7 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
     const reviewCount = Number(spot?.reviewCount || 0);
     const avgRatingNum = Number(spot?.avgRating || 0);
     const hasReviews = reviewCount > 0 && Number.isFinite(avgRatingNum) && avgRatingNum > 0;
+    const statusLabel = spot?.currentStatus === 'Free' ? 'Available' : spot?.currentStatus;
 
     // Auto-scroll removed to prevent mobile iOS scroll-lock bugs
 
@@ -101,6 +102,29 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                 onClick={() => setIsImageViewerOpen(true)}
                 style={{ position: 'relative', height: '180px', overflow: 'hidden', backgroundColor: '#0c2340' }}
             >
+                {isPopular && (
+                    <span
+                        style={{
+                            position: 'absolute',
+                            top: '12px',
+                            left: '12px',
+                            zIndex: 4,
+                            backgroundColor: '#0c2340',
+                            color: '#ffffff',
+                            fontSize: '0.7rem',
+                            fontWeight: '800',
+                            padding: '3px 9px',
+                            borderRadius: '12px',
+                            letterSpacing: '0.04em',
+                            textTransform: 'uppercase',
+                            border: '1px solid rgba(255,255,255,0.28)',
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
+                        }}
+                    >
+                        Popular
+                    </span>
+                )}
+
                 <AnimatePresence mode='popLayout'>
                     <motion.img
                         key={spot.id}
@@ -152,16 +176,16 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                                     textTransform: 'uppercase',
                                     letterSpacing: '0.5px'
                                 }}>
-                                    {spot.currentStatus}
+                                    {statusLabel}
                                 </span>
                             )}
                             {/* Official Checkmark Removed */}
-                            <div style={{ display: 'flex', gap: '8px', opacity: 0.9, fontSize: '0.9rem', color: 'white' }}>
-                                <span style={{ color: '#fbbf24', fontWeight: 'bold' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', opacity: 0.9, fontSize: '0.9rem', color: 'white', lineHeight: 1 }}>
+                                <span style={{ color: '#fbbf24', fontWeight: 'bold', display: 'inline-flex', alignItems: 'center', lineHeight: 1 }}>
                                     {hasReviews ? `★ ${avgRatingNum.toFixed(1)}` : 'No reviews yet'}
                                 </span>
-                                <span style={{ opacity: 0.6 }}>•</span>
-                                <span style={{ opacity: 0.8 }}>
+                                <span style={{ opacity: 0.6, display: 'inline-flex', alignItems: 'center', lineHeight: 1 }}>•</span>
+                                <span style={{ opacity: 0.8, fontWeight: 'bold', fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', lineHeight: 1 }}>
                                     {reviewCount > 0 ? `${reviewCount} review${reviewCount === 1 ? '' : 's'}` : 'Be the first to review'}
                                 </span>
                             </div>
@@ -176,18 +200,20 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                 {/* Action Bar */}
                 <div style={{ marginBottom: '24px' }}>
                     <button
-                        onClick={() => setIsFormOpen(prev => !prev)}
+                        type="button"
+                        onClick={() => setIsFormOpen((prev) => !prev)}
                         style={{
                             width: '100%',
                             padding: '12px',
                             borderRadius: '12px',
-                            border: '1px solid var(--border-color)',
-                            backgroundColor: isFormOpen ? 'var(--text-primary)' : 'var(--bg-secondary)',
-                            color: isFormOpen ? 'var(--bg-primary)' : 'var(--text-primary)',
+                            border: isFormOpen ? '1px solid #0c2340' : '1px solid var(--border-color)',
+                            backgroundColor: isFormOpen ? '#0c2340' : 'var(--bg-secondary)',
+                            color: isFormOpen ? '#ffffff' : 'var(--text-primary)',
                             fontWeight: '600',
                             fontSize: '0.95rem',
                             cursor: 'pointer',
-                            transition: 'all 0.2s',
+                            boxShadow: isFormOpen ? '0 2px 8px rgba(12, 35, 64, 0.24)' : 'none',
+                            transition: 'all 0.2s ease',
                         }}
                     >
                         {isFormOpen ? 'Hide Review Form' : 'Write Review'}
@@ -207,10 +233,12 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                             <span key={tag} style={{
                                 fontSize: '0.8rem',
                                 padding: '4px 10px',
-                                backgroundColor: 'rgba(0,123,255,0.08)',
-                                color: '#007bff',
+                                backgroundColor: 'var(--bg-secondary)',
+                                color: 'var(--text-secondary)',
                                 borderRadius: '20px',
-                                fontWeight: '500'
+                                border: '1px solid var(--border-color)',
+                                fontWeight: '400',
+                                lineHeight: 1.25
                             }}>
                                 #{tag}
                             </span>
@@ -243,7 +271,7 @@ export default function SpotDetailsSheet({ spot, reviews, user, onPostReview, on
                                     padding: '10px 12px',
                                     backgroundColor: 'rgba(0,0,0,0.02)',
                                     borderRadius: '8px',
-                                    borderLeft: '3px solid #007bff',
+                                    borderLeft: '3px solid rgba(22, 163, 74, 0.55)',
                                     fontSize: '0.85rem'
                                 }}>
                                     <div style={{ color: 'var(--text-primary)', marginBottom: '4px' }}>
