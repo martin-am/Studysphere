@@ -122,7 +122,11 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
   };
 
   const handleStartCheckInClick = () => {
-    setViewState('check-in'); // Switch to the timer form
+    if (currentCheckIn && String(currentCheckIn.location_id) === String(location?.id)) {
+      setViewState('checked-in');
+    } else {
+      setViewState('check-in'); // Switch to the timer form
+    }
   };
 
   // ... (getBusynessColor, getBusynessLabel, triggerHaptic, formatElapsedTime - keep existing)
@@ -307,14 +311,13 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
         setElapsedTime(Math.floor((Date.now() - checkInTime) / 1000));
       }, 1000);
 
-      // Auto-close logic: Close after 5 seconds OR when the timer finishes (if short)
-      // If we don't have lastCheckInDuration (e.g. reopened modal), default to 5s
-      const durationMs = lastCheckInDuration || 5000;
-      const autoCloseTime = Math.min(5000, durationMs);
-      
-      autoCloseRef.current = setTimeout(() => {
-        onCloseRef.current();
-      }, autoCloseTime);
+      // Only auto-close if they just checked in (lastCheckInDuration is not null)
+      if (lastCheckInDuration !== null) {
+        const autoCloseTime = Math.min(5000, lastCheckInDuration);
+        autoCloseRef.current = setTimeout(() => {
+          onCloseRef.current();
+        }, autoCloseTime);
+      }
     } else {
       if (timerRef.current) clearInterval(timerRef.current);
       if (autoCloseRef.current) clearTimeout(autoCloseRef.current);
@@ -325,11 +328,21 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
     };
   }, [viewState, checkInTime, lastCheckInDuration]);
 
+  const wasOpenRef = useRef(false);
+
   // Sync state with props
   useEffect(() => {
     if (isOpen) {
+      if (!wasOpenRef.current) {
+        if (initialMode === 'check-in' && currentCheckIn && String(currentCheckIn.location_id) === String(location?.id)) {
+          setViewState('checked-in');
+        } else {
+          setViewState(initialMode);
+        }
+        wasOpenRef.current = true;
+      }
+
       if (currentCheckIn) {
-        setViewState('checked-in');
         const newTime = new Date(currentCheckIn.created_at).getTime();
         // Only update if the timestamp is different or not set
         if (checkInTime !== newTime) {
@@ -337,13 +350,13 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
           setElapsedTime(Math.floor((Date.now() - newTime) / 1000));
         }
       } else {
-        // Reset to initial mode (Menu or Check-In Form)
-        setViewState(initialMode);
         setCheckInTime(null);
-        setErrorMessage('');
       }
+      
+      setErrorMessage('');
       document.body.style.overflow = 'hidden';
     } else {
+      wasOpenRef.current = false;
       document.body.style.overflow = '';
       // Reset after animation
       setTimeout(() => {
@@ -352,6 +365,7 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
         setHours(''); setMinutes(''); setSeconds('');
         setErrorMessage('');
         setShowAuthModal(false);
+        setLastCheckInDuration(null);
       }, 300);
     }
   }, [isOpen, currentCheckIn, initialMode]);
@@ -469,7 +483,7 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
                   <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="spot-action-menu__icon">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                   </svg>
-                  <span>Check In</span>
+                  <span>{currentCheckIn && String(currentCheckIn.location_id) === String(location?.id) ? 'View Check-In' : 'Check In'}</span>
                 </button>
 
                 <button onClick={handleMoreInfoClick} className="spot-action-menu__btn spot-action-menu__btn--info">
@@ -544,7 +558,12 @@ const SpotActionModal = ({ isOpen, location, currentCheckIn, onCheckIn, onCheckO
               <div className="checkin-timer">
                 <span className="checkin-timer-text">{formatElapsedTime(elapsedTime)}</span>
               </div>
-              <button className="checkin-button checkout-button" onClick={handleCheckOut}>Check Out</button>
+              <div style={{ display: 'flex', gap: '10px', width: '100%', marginTop: '15px' }}>
+                {initialMode === 'menu' && (
+                  <button className="checkin-button secondary" onClick={() => setViewState('menu')}>Back</button>
+                )}
+                <button className="checkin-button checkout-button" style={{ flex: 1 }} onClick={handleCheckOut}>Check Out</button>
+              </div>
             </div>
           )}
 
