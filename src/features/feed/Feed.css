@@ -301,8 +301,8 @@ html.dark-mode .fc-badge.study-group {
 }
 
 .status-badge.free {
-  background: rgba(12, 35, 64, 0.08);
-  color: #0c2340;
+  background: rgba(22, 163, 74, 0.1);
+  color: #15803d;
 }
 
 .status-badge.busy {
@@ -316,15 +316,17 @@ html.dark-mode .fc-badge.study-group {
 }
 
 html.dark-mode .status-badge.free {
-  background: rgba(224, 230, 237, 0.1);
-  color: #e2e8f0;
+  background: rgba(74, 222, 128, 0.12);
+  color: #4ade80;
 }
 
 html.dark-mode .status-badge.busy {
+  background: rgba(251, 191, 36, 0.12);
   color: #fdba74;
 }
 
 html.dark-mode .status-badge.class {
+  background: rgba(167, 139, 250, 0.12);
   color: #c4b5fd;
 }
 

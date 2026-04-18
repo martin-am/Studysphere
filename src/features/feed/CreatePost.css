@@ -1339,3 +1339,286 @@ html.dark-mode .cp-modal-item--custom {
 .cp-modal-item-icon svg {
     display: block;
 }
+
+/* --- Edit Post Modal Specifics --- */
+.cp-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 4000;
+}
+
+.cp-modal-container {
+    background: var(--bg-primary);
+    width: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+}
+
+html.dark-mode .cp-modal-container {
+    background: #1a1a1b;
+    border-color: rgba(255,255,255,0.1);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+}
+
+.cp-modal-header {
+    padding: 24px 24px 20px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.cp-modal-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.cp-modal-subtitle {
+    margin: 4px 0 0;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.cp-close-btn {
+    background: var(--bg-secondary);
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.cp-close-btn:hover {
+    background: rgba(200, 200, 200, 0.3);
+    color: var(--text-primary);
+}
+
+.cp-modal-body {
+    padding: 24px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.cp-modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    background: var(--bg-secondary);
+}
+
+html.dark-mode .cp-modal-footer {
+    background: rgba(255,255,255,0.03);
+}
+
+.cp-cancel-btn {
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.cp-cancel-btn:hover {
+    background: rgba(0,0,0,0.05);
+    color: var(--text-primary);
+}
+
+.cp-submit-btn {
+    padding: 10px 24px;
+    border-radius: 10px;
+    border: none;
+    background: #0c2340;
+    color: white;
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 12px rgba(12, 35, 64, 0.2);
+}
+
+.cp-submit-btn:hover:not(:disabled) {
+    background: #143154;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(12, 35, 64, 0.3);
+}
+
+.cp-submit-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+html.dark-mode .cp-submit-btn {
+    background: #e2e8f0;
+    color: #0c2340;
+}
+
+/* Sub-modals for selections */
+.cp-sub-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5000;
+}
+
+.cp-sub-modal {
+    background: var(--bg-primary);
+    width: 90%;
+    max-width: 400px;
+    max-height: 80vh;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+}
+
+.cp-sub-modal-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.cp-sub-modal-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.cp-sub-modal-search {
+    padding: 12px 16px;
+    background: var(--bg-secondary);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.cp-sub-modal-search input {
+    background: transparent;
+    border: none;
+    width: 100%;
+    font-size: 0.9rem;
+    color: var(--text-primary);
+}
+
+.cp-sub-modal-search input:focus {
+    outline: none;
+}
+
+.cp-sub-modal-list {
+    overflow-y: auto;
+    flex: 1;
+}
+
+.cp-sub-modal-item {
+    width: 100%;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border-color);
+    cursor: pointer;
+    text-align: left;
+    color: var(--text-primary);
+}
+
+.cp-sub-modal-item:hover {
+    background: rgba(0,0,0,0.02);
+}
+
+.cp-sub-modal-item.active {
+    background: rgba(12, 35, 64, 0.05);
+    color: #0c2340;
+}
+
+html.dark-mode .cp-sub-modal-item.active {
+    background: rgba(255,255,255,0.05);
+    color: #e2e8f0;
+}
+
+.cp-location-pill {
+    padding: 8px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-secondary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--text-secondary);
+    transition: all 0.2s;
+}
+
+.cp-location-pill.active {
+    background: #0c2340;
+    border-color: #0c2340;
+    color: white;
+}
+
+html.dark-mode .cp-location-pill.active {
+    background: #e2e8f0;
+    border-color: #e2e8f0;
+    color: #0c2340;
+}
+
+.cp-status-btn {
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: transparent;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    opacity: 0.7;
+    transition: all 0.2s;
+}
+
+.cp-status-btn.active.free { background: #dcfce7; color: #166534; border-color: #166534; opacity: 1; }
+.cp-status-btn.active.busy { background: #fee2e2; color: #991b1b; border-color: #991b1b; opacity: 1; }
+.cp-status-btn.active.class { background: #fef9c3; color: #854d0e; border-color: #854d0e; opacity: 1; }
+
+html.dark-mode .cp-status-btn.active.free { background: #064e3b; color: #34d399; border-color: #34d399; }
+html.dark-mode .cp-status-btn.active.busy { background: #7f1d1d; color: #f87171; border-color: #f87171; }
+html.dark-mode .cp-status-btn.active.class { background: #713f12; color: #fbbf24; border-color: #fbbf24; }
