@@ -124,8 +124,8 @@ export default function GroupsPage() {
             </div>
 
             {/* Tabs and View Toggles */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                <div className="groups-tabs" style={{ marginBottom: 0, flex: 1, maxWidth: '300px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', gap: '16px', flexWrap: 'wrap' }}>
+                <div className="groups-tabs" style={{ marginBottom: 0, flex: 1, maxWidth: '300px', minWidth: '220px' }}>
                     <button
                         className={`groups-tab ${activeTab === 'my' ? 'active' : ''}`}
                         onClick={() => setActiveTab('my')}
