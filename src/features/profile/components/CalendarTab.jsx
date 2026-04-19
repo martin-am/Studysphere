@@ -547,6 +547,7 @@ export default function CalendarTab() {
   const EventCard = ({ event }) => (
     <div
       key={event.id}
+      className="responsive-event-card"
       style={eventCardStyle}
       onMouseEnter={(e) => {
         e.currentTarget.style.transform = 'translateY(-2px)';
@@ -559,8 +560,8 @@ export default function CalendarTab() {
     >
       <div style={eventHeaderStyle}>
         <div style={{ flex: 1 }}>
-          <h3 style={eventTitleStyle}>{event.title}</h3>
-          <div style={eventMetaStyle}>
+          <h3 style={eventTitleStyle} className="responsive-event-title">{event.title}</h3>
+          <div style={eventMetaStyle} className="responsive-event-meta">
             <div style={metaItemStyle}>
               <span>{formatDate(event.date)}</span>
             </div>
@@ -580,15 +581,16 @@ export default function CalendarTab() {
       </div>
 
       {event.description && (
-        <p style={eventDescriptionStyle}>{event.description}</p>
+        <p style={eventDescriptionStyle} className="responsive-event-description">{event.description}</p>
       )}
 
-      <div style={eventFooterStyle}>
-        <span style={attendeesStyle}>
+      <div style={eventFooterStyle} className="responsive-event-footer">
+        <span style={attendeesStyle} className="responsive-attendees">
           {event.attendees} {event.attendees === 1 ? 'person' : 'people'} attending
         </span>
         <button
           style={rsvpButtonStyle}
+          className="responsive-rsvp-btn"
           onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
           onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
           onClick={async (e) => {
@@ -638,7 +640,20 @@ export default function CalendarTab() {
         }
         @media (max-width: 600px) {
           .calendar-scroll-container {
+            margin-bottom: 12px;
+            padding-bottom: 4px;
             overflow-x: hidden !important;
+          }
+          .responsive-calendar-container {
+            padding: 10px !important;
+          }
+          .calendar-header-responsive {
+            margin-bottom: 12px !important;
+            padding: 10px !important;
+          }
+          .calendar-grid-responsive {
+            min-width: 100% !important;
+            gap: 4px !important;
           }
           .desktop-day {
             display: none !important;
@@ -726,9 +741,38 @@ export default function CalendarTab() {
             padding: 8px 4px !important;
             font-size: 13px !important;
           }
+          /* Event Card Mobile Tweaks */
+          .responsive-event-card {
+            padding: 12px !important;
+            margin-bottom: 12px !important;
+          }
+          .responsive-event-title {
+            font-size: 16px !important;
+          }
+          .responsive-event-meta {
+            gap: 4px !important;
+            margin-bottom: 8px !important;
+          }
+          .responsive-event-meta > div {
+            font-size: 12px !important;
+          }
+          .responsive-event-description {
+            font-size: 13px !important;
+            margin-bottom: 8px !important;
+          }
+          .responsive-event-footer {
+            padding-top: 8px !important;
+          }
+          .responsive-attendees {
+            font-size: 12px !important;
+          }
+          .responsive-rsvp-btn {
+            padding: 4px 12px !important;
+            font-size: 12px !important;
+          }
         }
       `}</style>
-      <div style={containerStyle}>
+      <div style={containerStyle} className="responsive-calendar-container">
         <div style={headerStyle}>
           <h1 style={titleStyle}>Events Calendar</h1>
           <p style={subtitleStyle}>
@@ -785,7 +829,7 @@ export default function CalendarTab() {
         {viewMode === 'calendar' && (
           <div>
             <div>
-              <div style={calendarHeaderStyle} className="responsive-calendar-header">
+              <div style={calendarHeaderStyle} className="responsive-calendar-header calendar-header-responsive">
                 <button
                   style={navButtonStyle}
                   className="responsive-nav-btn"
@@ -793,7 +837,7 @@ export default function CalendarTab() {
                   onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
                   onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
                 >
-                  ← Previous
+                  ←
                 </button>
 
                 <button
@@ -813,7 +857,7 @@ export default function CalendarTab() {
                   onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
                   onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
                 >
-                  Next →
+                  →
                 </button>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }} className="responsive-header-center">
@@ -936,7 +980,7 @@ export default function CalendarTab() {
 
         {viewMode === 'week' && (
           <div>
-            <div style={calendarHeaderStyle} className="responsive-calendar-header">
+            <div style={calendarHeaderStyle} className="responsive-calendar-header calendar-header-responsive">
               <button
                 style={navButtonStyle}
                 className="responsive-nav-btn"
@@ -944,7 +988,7 @@ export default function CalendarTab() {
                 onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
                 onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
               >
-                ← Previous
+                ←
               </button>
 
               <button
@@ -964,7 +1008,7 @@ export default function CalendarTab() {
                 onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
                 onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
               >
-                Next →
+                →
               </button>
 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }} className="responsive-header-center">
@@ -1041,7 +1085,7 @@ export default function CalendarTab() {
 
         {viewMode === 'day' && (
           <div>
-            <div style={calendarHeaderStyle} className="responsive-calendar-header">
+            <div style={calendarHeaderStyle} className="responsive-calendar-header calendar-header-responsive">
               <button
                 style={navButtonStyle}
                 className="responsive-nav-btn"
@@ -1049,7 +1093,7 @@ export default function CalendarTab() {
                 onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
                 onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
               >
-                ← Previous
+                ←
               </button>
 
               <button
@@ -1069,7 +1113,7 @@ export default function CalendarTab() {
                 onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
                 onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
               >
-                Next →
+                →
               </button>
 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }} className="responsive-header-center">
