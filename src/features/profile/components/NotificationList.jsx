@@ -13,7 +13,7 @@ export default function NotificationList() {
             await markAsRead(notif.id);
         }
         if (notif.related_post_id) {
-            navigate("/feed"); // Or a specific post view if implemented
+            navigate(`/feed#post-${notif.related_post_id}`);
         }
     };
 

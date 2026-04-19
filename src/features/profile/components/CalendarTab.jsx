@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../../../supabaseClient';
 import { getAppClientIdSync } from '../../../services/authService';
 import { feedApi } from '../../feed/api/feedApi';
+import '../../feed/Feed.css'; // For status-badge styles
 
 export default function CalendarTab() {
   const [events, setEvents] = useState([]);
@@ -37,6 +38,7 @@ export default function CalendarTab() {
       .replace(/Start:\s*.+/i, '')
       .replace(/End:\s*.+/i, '')
       .replace(/Location:\s*.+/i, '')
+      .replace(/\bJoin!\s*/gi, '')
       .trim();
 
     return {
@@ -544,6 +546,28 @@ export default function CalendarTab() {
     fontWeight: '600',
   };
 
+  // Render text with bold markers and status badges (same logic as FeedCard)
+  const renderTextWithFormatting = (text) => {
+    if (!text) return null;
+    const parts = text.split(/(\*\*\[?Free\]?\*\*|\*\*\[?Available\]?\*\*|\*\*\[?Busy\]?\*\*|\*\*\[?Class\]?\*\*|\*\*.*?\*\*)/g);
+    return parts.map((part, index) => {
+      const cleanPart = part.replace(/\*\*/g, '').replace(/[\[\]]/g, '');
+      if (cleanPart === 'Free' || cleanPart === 'Available') {
+        return <span key={index} className="status-badge free">Available</span>;
+      }
+      if (cleanPart === 'Busy') {
+        return <span key={index} className="status-badge busy">Busy</span>;
+      }
+      if (cleanPart === 'Class') {
+        return <span key={index} className="status-badge class">Class</span>;
+      }
+      if (part.startsWith('**') && part.endsWith('**')) {
+        return <strong key={index}>{part.slice(2, -2)}</strong>;
+      }
+      return <span key={index}>{part}</span>;
+    });
+  };
+
   const EventCard = ({ event }) => (
     <div
       key={event.id}
@@ -581,7 +605,7 @@ export default function CalendarTab() {
       </div>
 
       {event.description && (
-        <p style={eventDescriptionStyle} className="responsive-event-description">{event.description}</p>
+        <div style={eventDescriptionStyle} className="responsive-event-description">{renderTextWithFormatting(event.description)}</div>
       )}
 
       <div style={eventFooterStyle} className="responsive-event-footer">
@@ -638,6 +662,9 @@ export default function CalendarTab() {
         .mobile-day {
           display: none;
         }
+        .nav-label-arrow {
+          display: none;
+        }
         @media (max-width: 600px) {
           .calendar-scroll-container {
             margin-bottom: 12px;
@@ -659,6 +686,12 @@ export default function CalendarTab() {
             display: none !important;
           }
           .mobile-day {
+            display: inline !important;
+          }
+          .nav-label-full {
+            display: none !important;
+          }
+          .nav-label-arrow {
             display: inline !important;
           }
           .calendar-grid-responsive {
@@ -815,13 +848,26 @@ export default function CalendarTab() {
 
         {viewMode === 'list' && (
           <div>
-            {upcomingEvents.length === 0 ? (
+            {sortedEvents.length === 0 ? (
               <div style={emptyStateStyle}>
-                <h3 style={{ fontSize: '18px', marginBottom: '10px' }}>No Upcoming Events</h3>
-                <p style={{ fontSize: '14px' }}>Check back later for new study sessions and events!</p>
+                <h3 style={{ fontSize: '18px', marginBottom: '10px' }}>No Events</h3>
+                <p style={{ fontSize: '14px' }}>Register for events in the feed to see them here!</p>
               </div>
             ) : (
-              upcomingEvents.map((event) => <EventCard key={event.id} event={event} />)
+              <>
+                {upcomingEvents.length > 0 && (
+                  <>
+                    <h3 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '12px' }}>Upcoming Events</h3>
+                    {upcomingEvents.map((event) => <EventCard key={event.id} event={event} />)}
+                  </>
+                )}
+                {sortedEvents.filter(e => e.date < new Date()).length > 0 && (
+                  <>
+                    <h3 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-secondary)', marginTop: '20px', marginBottom: '12px' }}>Past Events</h3>
+                    {sortedEvents.filter(e => e.date < new Date()).map((event) => <EventCard key={event.id} event={event} />)}
+                  </>
+                )}
+              </>
             )}
           </div>
         )}
@@ -837,7 +883,7 @@ export default function CalendarTab() {
                   onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
                   onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
                 >
-                  ←
+                  <span className="nav-label-full">← Previous</span><span className="nav-label-arrow">←</span>
                 </button>
 
                 <button
@@ -857,7 +903,7 @@ export default function CalendarTab() {
                   onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
                   onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
                 >
-                  →
+                  <span className="nav-label-full">Next →</span><span className="nav-label-arrow">→</span>
                 </button>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }} className="responsive-header-center">
@@ -988,7 +1034,7 @@ export default function CalendarTab() {
                 onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
                 onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
               >
-                ←
+                <span className="nav-label-full">← Previous</span><span className="nav-label-arrow">←</span>
               </button>
 
               <button
@@ -1008,7 +1054,7 @@ export default function CalendarTab() {
                 onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
                 onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
               >
-                →
+                <span className="nav-label-full">Next →</span><span className="nav-label-arrow">→</span>
               </button>
 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }} className="responsive-header-center">
@@ -1093,7 +1139,7 @@ export default function CalendarTab() {
                 onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
                 onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
               >
-                ←
+                <span className="nav-label-full">← Previous</span><span className="nav-label-arrow">←</span>
               </button>
 
               <button
@@ -1113,7 +1159,7 @@ export default function CalendarTab() {
                 onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
                 onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
               >
-                →
+                <span className="nav-label-full">Next →</span><span className="nav-label-arrow">→</span>
               </button>
 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }} className="responsive-header-center">
