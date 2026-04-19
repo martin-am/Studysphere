@@ -1273,7 +1273,7 @@ html.dark-mode .cp-modal-body--grid-small .cp-modal-item:hover {
 
 .cp-modal-body--grid .cp-modal-item-info,
 .cp-modal-body--grid-small .cp-modal-item-info {
-    padding: 8px 6px 12px; /* Extra bottom padding for safety */
+    padding: 12px 6px;
     background: var(--bg-primary);
     flex: 1;
     display: flex;
@@ -1281,12 +1281,11 @@ html.dark-mode .cp-modal-body--grid-small .cp-modal-item:hover {
     justify-content: center;
     text-align: center;
     min-height: 50px;
-    padding-bottom: 16px; /* Ensure space for the highlight border */
 }
 
 .cp-modal-body--grid .cp-modal-item-info {
-    padding: 12px 10px 24px;
-    min-height: 80px;
+    padding: 16px 10px;
+    min-height: 85px;
 }
 
 html.dark-mode .cp-modal-body--grid .cp-modal-item-info,
@@ -1682,4 +1681,4 @@ html.dark-mode .cp-location-pill.active {
 
 html.dark-mode .cp-status-btn.active.free { background: #064e3b; color: #34d399; border-color: #34d399; }
 html.dark-mode .cp-status-btn.active.busy { background: #7f1d1d; color: #f87171; border-color: #f87171; }
-html.dark-mode .cp-status-btn.active.class { background: #713f12; color: #fbbf24; border-color: #fbbf24; }
+html.dark-mode .cp-status-btn.active.class { background: #713f12; color: #fbbf24; border-color: #fbbf24; }
