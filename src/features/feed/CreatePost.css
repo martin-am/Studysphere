@@ -1182,12 +1182,19 @@ html.dark-mode .cp-modal-search {
     }
 }
 
-/* Large Grid View (2 cols) */
+/* Large Grid View (Adaptive) */
 .cp-modal-body--grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 20px;
     align-items: start;
+}
+
+@media (max-width: 480px) {
+    .cp-modal-body--grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
 }
 
 @media (min-width: 640px) {
@@ -1196,18 +1203,18 @@ html.dark-mode .cp-modal-search {
     }
 }
 
-/* Small Grid View (3-4 cols) */
+/* Small Grid View (Adaptive) */
 .cp-modal-body--grid-small {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 12px;
     align-items: start;
 }
 
 @media (min-width: 640px) {
     .cp-modal-body--grid-small {
-        grid-template-columns: repeat(4, 1fr);
-        gap: 12px;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 16px;
     }
 }
 
@@ -1224,7 +1231,15 @@ html.dark-mode .cp-modal-search {
     background: var(--bg-primary);
     height: auto;
     min-height: 150px;
-    max-height: 240px;
+    max-height: 280px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto; /* Center if constrained */
+}
+
+/* Constrain item width in large grid when there are few items */
+.cp-modal-body--grid .cp-modal-item {
+    max-width: 320px;
 }
 
 .cp-modal-body--grid-small .cp-modal-item {
@@ -1312,11 +1327,23 @@ html.dark-mode .cp-modal-body--grid-small .cp-modal-item-name {
     color: #ffffff;
 }
 
+.cp-modal-body {
+    flex-grow: 1;
+    overflow-y: auto;
+    padding: 20px 24px;
+}
+
+@media (max-width: 480px) {
+    .cp-modal-body {
+        padding: 16px;
+    }
+}
+
 /* Modal List View */
 .cp-modal-body--list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 16px;
 }
 
 .cp-modal-body--list .cp-modal-item {
