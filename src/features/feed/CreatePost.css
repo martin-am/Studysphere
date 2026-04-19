@@ -947,6 +947,46 @@ html.dark-mode .cp-selector-icon {
     opacity: 1;
 }
 
+.cp-selector-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.cp-selector-clear {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg-secondary, #f0f0f0);
+    color: var(--text-secondary, #666);
+    cursor: pointer;
+    padding: 0;
+    transition: all 0.2s ease;
+    opacity: 0;
+}
+
+.cp-selector-box:hover .cp-selector-clear {
+    opacity: 1;
+}
+
+.cp-selector-clear:hover {
+    background: #e21833;
+    color: white;
+}
+
+@media (max-width: 600px) {
+    .cp-selector-edit,
+    .cp-selector-clear {
+        opacity: 1;
+    }
+}
+
 /* --- LOCATION MODALS --- */
 
 .cp-location-modal-overlay {
@@ -1147,6 +1187,7 @@ html.dark-mode .cp-modal-search {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
+    align-items: start;
 }
 
 @media (min-width: 640px) {
@@ -1160,6 +1201,7 @@ html.dark-mode .cp-modal-search {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
+    align-items: start;
 }
 
 @media (min-width: 640px) {
@@ -1181,11 +1223,13 @@ html.dark-mode .cp-modal-search {
     transition: all 0.2s ease;
     background: var(--bg-primary);
     height: auto;
-    min-height: 180px;
+    min-height: 150px;
+    max-height: 240px;
 }
 
 .cp-modal-body--grid-small .cp-modal-item {
-    min-height: 150px;
+    min-height: 120px;
+    max-height: 200px;
 }
 
 .cp-modal-body--grid .cp-modal-item:hover,

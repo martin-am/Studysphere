@@ -264,6 +264,10 @@ export default function CalendarTab() {
   };
 
   const handleDayClick = (day) => {
+    if (selectedDay === day) {
+      setSelectedDay(null);
+      return;
+    }
     setSelectedDay(day);
     const newDate = new Date(selectedYear, selectedMonth, day);
     setSelectedDate(newDate);
