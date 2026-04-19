@@ -16,6 +16,7 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
     const messagesEndRef = useRef(null);
     const fileInputRef = useRef(null);
     const messagesContainerRef = useRef(null);
+    const textareaRef = useRef(null);
     const prevMessageCountRef = useRef(0);
 
     // Auto-scroll to bottom on new messages
@@ -31,8 +32,17 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
             setText(location.state.prefillMessage);
             // Clear to prevent prefilling again on refresh
             window.history.replaceState({}, document.title);
+            // Auto-resize textarea after prefill
+            setTimeout(() => autoResizeTextarea(), 50);
         }
     }, [location.state?.prefillMessage]);
+
+    const autoResizeTextarea = () => {
+        const ta = textareaRef.current;
+        if (!ta) return;
+        ta.style.height = 'auto';
+        ta.style.height = Math.min(ta.scrollHeight, 150) + 'px';
+    };
 
     const handleRemovePendingFile = () => {
         setPendingFile(null);
@@ -62,16 +72,16 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
             const content = text.trim();
             setText('');
             await sendMessage(content);
+            // Reset textarea height
+            if (textareaRef.current) textareaRef.current.style.height = 'auto';
         }
 
         setSending(false);
     };
 
-    const handleKeyDown = (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            handleSend();
-        }
+    const handleTextChange = (e) => {
+        setText(e.target.value);
+        autoResizeTextarea();
     };
 
     const handleFileSelect = async (e) => {
@@ -189,13 +199,14 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
                 >
                     <Paperclip size={18} />
                 </button>
-                <input
+                <textarea
+                    ref={textareaRef}
                     className="chat-text-input"
                     placeholder="Type a message…"
                     value={text}
-                    onChange={(e) => setText(e.target.value)}
-                    onKeyDown={handleKeyDown}
+                    onChange={handleTextChange}
                     disabled={sending}
+                    rows={1}
                 />
                 <button
                     className="chat-send-btn"

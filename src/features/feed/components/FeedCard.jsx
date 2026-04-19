@@ -383,11 +383,6 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
 
     // Build the message
     let content = `Check out this post on StudySphere!\n\n${fromLabel}:\n${cleanBody}\n\nLink: ${shareUrl}`;
-
-    // Append images if the post has any
-    if (displayImages.length > 0) {
-      content += '\n\n[Images: ' + displayImages.join(', ') + ']';
-    }
     
     setShowShareModal(false);
     navigate(`/groups/${groupId}`, { state: { prefillMessage: content } });
