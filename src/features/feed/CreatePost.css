@@ -1273,7 +1273,7 @@ html.dark-mode .cp-modal-body--grid-small .cp-modal-item:hover {
 
 .cp-modal-body--grid .cp-modal-item-info,
 .cp-modal-body--grid-small .cp-modal-item-info {
-    padding: 12px 6px;
+    padding: 8px 6px 12px; /* Extra bottom padding for safety */
     background: var(--bg-primary);
     flex: 1;
     display: flex;
@@ -1281,11 +1281,12 @@ html.dark-mode .cp-modal-body--grid-small .cp-modal-item:hover {
     justify-content: center;
     text-align: center;
     min-height: 50px;
+    padding-bottom: 16px; /* Ensure space for the highlight border */
 }
 
 .cp-modal-body--grid .cp-modal-item-info {
-    padding: 16px 10px;
-    min-height: 85px;
+    padding: 10px 8px 18px;
+    min-height: 70px;
 }
 
 html.dark-mode .cp-modal-body--grid .cp-modal-item-info,
