@@ -887,6 +887,51 @@ html.dark-mode .message-sender {
     background: rgba(12, 35, 64, 0.12);
 }
 
+/* Hyperlinks inside message bubbles */
+.message-link {
+    font-weight: 600;
+}
+
+.message-bubble.own a {
+    color: #93c5fd;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.message-bubble.own a:visited {
+    color: #a5b4fc;
+}
+
+.message-bubble.own a:hover {
+    color: #bfdbfe;
+}
+
+.message-bubble.other a {
+    color: #1d4ed8;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.message-bubble.other a:visited {
+    color: #4338ca;
+}
+
+.message-bubble.other a:hover {
+    color: #2563eb;
+}
+
+html.dark-mode .message-bubble.other a {
+    color: #60a5fa;
+}
+
+html.dark-mode .message-bubble.other a:visited {
+    color: #a78bfa;
+}
+
+html.dark-mode .message-bubble.other a:hover {
+    color: #93c5fd;
+}
+
 /* File Share Panel */
 .file-panel {
     padding: 16px;

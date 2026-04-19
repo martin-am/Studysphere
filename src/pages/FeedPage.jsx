@@ -1,5 +1,6 @@
 // src/FeedPage.jsx
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import FeedCard from '../features/feed/components/FeedCard';
 import { getAppClientIdSync } from '../services/authService';
@@ -8,12 +9,39 @@ import '../features/feed/Feed.css';
 
 
 export default function FeedPage({ refreshTrigger = 0 }) {
+  const location = useLocation();
   const [posts, setPosts] = useState([]);
   const [filteredPosts, setFilteredPosts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeFilter, setActiveFilter] = useState('latest'); // 'latest', 'hot', 'events' // 'study_groups' removed
   const [anonClientUUID, setAnonClientUUID] = useState(null);
+  const hasScrolledRef = useRef(false);
+
+  // Scroll to a specific post if the URL has a #post-{id} hash
+  useEffect(() => {
+    if (isLoading || hasScrolledRef.current || !location.hash) return;
+    const targetId = location.hash.slice(1); // e.g. "post-123"
+    if (!targetId) return;
+
+    // Small delay to let the DOM render the cards
+    const timer = setTimeout(() => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        // scrollIntoView with block:'start' + CSS scroll-margin-top handles the navbar offset
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        // Brief highlight animation
+        el.style.transition = 'box-shadow 0.4s ease';
+        el.style.boxShadow = '0 0 0 3px rgba(12, 35, 64, 0.4)';
+        setTimeout(() => {
+          el.style.transition = 'box-shadow 0.6s ease';
+          el.style.boxShadow = '';
+        }, 2000);
+        hasScrolledRef.current = true;
+      }
+    }, 500); // Longer delay ensures feed is fully laid out
+    return () => clearTimeout(timer);
+  }, [isLoading, location.hash]);
 
   useEffect(() => {
     let uuid = getAppClientIdSync();

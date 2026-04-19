@@ -81,6 +81,7 @@ html.dark-mode .feed-filter-btn.active {
   position: relative;
   overflow: visible;
   margin-bottom: 16px;
+  scroll-margin-top: 96px; /* Offset for fixed navbar when scrolled via anchor */
 }
 
 html.dark-mode .feed-card.premium-card {

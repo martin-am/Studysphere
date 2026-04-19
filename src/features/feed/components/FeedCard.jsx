@@ -342,7 +342,7 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
 
   const handleExternalShare = async () => {
     const shareText = `Check out this post on StudySphere!\n\n${authorDisplayName}: "${localCleanText}"`;
-    const shareUrl = window.location.origin + '/feed';
+    const shareUrl = window.location.origin + '/feed#post-' + post.id;
 
     if (navigator.share) {
       try {
