@@ -385,7 +385,12 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     let content = `Check out this post on StudySphere!\n\n${fromLabel}:\n${cleanBody}\n\nLink: ${shareUrl}`;
     
     setShowShareModal(false);
-    navigate(`/groups/${groupId}`, { state: { prefillMessage: content } });
+    navigate(`/groups/${groupId}`, { 
+      state: { 
+        prefillMessage: content,
+        prefillImages: displayImages.length > 0 ? displayImages : undefined
+      } 
+    });
   };
 
   const openReportModal = useCallback(() => {

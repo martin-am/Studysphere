@@ -30,12 +30,18 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
     useEffect(() => {
         if (location.state?.prefillMessage) {
             setText(location.state.prefillMessage);
+            // Store prefill images if any
+            if (location.state?.prefillImages) {
+                setPrefillImageUrls(location.state.prefillImages);
+            }
             // Clear to prevent prefilling again on refresh
             window.history.replaceState({}, document.title);
             // Auto-resize textarea after prefill
             setTimeout(() => autoResizeTextarea(), 50);
         }
     }, [location.state?.prefillMessage]);
+
+    const [prefillImageUrls, setPrefillImageUrls] = useState([]);
 
     const autoResizeTextarea = () => {
         const ta = textareaRef.current;
@@ -74,6 +80,24 @@ export default function ChatWindow({ messages, loading, hasMore, sendMessage, se
             await sendMessage(content);
             // Reset textarea height
             if (textareaRef.current) textareaRef.current.style.height = 'auto';
+        }
+
+        // Send prefilled images as file attachments
+        if (prefillImageUrls.length > 0) {
+            for (const imageUrl of prefillImageUrls) {
+                try {
+                    const response = await fetch(imageUrl);
+                    const blob = await response.blob();
+                    // Extract filename from URL
+                    const urlParts = imageUrl.split('/');
+                    const fileName = urlParts[urlParts.length - 1].split('?')[0] || 'shared-image.jpg';
+                    const file = new File([blob], fileName, { type: blob.type || 'image/jpeg' });
+                    await sendFile(file);
+                } catch (err) {
+                    console.error('Failed to send shared image:', err);
+                }
+            }
+            setPrefillImageUrls([]);
         }
 
         setSending(false);
