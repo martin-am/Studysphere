@@ -340,8 +340,23 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     }
   };
 
+  // Clean post text for sharing — strip markdown, status prefixes, image tags
+  const cleanTextForShare = (text) => {
+    if (!text) return '';
+    let clean = text;
+    // Remove image tags
+    clean = clean.replace(/\[Images:\s*(.*?)\]/gi, '').trim();
+    // Remove status prefix line: "**Available** **Building - Room is Available**\n\n" → "Building - Room is Available\n\n"
+    clean = clean.replace(/^\*\*(Available|Busy|Class)\*\*\s+\*\*(.*?)\*\*/i, '$2');
+    // Remove all remaining ** bold markers
+    clean = clean.replace(/\*\*/g, '');
+    return clean.trim();
+  };
+
   const handleExternalShare = async () => {
-    const shareText = `Check out this post on StudySphere!\n\n${authorDisplayName}: "${localCleanText}"`;
+    const cleanBody = cleanTextForShare(localCleanText);
+    const fromLabel = isPostAnonymous ? 'From Anonymous User' : `From ${authorDisplayName}`;
+    const shareText = `Check out this post on StudySphere!\n\n${fromLabel}:\n${cleanBody}`;
     const shareUrl = window.location.origin + '/feed#post-' + post.id;
 
     if (navigator.share) {
@@ -355,15 +370,24 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
         if (err.name !== 'AbortError') console.error('Error sharing:', err);
       }
     } else {
-      navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+      navigator.clipboard.writeText(`${shareText}\n\n${shareUrl}`);
       setShareMessage('Link and text copied to clipboard!');
       setTimeout(() => setShareMessage(''), 2500);
     }
   };
 
   const handleShareToGroup = (groupId, groupName) => {
+    const cleanBody = cleanTextForShare(localCleanText);
+    const fromLabel = isPostAnonymous ? 'From Anonymous User' : `From ${authorDisplayName}`;
     const shareUrl = window.location.origin + '/feed#post-' + post.id;
-    const content = `Check out this post on StudySphere!\n\n${authorDisplayName}: "${localCleanText}"\n\nLink: ${shareUrl}`;
+
+    // Build the message
+    let content = `Check out this post on StudySphere!\n\n${fromLabel}:\n${cleanBody}\n\nLink: ${shareUrl}`;
+
+    // Append images if the post has any
+    if (displayImages.length > 0) {
+      content += '\n\n[Images: ' + displayImages.join(', ') + ']';
+    }
     
     setShowShareModal(false);
     navigate(`/groups/${groupId}`, { state: { prefillMessage: content } });
