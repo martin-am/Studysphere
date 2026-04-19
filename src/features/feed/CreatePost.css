@@ -1285,8 +1285,8 @@ html.dark-mode .cp-modal-body--grid-small .cp-modal-item:hover {
 }
 
 .cp-modal-body--grid .cp-modal-item-info {
-    padding: 10px 8px 18px;
-    min-height: 70px;
+    padding: 12px 10px 24px;
+    min-height: 80px;
 }
 
 html.dark-mode .cp-modal-body--grid .cp-modal-item-info,
