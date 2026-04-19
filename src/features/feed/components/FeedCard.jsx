@@ -11,6 +11,7 @@ import { getMyGroups } from '../../../features/groups/services/groupService';
 import { sendMessage } from '../../../features/groups/services/groupMessageService';
 
 const CommentList = React.lazy(() => import('./CommentList'));
+const EditPostModal = React.lazy(() => import('./EditPostModal'));
 
 export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const queryClient = useQueryClient();
@@ -39,7 +40,6 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const [reportMessageType, setReportMessageType] = useState('error'); // 'success' | 'warning' | 'error'
   const [editText, setEditText] = useState(post.text || '');
   const [editMessage, setEditMessage] = useState('');
-  const [isSubmittingEdit, setIsSubmittingEdit] = useState(false);
   const [isSubmittingDelete, setIsSubmittingDelete] = useState(false);
   const [currentUserId, setCurrentUserId] = useState(() => {
     try {
@@ -299,34 +299,11 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const displayImages = [...(post.images || []), ...textImages];
   const canManagePost = !!currentUserId && !!post.user_id && currentUserId === post.user_id;
 
-  const handleEditPost = useCallback(async () => {
-    const nextText = editText.trim();
-    if (!nextText) {
-      setEditMessage('Post text cannot be empty.');
-      return;
-    }
-
-    setIsSubmittingEdit(true);
-    setEditMessage('');
-    try {
-      await feedApi.updatePost({
-        postId: post.id,
-        clientId,
-        userId: currentUserId,
-        text: nextText,
-      });
-      setLocalPostText(nextText);
-      setEditMessage('Post updated.');
-      setTimeout(() => {
-        setShowEditModal(false);
-        setShowMenu(false);
-      }, 700);
-    } catch (err) {
-      setEditMessage(err.message || 'Failed to update post.');
-    } finally {
-      setIsSubmittingEdit(false);
-    }
-  }, [editText, post.id, clientId, currentUserId]);
+  const handleEditPostUpdated = () => {
+    // Refresh post data - queryClient.invalidateQueries will handle this
+    queryClient.invalidateQueries({ queryKey: ['feed_posts'] });
+    queryClient.invalidateQueries({ queryKey: ['post', post.id] });
+  };
 
   const handleDeletePost = useCallback(async () => {
     setIsSubmittingDelete(true);
@@ -363,9 +340,24 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
     }
   };
 
+  // Clean post text for sharing — strip markdown, status prefixes, image tags
+  const cleanTextForShare = (text) => {
+    if (!text) return '';
+    let clean = text;
+    // Remove image tags
+    clean = clean.replace(/\[Images:\s*(.*?)\]/gi, '').trim();
+    // Remove status prefix line: "**Available** **Building - Room is Available**\n\n" → "Building - Room is Available\n\n"
+    clean = clean.replace(/^\*\*(Available|Busy|Class)\*\*\s+\*\*(.*?)\*\*/i, '$2');
+    // Remove all remaining ** bold markers
+    clean = clean.replace(/\*\*/g, '');
+    return clean.trim();
+  };
+
   const handleExternalShare = async () => {
-    const shareText = `Check out this post on StudySphere!\n\n${authorDisplayName}: "${localCleanText}"`;
-    const shareUrl = window.location.origin + '/feed';
+    const cleanBody = cleanTextForShare(localCleanText);
+    const fromLabel = isPostAnonymous ? 'From Anonymous User' : `From ${authorDisplayName}`;
+    const shareText = `Check out this post on StudySphere!\n\n${fromLabel}:\n${cleanBody}`;
+    const shareUrl = window.location.origin + '/feed#post-' + post.id;
 
     if (navigator.share) {
       try {
@@ -378,15 +370,19 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
         if (err.name !== 'AbortError') console.error('Error sharing:', err);
       }
     } else {
-      navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+      navigator.clipboard.writeText(`${shareText}\n\n${shareUrl}`);
       setShareMessage('Link and text copied to clipboard!');
       setTimeout(() => setShareMessage(''), 2500);
     }
   };
 
   const handleShareToGroup = (groupId, groupName) => {
+    const cleanBody = cleanTextForShare(localCleanText);
+    const fromLabel = isPostAnonymous ? 'From Anonymous User' : `From ${authorDisplayName}`;
     const shareUrl = window.location.origin + '/feed#post-' + post.id;
-    const content = `Check out this post on StudySphere!\n\n${authorDisplayName}: "${localCleanText}"\n\nLink: ${shareUrl}`;
+
+    // Build the message
+    let content = `Check out this post on StudySphere!\n\n${fromLabel}:\n${cleanBody}\n\nLink: ${shareUrl}`;
     
     setShowShareModal(false);
     navigate(`/groups/${groupId}`, { state: { prefillMessage: content } });
@@ -406,15 +402,15 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
   const renderTextWithBold = (text) => {
     if (!text) return null;
     
-    // Split by both bold markers and status tags (supporting both old [Free] and new Free formats)
-    const parts = text.split(/(\*\*\[?Free\]?\*\*|\*\*\[?Busy\]?\*\*|\*\*\[?Class\]?\*\*|\*\*.*?\*\*)/g);
+    // Split by both bold markers and status tags (supporting both old [Free] and new Free/Available formats)
+    const parts = text.split(/(\*\*\[?Free\]?\*\*|\*\*\[?Available\]?\*\*|\*\*\[?Busy\]?\*\*|\*\*\[?Class\]?\*\*|\*\*.*?\*\*)/g);
     
     return parts.map((part, index) => {
       // Handle Status Badges
       const cleanPart = part.replace(/\*\*/g, '').replace(/[[\]]/g, '');
       
-      if (cleanPart === 'Free') {
-        return <span key={index} className="status-badge free">Free</span>;
+      if (cleanPart === 'Free' || cleanPart === 'Available') {
+        return <span key={index} className="status-badge free">Available</span>;
       }
       if (cleanPart === 'Busy') {
         return <span key={index} className="status-badge busy">Busy</span>;
@@ -517,8 +513,6 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
                     <button
                       className="fc-menu-item"
                       onClick={() => {
-                        setEditMessage('');
-                        setEditText(localPostText);
                         setShowEditModal(true);
                       }}
                     >
@@ -787,29 +781,14 @@ export default function FeedCard({ post, onVoteChange, onCommentAdded }) {
         </div>
       )}
 
-      {showEditModal && (
-        <div className="fc-modal-overlay" onClick={() => setShowEditModal(false)}>
-          <div className="fc-modal-card" onClick={(e) => e.stopPropagation()}>
-            <h3 className="fc-modal-title">Edit Post</h3>
-            <p className="fc-modal-subtitle">Update your post text.</p>
-            <textarea
-              className="fc-modal-textarea"
-              value={editText}
-              onChange={(e) => setEditText(e.target.value)}
-              rows={5}
-            />
-            {editMessage && <div className="fc-modal-message">{editMessage}</div>}
-            <div className="fc-modal-actions">
-              <button className="fc-modal-btn secondary" onClick={() => setShowEditModal(false)} disabled={isSubmittingEdit}>
-                Cancel
-              </button>
-              <button className="fc-modal-btn primary" onClick={handleEditPost} disabled={isSubmittingEdit}>
-                {isSubmittingEdit ? 'Saving...' : 'Save'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <SuspenseLoader>
+        <EditPostModal 
+          isOpen={showEditModal} 
+          onClose={() => setShowEditModal(false)} 
+          post={post}
+          onPostUpdated={handleEditPostUpdated}
+        />
+      </SuspenseLoader>
 
       {showDeleteModal && (
         <div className="fc-modal-overlay" onClick={() => setShowDeleteModal(false)}>

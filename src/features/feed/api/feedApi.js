@@ -228,14 +228,17 @@ export const feedApi = {
         }
     },
 
-    updatePost: async ({ postId, clientId, userId, text }) => {
-        const updateWithOwner = async (ownerColumn, ownerValue, includeUpdatedAt) => {
-            const payload = includeUpdatedAt
+    updatePost: async ({ postId, clientId, userId, text, post_type, spot_id, room_id, images, is_anonymous }) => {
+        const updateWithOwner = async (ownerColumn, ownerValue, includeUpdatedAt, payloadOverride) => {
+            const basePayload = includeUpdatedAt
                 ? { text, updated_at: new Date().toISOString() }
                 : { text };
+            
+            const fullPayload = { ...basePayload, ...payloadOverride };
+            
             return supabase
                 .from('feed_posts')
-                .update(payload)
+                .update(fullPayload)
                 .eq('id', postId)
                 .eq(ownerColumn, ownerValue)
                 .select()
@@ -243,12 +246,42 @@ export const feedApi = {
         };
 
         const tryOwnerUpdate = async (ownerColumn, ownerValue) => {
-            let { data, error } = await updateWithOwner(ownerColumn, ownerValue, true);
-            if (error && /updated_at/i.test(error.message || '')) {
-                const fallback = await updateWithOwner(ownerColumn, ownerValue, false);
-                data = fallback.data;
-                error = fallback.error;
+            const extraFields = {};
+            if (post_type) extraFields.post_type = post_type;
+            if (spot_id !== undefined) extraFields.spot_id = spot_id;
+            if (room_id !== undefined) extraFields.room_id = room_id;
+            if (is_anonymous !== undefined) extraFields.is_anonymous = is_anonymous;
+            if (images) extraFields.images = images;
+
+            let { data, error } = await updateWithOwner(ownerColumn, ownerValue, true, extraFields);
+            
+            if (error) {
+                // Fallback for missing updated_at
+                if (/updated_at/i.test(error.message || '')) {
+                    const fallback = await updateWithOwner(ownerColumn, ownerValue, false, extraFields);
+                    data = fallback.data;
+                    error = fallback.error;
+                }
+                
+                // Fallback for missing images column
+                if (error && /images/i.test(error.message || '')) {
+                    const fallbackFields = { ...extraFields };
+                    delete fallbackFields.images;
+                    const combinedText = text + (images?.length > 0 ? `\n\n[Images: ${images.join(', ')}]` : '');
+                    
+                    const lastTry = await supabase
+                        .from('feed_posts')
+                        .update({ ...fallbackFields, text: combinedText })
+                        .eq('id', postId)
+                        .eq(ownerColumn, ownerValue)
+                        .select()
+                        .maybeSingle();
+                    
+                    data = lastTry.data;
+                    error = lastTry.error;
+                }
             }
+            
             if (error) throw error;
             return data || null;
         };

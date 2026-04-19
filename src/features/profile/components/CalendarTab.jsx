@@ -248,6 +248,7 @@ export default function CalendarTab() {
     setSelectedDate(today);
     setSelectedMonth(today.getMonth());
     setSelectedYear(today.getFullYear());
+    setSelectedDay(today.getDate());
   };
 
   const getEventsForSelectedDay = () => {
@@ -365,6 +366,8 @@ export default function CalendarTab() {
     display: 'flex',
     gap: '10px',
     marginBottom: '20px',
+    flexWrap: 'wrap',
+    width: '100%',
   };
 
   const toggleButtonStyle = (isActive) => ({
@@ -470,6 +473,8 @@ export default function CalendarTab() {
     borderRadius: '14px',
     border: '1px solid var(--border-color)',
     boxShadow: '0 6px 18px rgba(12, 35, 64, 0.05)',
+    flexWrap: 'wrap',
+    gap: '10px',
   };
 
   const monthYearStyle = {
@@ -542,6 +547,7 @@ export default function CalendarTab() {
   const EventCard = ({ event }) => (
     <div
       key={event.id}
+      className="responsive-event-card"
       style={eventCardStyle}
       onMouseEnter={(e) => {
         e.currentTarget.style.transform = 'translateY(-2px)';
@@ -554,8 +560,8 @@ export default function CalendarTab() {
     >
       <div style={eventHeaderStyle}>
         <div style={{ flex: 1 }}>
-          <h3 style={eventTitleStyle}>{event.title}</h3>
-          <div style={eventMetaStyle}>
+          <h3 style={eventTitleStyle} className="responsive-event-title">{event.title}</h3>
+          <div style={eventMetaStyle} className="responsive-event-meta">
             <div style={metaItemStyle}>
               <span>{formatDate(event.date)}</span>
             </div>
@@ -575,15 +581,16 @@ export default function CalendarTab() {
       </div>
 
       {event.description && (
-        <p style={eventDescriptionStyle}>{event.description}</p>
+        <p style={eventDescriptionStyle} className="responsive-event-description">{event.description}</p>
       )}
 
-      <div style={eventFooterStyle}>
-        <span style={attendeesStyle}>
+      <div style={eventFooterStyle} className="responsive-event-footer">
+        <span style={attendeesStyle} className="responsive-attendees">
           {event.attendees} {event.attendees === 1 ? 'person' : 'people'} attending
         </span>
         <button
           style={rsvpButtonStyle}
+          className="responsive-rsvp-btn"
           onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
           onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
           onClick={async (e) => {
@@ -592,7 +599,7 @@ export default function CalendarTab() {
               const { data: { user } } = await supabase.auth.getUser();
               const clientId = getAppClientIdSync();
               const postId = event.id.replace('feed-', '');
-              
+
               await feedApi.setPostEventAttendance({
                 postId: parseInt(postId, 10),
                 userId: user?.id || null,
@@ -614,353 +621,526 @@ export default function CalendarTab() {
   );
 
   return (
-    <div style={containerStyle}>
-      <div style={headerStyle}>
-        <h1 style={titleStyle}>Events Calendar</h1>
-        <p style={subtitleStyle}>
-          Discover study groups, tutoring sessions, and campus events
-        </p>
-
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <div style={viewToggleStyle}>
-            <button
-              style={toggleButtonStyle(viewMode === 'list')}
-              onClick={() => setViewMode('list')}
-            >
-              List View
-            </button>
-            <button
-              style={toggleButtonStyle(viewMode === 'calendar')}
-              onClick={() => setViewMode('calendar')}
-            >
-              Calendar View
-            </button>
-            <button
-              style={toggleButtonStyle(viewMode === 'day')}
-              onClick={() => setViewMode('day')}
-            >
-              Day View
-            </button>
-          </div>
-        </div>
-        {eventsLoading && (
-          <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginTop: '8px' }}>
-            Loading your events...
+    <>
+      <style>{`
+        .calendar-scroll-container {
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+          padding-bottom: 8px;
+          margin-bottom: 20px;
+        }
+        .calendar-grid-responsive {
+          min-width: 600px;
+        }
+        .week-grid-responsive {
+          min-width: 800px;
+        }
+        .mobile-day {
+          display: none;
+        }
+        @media (max-width: 600px) {
+          .calendar-scroll-container {
+            margin-bottom: 12px;
+            padding-bottom: 4px;
+            overflow-x: hidden !important;
+          }
+          .responsive-calendar-container {
+            padding: 10px !important;
+          }
+          .calendar-header-responsive {
+            margin-bottom: 12px !important;
+            padding: 10px !important;
+          }
+          .calendar-grid-responsive {
+            min-width: 100% !important;
+            gap: 4px !important;
+          }
+          .desktop-day {
+            display: none !important;
+          }
+          .mobile-day {
+            display: inline !important;
+          }
+          .calendar-grid-responsive {
+            min-width: 100% !important;
+            gap: 2px !important;
+          }
+          .calendar-grid-responsive .responsive-day-header {
+            font-size: 10px !important;
+            padding: 4px 0 !important;
+          }
+          .calendar-grid-responsive .responsive-day-cell {
+            padding: 2px !important;
+            min-height: 50px !important;
+          }
+          .calendar-grid-responsive .responsive-day-number {
+            font-size: 12px !important;
+          }
+          .calendar-grid-responsive .responsive-event-item {
+            font-size: 8px !important;
+          }
+          .calendar-grid-responsive .responsive-event-badge {
+            font-size: 8px !important;
+            padding: 1px 4px !important;
+          }
+          .week-grid-responsive {
+            min-width: 100% !important;
+            gap: 2px !important;
+          }
+          .week-grid-responsive > div {
+            padding: 4px !important;
+            min-height: 100px !important;
+          }
+          .week-grid-responsive .responsive-week-day {
+            font-size: 10px !important;
+            margin-bottom: 4px !important;
+          }
+          .week-grid-responsive .responsive-week-date {
+            font-size: 14px !important;
+            margin-bottom: 6px !important;
+          }
+          .week-grid-responsive .responsive-week-event {
+            padding: 4px !important;
+          }
+          .week-grid-responsive .responsive-week-event > div:first-child {
+            font-size: 9px !important;
+          }
+          .week-grid-responsive .responsive-week-event span {
+            font-size: 8px !important;
+          }
+          .responsive-calendar-header {
+            flex-wrap: wrap !important;
+            padding: 12px !important;
+            gap: 8px !important;
+            justify-content: center !important;
+          }
+          .responsive-calendar-header > .responsive-nav-btn {
+            flex: 1 !important;
+            min-width: 0 !important;
+          }
+          .responsive-header-center {
+            width: 100% !important;
+            justify-content: center !important;
+            margin-top: 4px;
+          }
+          .responsive-month-text {
+            white-space: normal !important;
+            text-align: center;
+            font-size: 18px !important;
+          }
+          .responsive-nav-btn {
+            flex: 0 0 auto !important;
+            min-width: 80px;
+          }
+          .responsive-view-toggle {
+            justify-content: center !important;
+            width: 100%;
+          }
+          .responsive-view-toggle button {
+            flex: 1;
+            padding: 8px 4px !important;
+            font-size: 13px !important;
+          }
+          /* Event Card Mobile Tweaks */
+          .responsive-event-card {
+            padding: 12px !important;
+            margin-bottom: 12px !important;
+          }
+          .responsive-event-title {
+            font-size: 16px !important;
+          }
+          .responsive-event-meta {
+            gap: 4px !important;
+            margin-bottom: 8px !important;
+          }
+          .responsive-event-meta > div {
+            font-size: 12px !important;
+          }
+          .responsive-event-description {
+            font-size: 13px !important;
+            margin-bottom: 8px !important;
+          }
+          .responsive-event-footer {
+            padding-top: 8px !important;
+          }
+          .responsive-attendees {
+            font-size: 12px !important;
+          }
+          .responsive-rsvp-btn {
+            padding: 4px 12px !important;
+            font-size: 12px !important;
+          }
+        }
+      `}</style>
+      <div style={containerStyle} className="responsive-calendar-container">
+        <div style={headerStyle}>
+          <h1 style={titleStyle}>Events Calendar</h1>
+          <p style={subtitleStyle}>
+            Discover study groups, tutoring sessions, and campus events
           </p>
-        )}
-        {!!eventsError && (
-          <p style={{ fontSize: '14px', color: '#b91c1c', marginTop: '8px' }}>
-            {eventsError}
-          </p>
-        )}
-      </div>
 
-      {viewMode === 'list' && (
-        <div>
-          {upcomingEvents.length === 0 ? (
-            <div style={emptyStateStyle}>
-              <h3 style={{ fontSize: '18px', marginBottom: '10px' }}>No Upcoming Events</h3>
-              <p style={{ fontSize: '14px' }}>Check back later for new study sessions and events!</p>
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
+            <div style={viewToggleStyle} className="responsive-view-toggle">
+              <button
+                style={toggleButtonStyle(viewMode === 'list')}
+                onClick={() => setViewMode('list')}
+              >
+                List View
+              </button>
+              <button
+                style={toggleButtonStyle(viewMode === 'calendar')}
+                onClick={() => setViewMode('calendar')}
+              >
+                Calendar View
+              </button>
+              <button
+                style={toggleButtonStyle(viewMode === 'day')}
+                onClick={() => setViewMode('day')}
+              >
+                Day View
+              </button>
             </div>
-          ) : (
-            upcomingEvents.map((event) => <EventCard key={event.id} event={event} />)
+          </div>
+          {eventsLoading && (
+            <p style={{ fontSize: '14px', color: 'var(--text-secondary)', marginTop: '8px' }}>
+              Loading your events...
+            </p>
+          )}
+          {!!eventsError && (
+            <p style={{ fontSize: '14px', color: '#b91c1c', marginTop: '8px' }}>
+              {eventsError}
+            </p>
           )}
         </div>
-      )}
 
-      {viewMode === 'calendar' && (
-        <div>
+        {viewMode === 'list' && (
           <div>
-            <div style={calendarHeaderStyle}>
-              <button
-                style={navButtonStyle}
-                onClick={previousMonth}
-                onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
-                onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
-              >
-                ← Previous
-              </button>
+            {upcomingEvents.length === 0 ? (
+              <div style={emptyStateStyle}>
+                <h3 style={{ fontSize: '18px', marginBottom: '10px' }}>No Upcoming Events</h3>
+                <p style={{ fontSize: '14px' }}>Check back later for new study sessions and events!</p>
+              </div>
+            ) : (
+              upcomingEvents.map((event) => <EventCard key={event.id} event={event} />)
+            )}
+          </div>
+        )}
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-                <h2 style={monthYearStyle}>
-                  {monthNames[selectedMonth]} {selectedYear}
-                </h2>
+        {viewMode === 'calendar' && (
+          <div>
+            <div>
+              <div style={calendarHeaderStyle} className="responsive-calendar-header calendar-header-responsive">
                 <button
                   style={navButtonStyle}
+                  className="responsive-nav-btn"
+                  onClick={previousMonth}
+                  onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+                  onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
+                >
+                  ←
+                </button>
+
+                <button
+                  style={navButtonStyle}
+                  className="responsive-nav-btn"
                   onClick={goToToday}
                   onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
                   onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
                 >
                   Today
                 </button>
+
+                <button
+                  style={navButtonStyle}
+                  className="responsive-nav-btn"
+                  onClick={nextMonth}
+                  onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+                  onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
+                >
+                  →
+                </button>
+
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }} className="responsive-header-center">
+                  <h2 style={monthYearStyle} className="responsive-month-text">
+                    {selectedDay ? formatDayDate(new Date(selectedYear, selectedMonth, selectedDay)) : `${monthNames[selectedMonth]} ${selectedYear}`}
+                  </h2>
+                </div>
               </div>
 
-              <button
-                style={navButtonStyle}
-                onClick={nextMonth}
-                onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
-                onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
-              >
-                Next →
-              </button>
-            </div>
+              <div className="calendar-scroll-container">
+                <div style={{ ...calendarGridStyle, marginBottom: 0 }} className="calendar-grid-responsive">
+                  {dayNames.map((day) => (
+                    <div key={day} style={dayHeaderStyle} className="responsive-day-header">
+                      <span className="desktop-day">{day}</span>
+                      <span className="mobile-day">{day.charAt(0)}</span>
+                    </div>
+                  ))}
 
-            <div style={calendarGridStyle}>
-              {dayNames.map((day) => (
-                <div key={day} style={dayHeaderStyle}>
-                  {day}
-                </div>
-              ))}
+                  {Array.from({ length: getFirstDayOfMonth(selectedMonth, selectedYear) }).map((_, index) => (
+                    <div key={`empty-${index}`} style={{ minHeight: '80px' }} />
+                  ))}
 
-              {Array.from({ length: getFirstDayOfMonth(selectedMonth, selectedYear) }).map((_, index) => (
-                <div key={`empty-${index}`} style={{ minHeight: '80px' }} />
-              ))}
+                  {Array.from({ length: getDaysInMonth(selectedMonth, selectedYear) }).map((_, index) => {
+                    const day = index + 1;
+                    const dayEvents = getEventsForDate(day);
+                    const today = new Date();
+                    const isToday = day === today.getDate() &&
+                      selectedMonth === today.getMonth() &&
+                      selectedYear === today.getFullYear();
+                    const cellDate = new Date(selectedYear, selectedMonth, day);
+                    const isPastDay = cellDate < new Date().setHours(0, 0, 0, 0);
+                    const isSelected = selectedDay === day;
 
-              {Array.from({ length: getDaysInMonth(selectedMonth, selectedYear) }).map((_, index) => {
-                const day = index + 1;
-                const dayEvents = getEventsForDate(day);
-                const today = new Date();
-                const isToday = day === today.getDate() &&
-                  selectedMonth === today.getMonth() &&
-                  selectedYear === today.getFullYear();
-                const cellDate = new Date(selectedYear, selectedMonth, day);
-                const isPastDay = cellDate < new Date().setHours(0, 0, 0, 0);
-                const isSelected = selectedDay === day;
+                    return (
+                      <div
+                        key={day}
+                        style={dayCellStyle(dayEvents.length > 0, isToday, isPastDay, isSelected)}
+                        className="responsive-day-cell"
+                        onClick={() => handleDayClick(day)}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.transform = 'translateY(-2px)';
+                          e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.15)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.transform = 'translateY(0)';
+                          e.currentTarget.style.boxShadow = 'none';
+                        }}
+                      >
+                        <div style={dateNumberStyle(isToday)} className="responsive-day-number">{day}</div>
 
-                return (
-                  <div
-                    key={day}
-                    style={dayCellStyle(dayEvents.length > 0, isToday, isPastDay, isSelected)}
-                    onClick={() => handleDayClick(day)}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.transform = 'translateY(-2px)';
-                      e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.15)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.transform = 'translateY(0)';
-                      e.currentTarget.style.boxShadow = 'none';
-                    }}
-                  >
-                    <div style={dateNumberStyle(isToday)}>{day}</div>
-
-                    {dayEvents.length > 0 && (
-                      <div style={{ textAlign: 'center' }}>
-                        {dayEvents.slice(0, 2).map((event) => (
-                          <div
-                            key={event.id}
-                            style={{
-                              fontSize: '9px',
-                              color: 'var(--text-secondary)',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap',
-                              marginTop: '2px',
-                            }}
-                          >
-                            {event.title}
-                          </div>
-                        ))}
-                        {dayEvents.length > 2 && (
-                          <div style={eventBadgeStyle}>
-                            +{dayEvents.length - 2} more
+                        {dayEvents.length > 0 && (
+                          <div style={{ textAlign: 'center' }}>
+                            {dayEvents.slice(0, 2).map((event) => (
+                              <div
+                                key={event.id}
+                                className="responsive-event-item"
+                                style={{
+                                  fontSize: '9px',
+                                  color: 'var(--text-secondary)',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                  marginTop: '2px',
+                                }}
+                              >
+                                {event.title}
+                              </div>
+                            ))}
+                            {dayEvents.length > 2 && (
+                              <div style={eventBadgeStyle} className="responsive-event-badge">
+                                +{dayEvents.length - 2}
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div style={{
-            marginTop: '18px',
-            backgroundColor: 'var(--bg-secondary)',
-            border: '1px solid var(--border-color)',
-            borderRadius: '14px',
-            padding: '16px',
-            boxShadow: '0 6px 18px rgba(12, 35, 64, 0.04)',
-          }}>
-            {selectedDay ? (
-              <>
-                <h3 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '15px' }}>
-                  Events on {monthNames[selectedMonth]} {selectedDay}
-                </h3>
-                {getEventsForSelectedDay().length === 0 ? (
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>No events scheduled.</p>
-                ) : (
-                  getEventsForSelectedDay().map((event) => <EventCard key={event.id} event={event} />)
-                )}
-              </>
-            ) : (
-              <>
-                <h3 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '15px' }}>
-                  Events in {monthNames[selectedMonth]}
-                </h3>
-                {events
-                  .filter(event => {
-                    const eventDate = new Date(event.date);
-                    return eventDate.getMonth() === selectedMonth &&
-                      eventDate.getFullYear() === selectedYear;
-                  })
-                  .sort((a, b) => a.date - b.date)
-                  .map((event) => <EventCard key={event.id} event={event} />)}
-              </>
-            )}
-          </div>
-        </div>
-      )}
-
-      {viewMode === 'week' && (
-        <div>
-          <div style={calendarHeaderStyle}>
-            <button
-              style={navButtonStyle}
-              onClick={previousWeek}
-              onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
-              onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
-            >
-              ← Previous
-            </button>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-              <h2 style={monthYearStyle}>
-                {formatWeekRange(getStartOfWeek(selectedDate))}
-              </h2>
-              <button
-                style={navButtonStyle}
-                onClick={goToToday}
-                onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
-                onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
-              >
-                Today
-              </button>
-            </div>
-
-            <button
-              style={navButtonStyle}
-              onClick={nextWeek}
-              onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
-              onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
-            >
-              Next →
-            </button>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '10px' }}>
-            {getWeekDays(getStartOfWeek(selectedDate)).map((day, index) => {
-              const dayEvents = getEventsForDay(day);
-              const today = new Date();
-              const isToday = day.getDate() === today.getDate() &&
-                day.getMonth() === today.getMonth() &&
-                day.getFullYear() === today.getFullYear();
-
-              return (
-                <div key={index} style={{
-                  backgroundColor: isToday ? NAVY_SOFT : 'var(--bg-secondary)',
-                  border: isToday ? `2px solid ${NAVY}` : '1px solid var(--border-color)',
-                  borderRadius: '12px',
-                  padding: '12px',
-                  minHeight: '200px',
-                }}>
-                  <div style={{
-                    fontSize: '12px',
-                    fontWeight: '700',
-                    color: 'var(--text-secondary)',
-                    marginBottom: '8px',
-                  }}>
-                    {dayNames[day.getDay()]}
-                  </div>
-                  <div style={{
-                    fontSize: '20px',
-                    fontWeight: '700',
-                    color: isToday ? NAVY : 'var(--text-primary)',
-                    marginBottom: '12px',
-                  }}>
-                    {day.getDate()}
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    {dayEvents.map((event) => (
-                      <div
-                        key={event.id}
-                        style={{
-                          backgroundColor: 'var(--bg-primary)',
-                          padding: '8px',
-                          borderRadius: '8px',
-                          fontSize: '11px',
-                          border: '1px solid var(--border-color)',
-                          boxShadow: '0 2px 4px rgba(0,0,0,0.05)',
-                        }}
-                      >
-                        <div style={{ fontWeight: '700', color: 'var(--text-primary)', marginBottom: '4px' }}>
-                          {event.title}
-                        </div>
-                        <div style={{ color: 'var(--text-secondary)', fontSize: '10px', display: 'flex', gap: '4px', alignItems: 'center' }}>
-                          <span>{formatTime(event.date)}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                    );
+                  })}
                 </div>
-              );
-            })}
+              </div>
+            </div>
+
+            <div style={{
+              marginTop: '18px',
+              backgroundColor: 'var(--bg-secondary)',
+              border: '1px solid var(--border-color)',
+              borderRadius: '14px',
+              padding: '16px',
+              boxShadow: '0 6px 18px rgba(12, 35, 64, 0.04)',
+            }}>
+              {selectedDay ? (
+                <>
+                  <h3 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '15px' }}>
+                    Events on {monthNames[selectedMonth]} {selectedDay}
+                  </h3>
+                  {getEventsForSelectedDay().length === 0 ? (
+                    <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>No events scheduled.</p>
+                  ) : (
+                    getEventsForSelectedDay().map((event) => <EventCard key={event.id} event={event} />)
+                  )}
+                </>
+              ) : (
+                <>
+                  <h3 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '15px' }}>
+                    Events in {monthNames[selectedMonth]}
+                  </h3>
+                  {events
+                    .filter(event => {
+                      const eventDate = new Date(event.date);
+                      return eventDate.getMonth() === selectedMonth &&
+                        eventDate.getFullYear() === selectedYear;
+                    })
+                    .sort((a, b) => a.date - b.date)
+                    .map((event) => <EventCard key={event.id} event={event} />)}
+                </>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {viewMode === 'day' && (
-        <div>
-          <div style={calendarHeaderStyle}>
-            <button
-              style={navButtonStyle}
-              onClick={previousDay}
-              onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
-              onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
-            >
-              ← Previous
-            </button>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-              <h2 style={monthYearStyle}>
-                {formatDayDate(selectedDate)}
-              </h2>
+        {viewMode === 'week' && (
+          <div>
+            <div style={calendarHeaderStyle} className="responsive-calendar-header calendar-header-responsive">
               <button
                 style={navButtonStyle}
+                className="responsive-nav-btn"
+                onClick={previousWeek}
+                onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+                onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
+              >
+                ←
+              </button>
+
+              <button
+                style={navButtonStyle}
+                className="responsive-nav-btn"
                 onClick={goToToday}
                 onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
                 onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
               >
                 Today
               </button>
+
+              <button
+                style={navButtonStyle}
+                className="responsive-nav-btn"
+                onClick={nextWeek}
+                onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+                onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
+              >
+                →
+              </button>
+
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }} className="responsive-header-center">
+                <h2 style={monthYearStyle} className="responsive-month-text">
+                  {formatWeekRange(getStartOfWeek(selectedDate))}
+                </h2>
+              </div>
             </div>
 
-            <button
-              style={navButtonStyle}
-              onClick={nextDay}
-              onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
-              onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
-            >
-              Next →
-            </button>
-          </div>
+            <div className="calendar-scroll-container">
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '10px' }} className="week-grid-responsive">
+                {getWeekDays(getStartOfWeek(selectedDate)).map((day, index) => {
+                  const dayEvents = getEventsForDay(day);
+                  const today = new Date();
+                  const isToday = day.getDate() === today.getDate() &&
+                    day.getMonth() === today.getMonth() &&
+                    day.getFullYear() === today.getFullYear();
 
-          <div style={{
-            backgroundColor: 'var(--bg-secondary)',
-            borderRadius: '12px',
-            border: '1px solid var(--border-color)',
-            padding: '20px',
-          }}>
-            {getEventsForDay(selectedDate).length === 0 ? (
-              <div style={emptyStateStyle}>
-                <h3 style={{ fontSize: '16px', marginBottom: '8px' }}>No Events Today</h3>
-                <p style={{ fontSize: '14px' }}>Enjoy your free day!</p>
+                  return (
+                    <div key={index} style={{
+                      backgroundColor: isToday ? NAVY_SOFT : 'var(--bg-secondary)',
+                      border: isToday ? `2px solid ${NAVY}` : '1px solid var(--border-color)',
+                      borderRadius: '12px',
+                      padding: '12px',
+                      minHeight: '200px',
+                    }}>
+                      <div style={{
+                        fontSize: '12px',
+                        fontWeight: '700',
+                        color: 'var(--text-secondary)',
+                        marginBottom: '8px',
+                      }} className="responsive-week-day">
+                        <span className="desktop-day">{dayNames[day.getDay()]}</span>
+                        <span className="mobile-day">{dayNames[day.getDay()].charAt(0)}</span>
+                      </div>
+                      <div style={{
+                        fontSize: '20px',
+                        fontWeight: '700',
+                        color: isToday ? NAVY : 'var(--text-primary)',
+                        marginBottom: '12px',
+                      }} className="responsive-week-date">
+                        {day.getDate()}
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        {dayEvents.map((event) => (
+                          <div
+                            key={event.id}
+                            className="responsive-week-event"
+                            style={{
+                              backgroundColor: 'var(--bg-primary)',
+                              padding: '8px',
+                              borderRadius: '8px',
+                              fontSize: '11px',
+                              border: '1px solid var(--border-color)',
+                              boxShadow: '0 2px 4px rgba(0,0,0,0.05)',
+                            }}
+                          >
+                            <div style={{ fontWeight: '700', color: 'var(--text-primary)', marginBottom: '4px' }}>
+                              {event.title}
+                            </div>
+                            <div style={{ color: 'var(--text-secondary)', fontSize: '10px', display: 'flex', gap: '4px', alignItems: 'center' }}>
+                              <span>{formatTime(event.date)}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            ) : (
-              getEventsForDay(selectedDate).map((event) => <EventCard key={event.id} event={event} />)
-            )}
+            </div>
           </div>
-        </div>
-      )}
-    </div>
+        )}
+
+        {viewMode === 'day' && (
+          <div>
+            <div style={calendarHeaderStyle} className="responsive-calendar-header calendar-header-responsive">
+              <button
+                style={navButtonStyle}
+                className="responsive-nav-btn"
+                onClick={previousDay}
+                onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+                onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
+              >
+                ←
+              </button>
+
+              <button
+                style={navButtonStyle}
+                className="responsive-nav-btn"
+                onClick={goToToday}
+                onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+                onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
+              >
+                Today
+              </button>
+
+              <button
+                style={navButtonStyle}
+                className="responsive-nav-btn"
+                onClick={nextDay}
+                onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+                onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
+              >
+                →
+              </button>
+
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }} className="responsive-header-center">
+                <h2 style={monthYearStyle} className="responsive-month-text">
+                  {formatDayDate(selectedDate)}
+                </h2>
+              </div>
+            </div>
+
+            <div style={{
+              backgroundColor: 'var(--bg-secondary)',
+              borderRadius: '12px',
+              border: '1px solid var(--border-color)',
+              padding: '20px',
+            }}>
+              {getEventsForDay(selectedDate).length === 0 ? (
+                <div style={emptyStateStyle}>
+                  <h3 style={{ fontSize: '16px', marginBottom: '8px' }}>No Events Today</h3>
+                  <p style={{ fontSize: '14px' }}>Enjoy your free day!</p>
+                </div>
+              ) : (
+                getEventsForDay(selectedDate).map((event) => <EventCard key={event.id} event={event} />)
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </>
   );
 }

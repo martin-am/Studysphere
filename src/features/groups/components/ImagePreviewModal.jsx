@@ -5,15 +5,28 @@ import { createPortal } from 'react-dom';
 export default function ImagePreviewModal({ isOpen, imageUrl, fileName, onClose }) {
   if (!isOpen || !imageUrl) return null;
 
-  const handleDownload = (e) => {
+  const handleDownload = async (e) => {
     e.stopPropagation();
-    // Use the URL and filename to trigger a download
-    const link = document.createElement('a');
-    link.href = imageUrl;
-    link.download = fileName || 'download';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const downloadName = fileName || 'studysphere-image';
+
+    try {
+      // Fetch as blob to bypass cross-origin download restrictions
+      const response = await fetch(imageUrl);
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = downloadName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    } catch (err) {
+      console.error('Download failed, opening in new tab:', err);
+      window.open(imageUrl, '_blank');
+    }
   };
 
   return createPortal(

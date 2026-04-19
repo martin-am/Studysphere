@@ -391,62 +391,77 @@ html.dark-mode .groups-page .view-toggle-btn.active {
     }
 }
 
-@media (max-width: 599px) {
-    /* For tight mobile screens, keep 1 column for large grid */
-    .groups-grid.view-grid {
-        grid-template-columns: 1fr !important;
-    }
-}
+/* Removed max-width: 599px override to allow large grids to maintain 2 columns on mobile */
 
-/* Small Grid View (3-4 cols, dense) */
+/* Small Grid View (3-5 cols, extra dense) */
 .groups-grid.view-grid-small {
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 8px !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 6px !important;
 }
 
 @media (min-width: 540px) {
     .groups-grid.view-grid-small {
-        grid-template-columns: repeat(3, 1fr) !important;
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 8px !important;
     }
 }
 
 @media (min-width: 900px) {
     .groups-grid.view-grid-small {
-        grid-template-columns: repeat(4, 1fr) !important;
-        gap: 12px !important;
+        grid-template-columns: repeat(5, 1fr) !important;
+        gap: 10px !important;
     }
 }
 
-/* Overriding Content Padding for Dense Modes */
-.groups-grid.view-grid-small .group-card,
+/* Base Dense Overrides for Large Grid */
 .groups-grid.view-grid .group-card {
     padding: 12px 10px !important;
 }
-
-.groups-grid.view-grid-small .group-card__title {
-    font-size: 0.9rem !important;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.groups-grid.view-grid-small .group-card__topic {
-    font-size: 0.8rem !important;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.groups-grid.view-grid-small .group-card__meta,
 .groups-grid.view-grid .group-card__meta {
     gap: 6px 10px !important;
     font-size: 11px !important;
 }
-
-.groups-grid.view-grid-small .group-card__join,
 .groups-grid.view-grid .group-card__join {
     padding: 8px 10px !important;
     font-size: 12px !important;
+}
+
+/* Extra Dense Overrides for Small Grid */
+.groups-grid.view-grid-small .group-card {
+    padding: 8px 6px !important;
+}
+
+.groups-grid.view-grid-small .group-card__badge {
+    padding: 3px 6px !important;
+    font-size: 8px !important;
+    margin-bottom: 6px !important;
+}
+
+.groups-grid.view-grid-small .group-card__title {
+    font-size: 0.8rem !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 4px !important;
+}
+
+.groups-grid.view-grid-small .group-card__topic {
+    font-size: 0.75rem !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 8px !important;
+}
+
+.groups-grid.view-grid-small .group-card__meta {
+    gap: 4px 6px !important;
+    font-size: 9px !important;
+}
+
+.groups-grid.view-grid-small .group-card__join {
+    padding: 6px 4px !important;
+    font-size: 10px !important;
+    margin-top: 8px !important;
 }
 
 /* ---------- Group cards ---------- */
@@ -721,7 +736,7 @@ html.dark-mode .groups-spinner {
 
 .chat-input-bar {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     gap: 8px;
     padding: 12px 16px;
     border-top: 1px solid var(--border-color);
@@ -736,8 +751,14 @@ html.dark-mode .groups-spinner {
     background: var(--bg-primary);
     color: var(--text-primary);
     font-size: 14px;
+    font-family: inherit;
+    line-height: 1.45;
     outline: none;
     box-sizing: border-box;
+    resize: none;
+    overflow-y: auto;
+    min-height: 40px;
+    max-height: 150px;
 }
 
 .chat-text-input::placeholder {
@@ -870,6 +891,51 @@ html.dark-mode .message-sender {
 
 .message-bubble.other .message-file-preview:hover {
     background: rgba(12, 35, 64, 0.12);
+}
+
+/* Hyperlinks inside message bubbles */
+.message-link {
+    font-weight: 600;
+}
+
+.message-bubble.own a {
+    color: #93c5fd;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.message-bubble.own a:visited {
+    color: #a5b4fc;
+}
+
+.message-bubble.own a:hover {
+    color: #bfdbfe;
+}
+
+.message-bubble.other a {
+    color: #1d4ed8;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.message-bubble.other a:visited {
+    color: #4338ca;
+}
+
+.message-bubble.other a:hover {
+    color: #2563eb;
+}
+
+html.dark-mode .message-bubble.other a {
+    color: #60a5fa;
+}
+
+html.dark-mode .message-bubble.other a:visited {
+    color: #a78bfa;
+}
+
+html.dark-mode .message-bubble.other a:hover {
+    color: #93c5fd;
 }
 
 /* File Share Panel */

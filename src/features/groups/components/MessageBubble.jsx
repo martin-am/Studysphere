@@ -51,7 +51,7 @@ export default function MessageBubble({ message, isOwn }) {
                         href={href} 
                         target="_blank" 
                         rel="noopener noreferrer"
-                        style={{ textDecoration: 'underline', fontWeight: 600 }}
+                        className="message-link"
                         onClick={(e) => e.stopPropagation()}
                     >
                         {part}

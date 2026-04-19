@@ -83,24 +83,39 @@ export default function ImageViewer({
         }
     };
 
-    const handleDownload = (e) => {
+    const handleDownload = async (e) => {
         e.stopPropagation();
-        const link = document.createElement('a');
-        link.href = images[currentIndex];
+        const imageUrl = images[currentIndex];
         
-        let fileName = 'download';
+        let fileName = 'studysphere-image';
         try {
-            const urlParts = images[currentIndex].split('/');
+            const urlParts = imageUrl.split('/');
             const lastPart = urlParts[urlParts.length - 1];
             if (lastPart) {
                 fileName = lastPart.split('?')[0];
             }
-        } catch (e) { }
-        
-        link.download = fileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        } catch (_e) { }
+
+        try {
+            // Fetch the image as a blob to bypass cross-origin download restrictions
+            const response = await fetch(imageUrl);
+            const blob = await response.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            // Clean up the blob URL after a short delay
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        } catch (err) {
+            // Fallback: open in new tab if fetch fails
+            console.error('Download failed, opening in new tab:', err);
+            window.open(imageUrl, '_blank');
+        }
     };
 
     if (!isOpen || images.length === 0) return null;

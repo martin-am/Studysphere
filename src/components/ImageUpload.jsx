@@ -160,7 +160,7 @@ export default function ImageUpload({
                                 ✕
                             </button>
                             <div className="image-preview-info">
-                                {formatFileSize(image.file.size)}
+                                {image.file ? formatFileSize(image.file.size) : 'Ready'}
                             </div>
                         </div>
                     ))}
