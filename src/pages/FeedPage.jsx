@@ -17,6 +17,15 @@ export default function FeedPage({ refreshTrigger = 0 }) {
   const [activeFilter, setActiveFilter] = useState('latest'); // 'latest', 'hot', 'events' // 'study_groups' removed
   const [anonClientUUID, setAnonClientUUID] = useState(null);
   const hasScrolledRef = useRef(false);
+  const lastHashRef = useRef('');
+
+  // Reset scroll tracking when hash changes (e.g. clicking different notifications)
+  useEffect(() => {
+    if (location.hash !== lastHashRef.current) {
+      hasScrolledRef.current = false;
+      lastHashRef.current = location.hash;
+    }
+  }, [location.hash]);
 
   // Scroll to a specific post if the URL has a #post-{id} hash
   useEffect(() => {

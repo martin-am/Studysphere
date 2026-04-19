@@ -8,7 +8,7 @@ import { updateUserProfile, generateRandomUsername } from "../services/userServi
 import { compressImage, generateUniqueFilename, revokePreviewUrl } from "../utils/imageUtils";
 import ImageUpload from "../components/ImageUpload";
 import SignInModal from "../components/SignInModal";
-import { MapPin, SquarePen, LayoutGrid, Grid3X3, List as ListIcon, Plus, Search } from "lucide-react";
+import { MapPin, SquarePen, LayoutGrid, Grid3X3, List as ListIcon, Plus, Search, X } from "lucide-react";
 import '../features/feed/CreatePost.css'; // Import the new CSS
 import AmenityIcon from '../features/spots/components/AmenityIcon';
 // import { studySpots } from "./studySpotsData"; // Removed static import
@@ -818,7 +818,26 @@ export default function CreatePostPage() {
                       <div className="cp-selector-content">
                         <div className="cp-selector-image" style={{ backgroundImage: `url(${getHeroImage(spot)})` }}></div>
                         <span className="cp-selector-text">{spot.name}</span>
-                        <div className="cp-selector-edit">Change</div>
+                        <div className="cp-selector-actions">
+                          <div className="cp-selector-edit">Change</div>
+                          <button
+                            type="button"
+                            className="cp-selector-clear"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedBuilding("");
+                              setSelectedFloor("");
+                              setSelectedRoom("");
+                              setIsCustomRoom(false);
+                              setCustomRoomName("");
+                              setRoomStatus("");
+                              setLocationOptions([]);
+                            }}
+                            aria-label="Clear building"
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
                       </div>
                     ) : <span className="cp-selector-placeholder">Select a building...</span>;
                   })() : (
@@ -841,7 +860,23 @@ export default function CreatePostPage() {
                     <div className="cp-selector-content">
                       <div className="cp-selector-icon"><SquarePen size={20} /></div>
                       <span className="cp-selector-text">{customRoomName || "Custom Room"}</span>
-                      <div className="cp-selector-edit">Change</div>
+                      <div className="cp-selector-actions">
+                        <div className="cp-selector-edit">Change</div>
+                        <button
+                          type="button"
+                          className="cp-selector-clear"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedRoom("");
+                            setIsCustomRoom(false);
+                            setCustomRoomName("");
+                            setRoomStatus("");
+                          }}
+                          aria-label="Clear room"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
                     </div>
                   ) : selectedRoom ? (() => {
                     const opt = locationOptions.find(o => o.roomId === String(selectedRoom));
@@ -849,7 +884,21 @@ export default function CreatePostPage() {
                       <div className="cp-selector-content">
                         <div className="cp-selector-image" style={{ backgroundImage: `url(${opt.imageUrl || 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&q=80&w=800'})` }}></div>
                         <span className="cp-selector-text">{opt.label.split(" - ").slice(2).join(" - ")}</span>
-                        <div className="cp-selector-edit">Change</div>
+                        <div className="cp-selector-actions">
+                          <div className="cp-selector-edit">Change</div>
+                          <button
+                            type="button"
+                            className="cp-selector-clear"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedRoom("");
+                              setRoomStatus("");
+                            }}
+                            aria-label="Clear room"
+                          >
+                            <X size={14} />
+                          </button>
+                        </div>
                       </div>
                     ) : <span className="cp-selector-placeholder">Select your room...</span>;
                   })() : (

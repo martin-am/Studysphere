@@ -947,6 +947,46 @@ html.dark-mode .cp-selector-icon {
     opacity: 1;
 }
 
+.cp-selector-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.cp-selector-clear {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg-secondary, #f0f0f0);
+    color: var(--text-secondary, #666);
+    cursor: pointer;
+    padding: 0;
+    transition: all 0.2s ease;
+    opacity: 0;
+}
+
+.cp-selector-box:hover .cp-selector-clear {
+    opacity: 1;
+}
+
+.cp-selector-clear:hover {
+    background: #e21833;
+    color: white;
+}
+
+@media (max-width: 600px) {
+    .cp-selector-edit,
+    .cp-selector-clear {
+        opacity: 1;
+    }
+}
+
 /* --- LOCATION MODALS --- */
 
 .cp-location-modal-overlay {
@@ -1146,7 +1186,8 @@ html.dark-mode .cp-modal-search {
 .cp-modal-body--grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
+    gap: 16px;
+    justify-items: start;
 }
 
 @media (min-width: 640px) {
@@ -1159,7 +1200,8 @@ html.dark-mode .cp-modal-search {
 .cp-modal-body--grid-small {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
+    gap: 12px;
+    justify-items: start;
 }
 
 @media (min-width: 640px) {
@@ -1181,11 +1223,18 @@ html.dark-mode .cp-modal-search {
     transition: all 0.2s ease;
     background: var(--bg-primary);
     height: auto;
-    min-height: 180px;
+    width: 100%;
+    min-height: 160px;
+    max-height: 240px;
+}
+
+.cp-modal-body--grid .cp-modal-item {
+    max-width: 180px;
 }
 
 .cp-modal-body--grid-small .cp-modal-item {
-    min-height: 150px;
+    max-width: 120px;
+    min-height: 140px;
 }
 
 .cp-modal-body--grid .cp-modal-item:hover,
@@ -1266,6 +1315,18 @@ html.dark-mode .cp-modal-body--grid-small .cp-modal-item-info {
 html.dark-mode .cp-modal-body--grid .cp-modal-item-name,
 html.dark-mode .cp-modal-body--grid-small .cp-modal-item-name {
     color: #ffffff;
+}
+
+.cp-modal-body {
+    flex-grow: 1;
+    overflow-y: auto;
+    padding: 16px;
+}
+
+@media (min-width: 640px) {
+    .cp-modal-body {
+        padding: 20px;
+    }
 }
 
 /* Modal List View */
@@ -1621,4 +1682,4 @@ html.dark-mode .cp-location-pill.active {
 
 html.dark-mode .cp-status-btn.active.free { background: #064e3b; color: #34d399; border-color: #34d399; }
 html.dark-mode .cp-status-btn.active.busy { background: #7f1d1d; color: #f87171; border-color: #f87171; }
-html.dark-mode .cp-status-btn.active.class { background: #713f12; color: #fbbf24; border-color: #fbbf24; }
+html.dark-mode .cp-status-btn.active.class { background: #713f12; color: #fbbf24; border-color: #fbbf24; }
