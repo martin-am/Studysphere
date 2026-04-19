@@ -696,15 +696,17 @@ export default function CalendarTab() {
           .responsive-calendar-header {
             flex-wrap: wrap !important;
             padding: 12px !important;
-            gap: 12px !important;
+            gap: 8px !important;
+            justify-content: center !important;
+          }
+          .responsive-calendar-header > .responsive-nav-btn {
+            flex: 1 !important;
+            min-width: 0 !important;
           }
           .responsive-header-center {
-            order: 3;
-            width: 100%;
-            flex-direction: column !important;
+            width: 100% !important;
             justify-content: center !important;
-            margin-top: 8px;
-            gap: 8px !important;
+            margin-top: 4px;
           }
           .responsive-month-text {
             white-space: normal !important;
@@ -713,7 +715,7 @@ export default function CalendarTab() {
           }
           .responsive-nav-btn {
             flex: 0 0 auto !important;
-            min-width: 104px;
+            min-width: 80px;
           }
           .responsive-view-toggle {
             justify-content: center !important;
@@ -794,20 +796,15 @@ export default function CalendarTab() {
                   ← Previous
                 </button>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '15px', flexWrap: 'wrap' }} className="responsive-header-center">
-                  <h2 style={monthYearStyle} className="responsive-month-text">
-                    {selectedDay ? formatDayDate(new Date(selectedYear, selectedMonth, selectedDay)) : `${monthNames[selectedMonth]} ${selectedYear}`}
-                  </h2>
-                  <button
-                    style={navButtonStyle}
-                    className="responsive-nav-btn"
-                    onClick={goToToday}
-                    onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
-                    onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
-                  >
-                    Today
-                  </button>
-                </div>
+                <button
+                  style={navButtonStyle}
+                  className="responsive-nav-btn"
+                  onClick={goToToday}
+                  onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+                  onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
+                >
+                  Today
+                </button>
 
                 <button
                   style={navButtonStyle}
@@ -818,6 +815,12 @@ export default function CalendarTab() {
                 >
                   Next →
                 </button>
+
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }} className="responsive-header-center">
+                  <h2 style={monthYearStyle} className="responsive-month-text">
+                    {selectedDay ? formatDayDate(new Date(selectedYear, selectedMonth, selectedDay)) : `${monthNames[selectedMonth]} ${selectedYear}`}
+                  </h2>
+                </div>
               </div>
 
               <div className="calendar-scroll-container">
@@ -944,20 +947,15 @@ export default function CalendarTab() {
                 ← Previous
               </button>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '15px', flexWrap: 'wrap' }} className="responsive-header-center">
-                <h2 style={monthYearStyle} className="responsive-month-text">
-                  {formatWeekRange(getStartOfWeek(selectedDate))}
-                </h2>
-                <button
-                  style={navButtonStyle}
-                  className="responsive-nav-btn"
-                  onClick={goToToday}
-                  onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
-                  onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
-                >
-                  Today
-                </button>
-              </div>
+              <button
+                style={navButtonStyle}
+                className="responsive-nav-btn"
+                onClick={goToToday}
+                onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+                onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
+              >
+                Today
+              </button>
 
               <button
                 style={navButtonStyle}
@@ -968,6 +966,12 @@ export default function CalendarTab() {
               >
                 Next →
               </button>
+
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }} className="responsive-header-center">
+                <h2 style={monthYearStyle} className="responsive-month-text">
+                  {formatWeekRange(getStartOfWeek(selectedDate))}
+                </h2>
+              </div>
             </div>
 
             <div className="calendar-scroll-container">
@@ -1048,20 +1052,15 @@ export default function CalendarTab() {
                 ← Previous
               </button>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '15px', flexWrap: 'wrap' }} className="responsive-header-center">
-                <h2 style={monthYearStyle} className="responsive-month-text">
-                  {formatDayDate(selectedDate)}
-                </h2>
-                <button
-                  style={navButtonStyle}
-                  className="responsive-nav-btn"
-                  onClick={goToToday}
-                  onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
-                  onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
-                >
-                  Today
-                </button>
-              </div>
+              <button
+                style={navButtonStyle}
+                className="responsive-nav-btn"
+                onClick={goToToday}
+                onMouseEnter={(e) => (e.target.style.backgroundColor = NAVY_HOVER)}
+                onMouseLeave={(e) => (e.target.style.backgroundColor = NAVY)}
+              >
+                Today
+              </button>
 
               <button
                 style={navButtonStyle}
@@ -1072,6 +1071,12 @@ export default function CalendarTab() {
               >
                 Next →
               </button>
+
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }} className="responsive-header-center">
+                <h2 style={monthYearStyle} className="responsive-month-text">
+                  {formatDayDate(selectedDate)}
+                </h2>
+              </div>
             </div>
 
             <div style={{
